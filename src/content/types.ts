@@ -58,12 +58,6 @@ export interface NavContent {
     ariaLabel: string;
     targetLocale: Locale;
   };
-  theme: {
-    toggleAriaLabel: string;
-    light: string;
-    dark: string;
-    system: string;
-  };
   contactCta: string;
 }
 

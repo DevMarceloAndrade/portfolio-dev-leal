@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { SiteChrome } from "@/components/chrome/site-chrome";
 import { NotFoundView } from "@/components/not-found-view";
 import { content } from "@/content";
-import { fontVariables, themeScript } from "@/lib/fonts";
+import { fontVariables } from "@/lib/fonts";
 import { defaultLocale, hasLocale, htmlLang, siteUrl, type Locale } from "@/lib/i18n";
 import "./globals.css";
 
@@ -31,15 +32,11 @@ export default async function GlobalNotFound() {
   const lang = await currentLocale();
 
   return (
-    <html lang={htmlLang[lang]} className={fontVariables} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang={htmlLang[lang]} className={fontVariables}>
       <body>
-        <a className="skip-link" href="#conteudo">
-          {content[lang].nav.skipToContent}
-        </a>
-        <NotFoundView lang={lang} />
+        <SiteChrome lang={lang} boot={false}>
+          <NotFoundView lang={lang} />
+        </SiteChrome>
       </body>
     </html>
   );

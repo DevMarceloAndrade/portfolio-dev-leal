@@ -19,7 +19,7 @@ export default async function Page({ params }: PageProps<"/[lang]/termos">) {
   if (lang !== LANG) notFound();
   return (
     <PageShell lang={LANG} page="terms">
-      <LegalPage page={content[LANG].legal.terms} />
+      <LegalPage lang={LANG} page={content[LANG].legal.terms} />
     </PageShell>
   );
 }

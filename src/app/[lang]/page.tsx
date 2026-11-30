@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArchiveList, Contact, Hero, Method, QueryBlock, Stack, Trajectory, WorkIndex } from "@/components/home";
+import { ArchiveList, Contact, Method, QueryBlock, Stack, Trajectory, WorkIndex } from "@/components/home";
+import { Hero } from "@/components/hero/hero";
 import { PageShell } from "@/components/page-shell";
 import { content } from "@/content";
 import { hasLocale, pageMetadata } from "@/lib/i18n";
@@ -17,7 +18,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <PageShell lang={lang} page="home">
-      <Hero lang={lang} />
+      <Hero lang={lang} dict={content[lang]} />
       <WorkIndex lang={lang} />
       <QueryBlock lang={lang} />
       <Method lang={lang} />

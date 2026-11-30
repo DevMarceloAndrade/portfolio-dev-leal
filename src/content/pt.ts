@@ -57,12 +57,6 @@ export const pt: SiteContent = {
       { id: "contato", label: "Contato" },
     ],
     language: { label: "EN", ariaLabel: "Read this page in English", targetLocale: "en" },
-    theme: {
-      toggleAriaLabel: "Alternar tema",
-      light: "Claro",
-      dark: "Escuro",
-      system: "Sistema",
-    },
     contactCta: "Contato",
   },
 
@@ -74,7 +68,7 @@ export const pt: SiteContent = {
       { label: "Termos de uso", href: "/termos" },
       { label: "Privacidade", href: "/privacidade" },
     ],
-    colophon: "Composto em Newsreader e IBM Plex.",
+    colophon: "Composto em Space Grotesk, Inter e JetBrains Mono.",
   },
 
   /* ---------------------------------------------------------------- */
@@ -267,7 +261,7 @@ export const pt: SiteContent = {
         tokenRule: "tokens ≈ caracteres ÷ 3,8",
       },
       subsetNote:
-        "O recorte é menor que o índice real (1.164 registros) e foi saneado: sem identificador de pacote, nome de cliente nem código de tarefa, e as rotas da API viraram <rota>. Por isso as pontuações não batem uma a uma com as do terminal.",
+        "O recorte é menor que o índice real (1.164 registros) e foi saneado: sem identificador de pacote, nome de cliente nem código de tarefa, e as rotas da API viraram <rota>. Por isso as pontuações não batem uma a uma com as do query_map.py rodando no índice completo.",
     },
 
     method: {
@@ -1475,8 +1469,8 @@ export const pt: SiteContent = {
           "Que dados o site pessoal de Marcelo Leal coleta (formulário de contato e estatísticas de visita), com quem compartilha e como pedir remoção.",
       },
       title: "Política de privacidade",
-      updated: "Atualizado em 29 de novembro de 2026",
-      updatedIso: "2026-11-29",
+      updated: "Atualizado em 30 de novembro de 2026",
+      updatedIso: "2026-11-30",
       intro:
         "Este site coleta pouco: o que você escreve no formulário de contato e estatísticas de visita. Esta página diz o quê, para quê, com quem é compartilhado e como pedir remoção.",
       sections: [
@@ -1527,7 +1521,7 @@ export const pt: SiteContent = {
         {
           title: "7. Armazenamento no navegador",
           paragraphs: [
-            "Além dos cookies do Google Analytics, o site pode guardar no seu navegador a escolha de tema claro ou escuro. Esse dado não sai do seu aparelho.",
+            "Além dos cookies do Google Analytics, o site guarda na sessão do navegador (sessionStorage) se a animação de abertura já foi exibida e os últimos comandos digitados no terminal, para o histórico com ↑/↓. Esses dados não saem do seu aparelho e somem quando a aba é fechada.",
           ],
         },
         {

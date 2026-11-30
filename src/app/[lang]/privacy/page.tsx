@@ -19,7 +19,7 @@ export default async function Page({ params }: PageProps<"/[lang]/privacy">) {
   if (lang !== LANG) notFound();
   return (
     <PageShell lang={LANG} page="privacy">
-      <LegalPage page={content[LANG].legal.privacy} />
+      <LegalPage lang={LANG} page={content[LANG].legal.privacy} />
     </PageShell>
   );
 }

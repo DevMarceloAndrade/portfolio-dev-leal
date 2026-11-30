@@ -1,0 +1,84 @@
+"use client";
+
+import { animate, useInView } from "motion/react";
+import { useEffect, useRef } from "react";
+import { usePrefersReducedMotion } from "./use-reduced";
+
+export interface CounterProps {
+  /** Valor final. */
+  to: number;
+  from?: number;
+  decimals?: number;
+  prefix?: string;
+  suffix?: string;
+  /** Locale para separadores ("pt-BR" usa vírgula decimal). */
+  locale?: string;
+  duration?: number;
+  className?: string;
+  /**
+   * Texto final exato (ex.: o valor já formatado do dicionário). Aparece no
+   * HTML do servidor e ao fim da contagem, garantindo fidelidade ao conteúdo.
+   */
+  display?: string;
+}
+
+function format(n: number, decimals: number, locale: string) {
+  return n.toLocaleString(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
+/**
+ * Número que conta até `to` quando entra na tela. O HTML do servidor já traz o
+ * valor final (SEO, sem JS, movimento reduzido).
+ */
+export function Counter({
+  to,
+  from,
+  decimals = 0,
+  prefix = "",
+  suffix = "",
+  locale = "pt-BR",
+  duration = 0.8,
+  className,
+  display,
+}: CounterProps) {
+  const ref = useRef<HTMLSpanElement>(null);
+  // Dispara cedo (60% visível, margem negativa embaixo): quando o número chega
+  // ao centro da tela, já está no valor final.
+  const inView = useInView(ref, { once: true, amount: 0.6, margin: "0px 0px -12% 0px" });
+  const reduced = usePrefersReducedMotion();
+  const finalText = display ?? `${prefix}${format(to, decimals, locale)}${suffix}`;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !inView || reduced) return;
+    // Começa perto do fim (80%), não do zero: nenhum print pega um número muito errado.
+    const start = from ?? to * 0.8;
+    const controls = animate(0, 1, {
+      duration,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (p) => {
+        // Nos últimos 10% do tempo já mostra o valor exato.
+        el.textContent = p >= 0.9 ? finalText : `${prefix}${format(start + (to - start) * p, decimals, locale)}${suffix}`;
+      },
+      onComplete: () => {
+        el.textContent = finalText;
+      },
+    });
+    return () => {
+      controls.stop();
+      el.textContent = finalText;
+    };
+  }, [inView, reduced, from, to, decimals, prefix, suffix, locale, duration, finalText]);
+
+  return (
+    <span className={["tabular", className].filter(Boolean).join(" ")}>
+      <span className="sr-only">{finalText}</span>
+      <span ref={ref} aria-hidden="true">
+        {finalText}
+      </span>
+    </span>
+  );
+}

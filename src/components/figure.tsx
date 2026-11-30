@@ -1,6 +1,7 @@
 import Image, { getImageProps } from "next/image";
 import { figureImages, type FigureImage } from "@/content/figures";
 import type { Figure as FigureData, Locale } from "@/content/types";
+import { FigureZoom } from "./figure-zoom";
 
 type FigureProps = {
   figure: FigureData;
@@ -9,78 +10,107 @@ type FigureProps = {
   /** "Figura" / "Figure". */
   label: string;
   lang: Locale;
-  /**
-   * Figura sozinha na grade da seção: imagem na coluna larga e legenda na
-   * margem, alinhada à base da imagem (desktop). Abaixo de 64rem, a legenda
-   * fica embaixo.
-   */
-  captionInMargin?: boolean;
+  zoomLabels: { zoom: string; close: string };
 };
 
 const sizes: Record<FigureImage["display"], string> = {
-  wide: "(min-width: 80rem) 60rem, (min-width: 64rem) 75vw, 100vw",
-  natural: "(min-width: 64rem) 60rem, 100vw",
+  wide: "(min-width: 80rem) 56rem, (min-width: 64rem) 70vw, 100vw",
+  natural: "(min-width: 64rem) 56rem, 100vw",
   compact: "(min-width: 40rem) 22rem, 100vw",
   phone: "(min-width: 40rem) 15rem, 70vw",
   small: "12rem",
 };
 
+/** Largura máxima de cada tipo de captura (as pequenas ficam lado a lado). */
+const widths: Record<FigureImage["display"], string> = {
+  wide: "w-full",
+  natural: "w-full",
+  compact: "w-full sm:w-[22rem]",
+  phone: "w-[min(15rem,70vw)]",
+  small: "w-48",
+};
+
+export function figureDisplay(figure: FigureData): FigureImage["display"] {
+  if (figure.kind === "code") return "wide";
+  return figureImages[figure.key]?.display ?? "wide";
+}
+
+// Moldura escura com respiro e brilho colorido: capturas claras não ficam cruas no fundo escuro.
+const frame =
+  "relative overflow-hidden rounded-card border border-border-strong bg-bg-2 shadow-[0_0_0_1px_rgb(5_6_11),0_30px_70px_-30px_rgb(124_92_255/0.6),0_0_50px_-20px_rgb(44_229_255/0.3)] [&_img]:rounded-[0.6rem] transition-[border-color,box-shadow,transform] duration-300 ease-out-expo";
+
 /**
- * "Figura N — legenda": borda fina, sem sombra, raio ≤ 4px.
- * Imagens vêm de figures.ts; uma chave sem imagem não é renderizada.
+ * Figura numerada. Capturas abrem num lightbox ao clicar; código sai numa
+ * janela de terminal; TSV vira tabela mono. Imagens vêm de figures.ts; uma
+ * chave sem imagem não é renderizada.
  */
-export function Figure({ figure, number, label, lang, captionInMargin = false }: FigureProps) {
+export function Figure({ figure, number, label, lang, zoomLabels }: FigureProps) {
   const captionId = `figura-${figure.key}`;
-  // Com a legenda na margem, a figura vira uma linha da grade da página.
-  const shell = (display: string) => (captionInMargin ? "figure row-sub" : `figure figure-${display}`);
-  const media = (display: string) => (captionInMargin ? `col-wide figure-media figure-${display}` : "");
-  const captionClass = captionInMargin ? "col-margin figure-caption-margin" : undefined;
 
   if (figure.kind === "code") {
-    // TSV vira tabela mono com colunas alinhadas; o resto, bloco de código na
-    // medida do texto, com quebra de linha e recuo pendente (nada cortado).
+    const chrome = (
+      <div className="flex items-center gap-3 border-b border-border bg-surface/80 px-4 py-2.5">
+        <span className="flex gap-1.5" aria-hidden="true">
+          <span className="size-2.5 rounded-full bg-magenta/80" />
+          <span className="size-2.5 rounded-full bg-lime/80" />
+          <span className="size-2.5 rounded-full bg-cyan/80" />
+        </span>
+        <span className="font-mono text-label text-text-3">{figure.language}</span>
+      </div>
+    );
     if (figure.language === "tsv") {
       const [head = [], ...rows] = figure.code.split("\n").map((l) => l.split("\t"));
       return (
-        <figure aria-labelledby={captionId} className={shell("wide")}>
-          <div className={`figure-frame code-frame overflow-x-auto bg-surface ${media("wide")}`} tabIndex={0} role="group" aria-labelledby={captionId}>
-            <table className="tsv-table">
-              <thead>
-                <tr>
-                  {head.map((h, i) => (
-                    <th key={i} scope="col">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, r) => (
-                  <tr key={r}>
-                    {head.map((_, i) => (
-                      <td key={i}>{row[i] ?? ""}</td>
+        <figure aria-labelledby={captionId} className="w-full">
+          <div className={frame}>
+            {chrome}
+            <div className="overflow-x-auto" tabIndex={0} role="group" aria-labelledby={captionId}>
+              <table className="w-full border-collapse font-mono text-[0.8125rem]">
+                <thead>
+                  <tr>
+                    {head.map((h, i) => (
+                      <th key={i} scope="col" className="border-b border-border px-4 py-2.5 text-left font-medium whitespace-nowrap text-cyan">
+                        {h}
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((row, r) => (
+                    <tr key={r} className="transition-colors hover:bg-violet/[0.08]">
+                      {head.map((_, i) => (
+                        <td key={i} className="border-b border-border/60 px-4 py-2 align-top whitespace-nowrap text-text-2">
+                          {row[i] ?? ""}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-          <Caption id={captionId} label={label} number={number} text={figure.caption} className={captionClass} />
+          <Caption id={captionId} label={label} number={number} text={figure.caption} />
         </figure>
       );
     }
     return (
-      <figure aria-labelledby={captionId} className={shell("wide")}>
-        <pre tabIndex={0} aria-labelledby={captionId} className={`figure-frame code-frame code-block bg-surface ${media("wide")}`}>
-          <code>
-            {figure.code.split("\n").map((line, i) => (
-              <span key={i} className="code-line">
-                {line || "\u00a0"}
-              </span>
-            ))}
-          </code>
-        </pre>
-        <Caption id={captionId} label={label} number={number} text={figure.caption} className={captionClass} />
+      <figure aria-labelledby={captionId} className="w-full">
+        <div className={frame}>
+          {chrome}
+          <pre tabIndex={0} aria-labelledby={captionId} className="overflow-x-auto px-4 py-4 text-[0.8125rem] leading-relaxed text-text-2">
+            <code className="grid">
+              {figure.code.split("\n").map((line, i) => (
+                <span key={i} className="grid grid-cols-[2.25rem_minmax(0,1fr)]">
+                  <span aria-hidden="true" className="pr-3 text-right text-text-3/60 select-none tabular">
+                    {i + 1}
+                  </span>
+                  <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{line || " "}</span>
+                </span>
+              ))}
+            </code>
+          </pre>
+        </div>
+        <Caption id={captionId} label={label} number={number} text={figure.caption} />
       </figure>
     );
   }
@@ -89,26 +119,29 @@ export function Figure({ figure, number, label, lang, captionInMargin = false }:
   if (!img) return null;
 
   const alt = img.alt[lang];
+  const caption = img.caption[lang];
+
+  // Captura estreita sozinha: a legenda vai ao lado, sem meia largura vazia.
+  const beside = img.display === "natural" && img.width < 640;
 
   return (
-    <figure aria-labelledby={captionId} className={shell(img.display)}>
-      <div className={media(img.display) || undefined}>
-        <div className="figure-frame bg-surface" style={img.display === "natural" ? { maxWidth: img.width + 2 } : undefined}>
+    <figure
+      aria-labelledby={captionId}
+      className={`${widths[img.display]} max-w-full ${beside ? "md:grid md:grid-cols-[auto_minmax(0,1fr)] md:items-end md:gap-x-10" : ""}`}
+    >
+      <div
+        className={`${frame} p-1.5 hover:border-cyan/60 hover:shadow-[0_0_0_1px_rgb(44_229_255/0.25),0_30px_70px_-30px_rgb(44_229_255/0.45)]`}
+        style={img.display === "natural" ? { maxWidth: img.width + 14 } : undefined}
+      >
+        <FigureZoom src={img.src} alt={alt} width={img.width} height={img.height} caption={caption} labels={zoomLabels}>
           {img.animated && img.poster ? (
             <AnimatedImage img={img} alt={alt} />
           ) : (
-            <Image
-              src={img.src}
-              width={img.width}
-              height={img.height}
-              alt={alt}
-              sizes={sizes[img.display]}
-              className="block h-auto w-full"
-            />
+            <Image src={img.src} width={img.width} height={img.height} alt={alt} sizes={sizes[img.display]} className="block h-auto w-full" />
           )}
-        </div>
+        </FigureZoom>
       </div>
-      <Caption id={captionId} label={label} number={number} text={img.caption[lang]} className={captionClass} />
+      <Caption id={captionId} label={label} number={number} text={caption} />
     </figure>
   );
 }
@@ -130,25 +163,15 @@ function AnimatedImage({ img, alt }: { img: FigureImage; alt: string }) {
   );
 }
 
-function Caption({
-  id,
-  label,
-  number,
-  text,
-  className = "mt-3 max-w-measure",
-}: {
-  id: string;
-  label: string;
-  number: number;
-  text: string;
-  className?: string;
-}) {
+function Caption({ id, label, number, text }: { id: string; label: string; number: number; text: string }) {
   return (
-    <figcaption id={id} className={`text-small text-annotation ${className}`}>
-      <span className="font-mono text-meta-lg uppercase tracking-label text-ink">
-        {label} {number}
+    <figcaption id={id} className="mt-3 max-w-measure text-small text-text-2">
+      <span className="font-mono text-label tracking-[0.08em] text-cyan uppercase tabular">
+        {label} {String(number).padStart(2, "0")}
       </span>
-      <span aria-hidden="true"> — </span>
+      <span aria-hidden="true" className="text-text-3">
+        {" // "}
+      </span>
       {text}
     </figcaption>
   );

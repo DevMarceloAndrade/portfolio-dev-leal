@@ -1,32 +1,73 @@
 import { Fragment } from "react";
-import type { Metric } from "@/content/types";
+import type { Locale, Metric } from "@/content/types";
+import { Counter, SpotlightCard } from "./fx";
 import { Rich } from "./smart-link";
 
-type NumberRowProps = {
-  metrics: Metric[];
-  /** Rótulo do método, ex.: "Como medi". */
-  methodLabel: string;
-  /** Título da lista compacta, ex.: "Outros números". */
-  moreLabel: string;
-};
+const intlLocale: Record<Locale, string> = { pt: "pt-BR", en: "en-US" };
 
 /**
- * Valor de um número. Em bloco (destaques e margem), o valor inteiro sai
- * sempre no tamanho grande e, quando é composto, as partes vão numa legenda
- * mono logo abaixo, em duas colunas tabulares (número · o que conta). Em linha
- * (lista compacta), as partes saem corridas.
+ * Tenta ler um valor do dicionário como "prefixo + número + sufixo" para
+ * animá-lo com <Counter>. Só anima quando o número formatado de volta pelo
+ * Intl reproduz exatamente o texto original; senão, o texto sai como está
+ * (faixas, setas, "20 de 20", "não medido"...). Nunca muda o número exibido.
  */
-export function MetricValue({ metric, inline = false }: { metric: Metric; inline?: boolean }) {
-  if (!metric.parts?.length) return <span className="nv-num">{metric.value}</span>;
+function parseCount(value: string, lang: Locale) {
+  const m = /^([^\d]*?)(\d[\d.,]*)([^\d]*)$/.exec(value);
+  if (!m) return null;
+  const [, prefix = "", raw = "", suffix = ""] = m;
+  const thousands = lang === "pt" ? "." : ",";
+  const decimal = lang === "pt" ? "," : ".";
+  const [intPart = "", frac = ""] = raw.split(decimal);
+  const n = Number(`${intPart.split(thousands).join("")}${frac ? `.${frac}` : ""}`);
+  if (!Number.isFinite(n)) return null;
+  const decimals = frac.length;
+  const back = n.toLocaleString(intlLocale[lang], { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  if (back !== raw) return null;
+  return { to: n, decimals, prefix, suffix };
+}
+
+function Count({ value, lang }: { value: string; lang: Locale }) {
+  const p = parseCount(value, lang);
+  if (!p) return <>{value}</>;
+  return <Counter to={p.to} decimals={p.decimals} prefix={p.prefix} suffix={p.suffix} locale={intlLocale[lang]} />;
+}
+
+/**
+ * Valor de um número. Em bloco, o valor inteiro sai grande e, quando é
+ * composto, as partes vão numa legenda mono abaixo (número · o que conta). Em
+ * linha, as partes saem corridas.
+ */
+export function MetricValue({
+  metric,
+  inline = false,
+  lang = "pt",
+  gradient = false,
+}: {
+  metric: Metric;
+  inline?: boolean;
+  lang?: Locale;
+  /** Valor principal com o gradiente-assinatura (só o número, não as partes). */
+  gradient?: boolean;
+}) {
+  const main = gradient ? (
+    <span className="gradient-text">
+      <Count value={metric.value} lang={lang} />
+    </span>
+  ) : (
+    <Count value={metric.value} lang={lang} />
+  );
+  if (!metric.parts?.length) return main;
   if (!inline) {
     return (
       <>
-        <span className="nv-num nv-num-wrap">{metric.value}</span>
-        <span className="nv-parts">
+        <span className="block">{main}</span>
+        <span className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-label tracking-normal text-text-2">
           {metric.parts.map((p, i) => (
             <Fragment key={i}>
-              <span className="nv-part-value">{p.value}</span>
-              <span className="nv-part-unit">{p.unit}</span>
+              <span className="tabular text-right text-cyan">
+                <Count value={p.value} lang={lang} />
+              </span>
+              <span>{p.unit}</span>
             </Fragment>
           ))}
         </span>
@@ -37,9 +78,9 @@ export function MetricValue({ metric, inline = false }: { metric: Metric; inline
     <>
       {metric.parts.map((p, i) => (
         <Fragment key={i}>
-          {i > 0 ? " " : null}
-          <span className="nv-part nv-inline">
-            <span className="nv-num">{p.value}</span> <span className="nv-unit">{p.unit}</span>
+          {i > 0 ? <span className="text-text-3"> · </span> : null}
+          <span className="whitespace-nowrap">
+            <span className="tabular">{p.value}</span> <span className="font-mono text-label text-text-3">{p.unit}</span>
           </span>
         </Fragment>
       ))}
@@ -47,52 +88,71 @@ export function MetricValue({ metric, inline = false }: { metric: Metric; inline
   );
 }
 
+type NumberRowProps = {
+  metrics: Metric[];
+  /** Rótulo do método, ex.: "Como medi". */
+  methodLabel: string;
+  /** Título da lista compacta, ex.: "Outros números". */
+  moreLabel: string;
+  lang?: Locale;
+};
+
 /**
- * Números com procedência, na grade da página: o valor (serifa, tabular) na
- * margem e, na coluna de texto, o que ele conta e, em mono, como foi medido.
- * Os de apoio (`minor`) vão para uma lista compacta logo abaixo, com o mesmo
- * desenho em tamanho menor. O método nunca some. Abaixo de 64rem o valor fica
- * acima do texto.
+ * Números com procedência: cartões com o valor contando ao entrar na tela, o
+ * que ele conta e, em mono, como foi medido. Os de apoio (`minor`) vão para
+ * uma lista compacta. O método nunca some.
  */
-export function NumberRow({ metrics, methodLabel, moreLabel }: NumberRowProps) {
+export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: NumberRowProps) {
   const main = metrics.filter((m) => !m.minor);
   const minor = metrics.filter((m) => m.minor);
+  const accents = ["var(--violet)", "var(--cyan)", "var(--lime)", "var(--magenta)"];
 
   return (
-    <>
-      <dl className="row-sub number-list">
-        {main.map((m) => (
-          <div key={`${m.value}-${m.label}`} className="row-sub number-item">
-            <dt className="col-margin number-value">
-              <MetricValue metric={m} />
+    <div>
+      <dl className="grid gap-4 md:grid-cols-2">
+        {main.map((m, i) => (
+          <SpotlightCard
+            key={`${m.value}-${m.label}`}
+            color={accents[i % accents.length]}
+            className="group relative overflow-hidden rounded-card border border-border bg-surface/80 p-6 transition-colors duration-300 hover:border-border-strong md:p-7"
+          >
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-px opacity-60 gradient-bg transition-opacity duration-300 group-hover:opacity-100"
+            />
+            <dt className="font-display text-[clamp(2.25rem,1.6rem+2.4vw,3.25rem)] leading-none font-semibold tracking-[-0.03em] break-words">
+              <MetricValue metric={m} lang={lang} gradient />
             </dt>
-            <dd className="col-text">
-              <p>
+            <dd className="mt-4">
+              <p className="text-text">
                 <Rich text={m.label} />
               </p>
-              <p className="mt-1 font-mono text-meta-lg text-annotation">
-                <span className="uppercase tracking-label">{methodLabel}:</span> {m.method}
+              <p className="mt-3 border-t border-border pt-3 font-mono text-[0.8125rem] leading-relaxed text-text-3">
+                <span className="text-violet-text">{methodLabel}:</span> {m.method}
               </p>
             </dd>
-          </div>
+          </SpotlightCard>
         ))}
       </dl>
 
       {minor.length ? (
-        <div className="row-sub number-minor">
-          <p className="col-text label-meta text-ink lg:col-start-4">{moreLabel}</p>
-          <dl className="row-sub mt-3">
+        <div className="mt-10">
+          <p className="label-mono">{moreLabel}</p>
+          <dl className="mt-4 divide-y divide-border border-y border-border">
             {minor.map((m) => (
-              <div key={`${m.value}-${m.label}`} className="row-sub number-minor-item">
-                <dt className="col-margin number-minor-value">
-                  <MetricValue metric={m} />
+              <div
+                key={`${m.value}-${m.label}`}
+                className="grid gap-x-6 gap-y-1 py-4 transition-colors duration-200 hover:bg-surface/50 sm:grid-cols-[13rem_minmax(0,1fr)]"
+              >
+                <dt className="font-display text-h3 font-semibold text-lime tabular">
+                  <MetricValue metric={m} inline lang={lang} />
                 </dt>
-                <dd className="col-text">
-                  <p>
+                <dd>
+                  <p className="text-small text-text">
                     <Rich text={m.label} />
                   </p>
-                  <p className="mt-0.5 font-mono text-meta text-annotation">
-                    <span className="uppercase tracking-label">{methodLabel}:</span> {m.method}
+                  <p className="mt-1 font-mono text-label text-text-3">
+                    <span className="text-violet-text">{methodLabel}:</span> {m.method}
                   </p>
                 </dd>
               </div>
@@ -100,20 +160,20 @@ export function NumberRow({ metrics, methodLabel, moreLabel }: NumberRowProps) {
           </dl>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 
-/** Nota de margem com um número medido (usada no Método da home). */
-export function MarginNote({ metric, methodLabel }: { metric: Metric; methodLabel: string }) {
+/** Nota com um número medido (usada no Método da home). */
+export function MarginNote({ metric, methodLabel, lang = "pt" }: { metric: Metric; methodLabel: string; lang?: Locale }) {
   return (
-    <div className="margin-note">
-      <p className="margin-note-value">
-        <MetricValue metric={metric} />
-      </p>
-      <p className="mt-1 text-small">{metric.label}</p>
-      <p className="mt-1 font-mono text-meta text-annotation">
-        <span className="uppercase tracking-label">{methodLabel}:</span> {metric.method}
+    <div className="rounded-card border border-border bg-surface/70 p-5">
+      <div className="font-display text-h2 font-semibold">
+        <MetricValue metric={metric} lang={lang} gradient />
+      </div>
+      <p className="mt-2 text-small">{metric.label}</p>
+      <p className="mt-2 font-mono text-label text-text-3">
+        <span className="text-violet-text">{methodLabel}:</span> {metric.method}
       </p>
     </div>
   );

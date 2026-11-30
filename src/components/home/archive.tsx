@@ -1,0 +1,47 @@
+import { content } from "@/content";
+import type { Locale } from "@/lib/i18n";
+import { Reveal, RevealItem } from "@/components/fx";
+import { SmartLink } from "@/components/smart-link";
+import { SectionHead } from "./section-head";
+
+export function ArchiveSection({ lang }: { lang: Locale }) {
+  const c = content[lang];
+  const a = c.home.archive;
+  const anchor = c.sectionAnchors.arquivo;
+  const titleId = `${anchor}-titulo`;
+
+  return (
+    <section id={anchor} aria-labelledby={titleId} className="relative py-14 md:py-20">
+      <div className="container-page">
+        <SectionHead heading={a.heading} titleId={titleId} variant="clip" accent="violet-text" compact />
+        <Reveal as="ul" variant="up" stagger={0.1} className="mt-10 border-t border-border">
+          {a.items.map((item) => (
+            <RevealItem
+              as="li"
+              key={item.id}
+              variant="left"
+              className="group grid gap-3 border-b border-border py-6 transition-colors hover:bg-surface/40 md:grid-cols-12 md:items-baseline md:gap-6 md:px-4"
+            >
+              <p className="font-mono text-small text-text-3 tabular md:col-span-2">{item.period}</p>
+              <div className="min-w-0 md:col-span-6">
+                <h3 className="font-sans text-body-lg font-semibold tracking-normal text-text">{item.title}</h3>
+                <p className="mt-1 text-small text-text-2">{item.line}</p>
+              </div>
+              <p className="font-mono text-[0.75rem] text-text-3 md:col-span-2">{item.stack.join(" · ")}</p>
+              <ul className="md:col-span-2 md:text-right">
+                {item.links.map((link) => (
+                  <li key={link.href}>
+                    <SmartLink link={link} className="link-underline inline-flex min-h-6 items-center font-mono text-small text-cyan">
+                      {link.label} ↗
+                    </SmartLink>
+                  </li>
+                ))}
+              </ul>
+            </RevealItem>
+          ))}
+        </Reveal>
+        <p className="mt-5 text-small text-text-3">{a.note}</p>
+      </div>
+    </section>
+  );
+}

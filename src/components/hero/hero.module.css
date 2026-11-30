@@ -1,0 +1,810 @@
+/* Hero: grafo vivo por trás, texto do servidor por cima. */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  margin-top: calc(var(--header-h) * -1);
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* ------------------------------------------------------------- grafo */
+
+.graph {
+  position: absolute;
+  inset: 0;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  /* O grafo afunda na página: sem linha dura no fim do hero. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent);
+  mask-image: linear-gradient(to bottom, #000 68%, transparent);
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transform: scale(1.04);
+  transition:
+    opacity 1.4s var(--curve-out-expo),
+    transform 2.2s var(--curve-out-expo);
+  touch-action: pan-y;
+}
+
+.graph[data-ready="true"] .canvas[data-on="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+.canvas[data-on="false"] {
+  pointer-events: none;
+}
+
+.tooltip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  gap: 2px;
+  max-width: 18rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  background: rgb(10 12 20 / 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(124 92 255 / 0.12);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text-2);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  will-change: transform;
+}
+
+.tooltip[data-show="true"] {
+  opacity: 1;
+}
+
+.tooltip :global(.kind) {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.6875rem;
+}
+
+.tooltip :global(strong) {
+  color: var(--text);
+  font-weight: 500;
+  font-size: 0.875rem;
+  word-break: break-all;
+}
+
+.tooltip :global(.path) {
+  color: var(--text-3);
+  word-break: break-all;
+}
+
+.tooltip :global(.hint) {
+  margin-top: 4px;
+  color: var(--lime);
+}
+
+/* HUD: legenda, legenda de uso e status dos nós acesos. */
+.hud {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0 var(--gutter) 1.5rem;
+  pointer-events: none;
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+.caption {
+  display: none;
+  max-width: 30rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+.caption span {
+  display: block;
+}
+
+.hint {
+  color: var(--text-2);
+}
+
+.hudRight {
+  display: grid;
+  justify-items: end;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  max-width: 30rem;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgb(10 12 20 / 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+
+.legendItem:hover {
+  color: var(--text);
+  border-color: var(--kind);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--kind) 45%, transparent);
+}
+
+.legendItem[aria-pressed="true"] {
+  color: var(--bg);
+  background: var(--lime);
+  border-color: var(--lime);
+  box-shadow: var(--glow-lime);
+}
+
+.legendDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--kind);
+  box-shadow: 0 0 8px var(--kind);
+}
+
+.legendItem[aria-pressed="true"] .legendDot {
+  background: var(--bg);
+  box-shadow: none;
+}
+
+.legendCount {
+  display: none;
+  color: var(--text-3);
+}
+
+/* Celular: só os 3 tipos maiores, sem contagem (o grafo do celular é um recorte). */
+@media (max-width: 767px) {
+  .legendWide {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .legendCount {
+    display: inline;
+  }
+}
+
+/* Rótulos do grafo: âncoras (fracos, permanentes) e nós acesos (rank · score). */
+.labels {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.labels :global(.hub),
+.labels :global(.lit) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  will-change: transform, opacity;
+}
+
+.labels :global(.hub) {
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--kind, #fff) 55%, white);
+  text-shadow: 0 0 10px rgb(5 6 11 / 0.9);
+}
+
+.labels :global(.hub)::before {
+  content: "· ";
+  color: var(--kind, #fff);
+}
+
+.labels :global(.lit) {
+  padding: 1px 7px;
+  border: 1px solid rgb(198 255 61 / 0.5);
+  border-radius: 4px;
+  background: rgb(5 6 11 / 0.78);
+  box-shadow: 0 0 16px rgb(198 255 61 / 0.25);
+  font-size: 0.6875rem;
+  color: var(--lime);
+}
+
+.labels :global(.lit:empty) {
+  display: none;
+}
+
+.legendItem[aria-pressed="true"] .legendCount {
+  color: rgb(5 6 11 / 0.7);
+}
+
+.litRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.litIdle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid rgb(198 255 61 / 0.45);
+  border-radius: 999px;
+  background: rgb(10 12 20 / 0.75);
+  box-shadow: 0 0 24px rgb(198 255 61 / 0.18);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--lime);
+  animation: lit-in 0.4s var(--curve-spring);
+}
+
+.litDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: var(--glow-lime);
+  animation: dot-pulse 1.6s ease-in-out infinite;
+}
+
+.litClear {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgb(10 12 20 / 0.75);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.litClear:hover {
+  color: var(--text);
+  border-color: var(--lime);
+}
+
+@keyframes lit-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+
+/* ------------------------------------------------ véus e piso */
+
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  /* Celular: o grafo fica livre no alto (atrás do nome) e escurece sob o texto. */
+  background:
+    linear-gradient(to bottom, rgb(5 6 11 / 0.45), transparent 12%),
+    linear-gradient(to top, var(--bg) 0%, rgb(5 6 11 / 0.86) 30%, rgb(5 6 11 / 0.4) 50%, transparent 62%);
+}
+
+
+@media (min-width: 768px) {
+  .veil {
+    background:
+      linear-gradient(to bottom, rgb(5 6 11 / 0.55), transparent 22%),
+      linear-gradient(to top, var(--bg) 0%, rgb(5 6 11 / 0.6) 18%, transparent 42%),
+      radial-gradient(120% 70% at 30% 45%, rgb(5 6 11 / 0.72), rgb(5 6 11 / 0.25) 70%);
+  }
+}
+
+.floor {
+  position: absolute;
+  inset: auto -30% 0 -30%;
+  height: 38%;
+  z-index: 1;
+  opacity: 0.45;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+}
+
+/* --------------------------------------------------------- texto */
+
+.content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.1rem;
+  width: 100%;
+  padding-top: calc(var(--header-h) + 2.5rem);
+  padding-bottom: 7.5rem;
+  pointer-events: none;
+}
+
+.content a,
+.content button,
+.interactive {
+  pointer-events: auto;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  align-self: flex-start;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgb(10 12 20 / 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+@media (max-width: 479px) {
+  .eyebrow {
+    font-size: 0.625rem;
+    letter-spacing: 0.06em;
+  }
+}
+
+.pulseDot,
+.statusDot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: var(--glow-lime);
+}
+
+.pulseDot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid var(--lime);
+  animation: ping 1.8s var(--curve-out-expo) infinite;
+}
+
+@keyframes ping {
+  from {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.name {
+  margin-top: 0.35rem;
+  text-shadow: none;
+  filter: drop-shadow(0 0 28px rgb(124 92 255 / 0.35));
+}
+
+.scramble {
+  display: inline;
+}
+
+/* Inline e sem posição: o background-clip:text do h1 não pinta texto de
+   descendentes posicionados. Só a célula que está embaralhando vira relative. */
+.glyphCell[data-scrambling] {
+  position: relative;
+}
+
+.glyphHidden {
+  visibility: hidden;
+}
+
+.glyph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.82em;
+  color: var(--lime);
+  -webkit-text-fill-color: var(--lime);
+  text-shadow: 0 0 18px rgb(198 255 61 / 0.7);
+}
+
+.glyph::after {
+  content: attr(data-g);
+}
+
+.glyphCell:nth-child(3n) .glyph {
+  color: var(--cyan);
+  -webkit-text-fill-color: var(--cyan);
+  text-shadow: 0 0 18px rgb(44 229 255 / 0.7);
+}
+
+.tagline {
+  font-family: var(--font-mono);
+  font-size: clamp(0.95rem, 0.8rem + 0.6vw, 1.25rem);
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.positioning {
+  max-width: 54ch;
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.1875rem);
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.statusDot {
+  animation: dot-pulse 2.4s ease-in-out infinite;
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.ctaPrimary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.5rem;
+  border-radius: 999px;
+  background: var(--gradient-signature-wide);
+  background-size: 200% 100%;
+  color: var(--bg);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08) inset, 0 10px 40px -10px rgb(124 92 255 / 0.7);
+  transition:
+    box-shadow 0.25s var(--curve-out-expo),
+    transform 0.25s var(--curve-out-expo),
+    background-position 0.8s var(--curve-out-expo);
+}
+
+.ctaPrimary:hover {
+  background-position: 100% 0;
+  transform: translateY(-2px);
+  box-shadow: var(--glow-cyan), 0 14px 48px -10px rgb(44 229 255 / 0.7);
+}
+
+.arrow {
+  transition: transform 0.25s var(--curve-out-expo);
+}
+
+.ctaPrimary:hover .arrow {
+  transform: translateX(4px);
+}
+
+.ctaGhost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.8rem 1.2rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgb(10 12 20 / 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.25s var(--curve-out-expo);
+}
+
+.ctaGhost:hover {
+  border-color: var(--lime);
+  box-shadow: var(--glow-lime);
+  transform: translateY(-2px);
+}
+
+.ctaLink {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.ctaSocial {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.iconBtn {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgb(10 12 20 / 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text-2);
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.25s var(--curve-out-expo);
+}
+
+.iconBtn:hover {
+  color: var(--text);
+  border-color: var(--cyan);
+  box-shadow: var(--glow-cyan);
+  transform: translateY(-2px);
+}
+
+/* Celular: CTAs em coluna, largura total; ícones lado a lado no fim. */
+@media (max-width: 639px) {
+  .ctas {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ctaPrimary,
+  .ctaGhost {
+    justify-content: center;
+  }
+  .ctaLink {
+    align-self: flex-start;
+    padding: 0.4rem 0;
+  }
+  .ctaSocial {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+  .ctas {
+    position: relative;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  max-width: 40rem;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+  mask-image: linear-gradient(to right, #000 85%, transparent);
+}
+
+.meta li {
+  flex: none;
+  white-space: nowrap;
+}
+
+.meta li {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: rgb(10 12 20 / 0.5);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+/* ------------------------------------------------------ rolagem */
+
+.scroll {
+  position: absolute;
+  left: 50%;
+  bottom: 1.25rem;
+  z-index: 3;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  transform: translateX(-50%);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+
+.scroll:hover {
+  color: var(--text);
+}
+
+.scrollTrack {
+  position: relative;
+  width: 22px;
+  height: 34px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
+}
+
+.scrollDot {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 4px;
+  height: 7px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--lime);
+  box-shadow: var(--glow-lime);
+  animation: scroll-dot 1.8s var(--curve-in-out-quart) infinite;
+}
+
+@keyframes scroll-dot {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.scrollLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------- breakpoints */
+
+@media (min-width: 768px) {
+  .legend {
+    display: flex;
+  }
+
+  .caption {
+    display: block;
+  }
+
+  .scroll {
+    display: flex;
+  }
+
+  .content {
+    padding-bottom: 9rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .veil {
+    background:
+      linear-gradient(to bottom, rgb(5 6 11 / 0.55), transparent 20%),
+      linear-gradient(to top, var(--bg) 0%, rgb(5 6 11 / 0.5) 14%, transparent 38%),
+      linear-gradient(90deg, rgb(5 6 11 / 0.9) 0%, rgb(5 6 11 / 0.55) 34%, transparent 58%);
+  }
+
+  .content > * {
+    max-width: 46rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas {
+    transform: none;
+    transition: opacity 0.2s linear;
+  }
+}
+
+@keyframes dot-pulse {
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 4px var(--lime);
+  }
+}
+
+/* Celular: os primeiros ~36vh são só do grafo; o texto vem abaixo. */
+@media (max-width: 767px) {
+  .content {
+    justify-content: flex-start;
+    gap: 0.9rem;
+    padding-top: calc(var(--header-h) + 34svh);
+    padding-bottom: 4.5rem;
+  }
+
+  .name {
+    font-size: clamp(3.25rem, 17.5vw, 5.25rem);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+  }
+}
+
+.content {
+  transition: opacity 0.5s var(--curve-out-expo);
+}
+
+.hero[data-focus="true"] .content {
+  opacity: 0.14;
+}
+
+/* Celular: o HUD fica na base da área do grafo, logo acima do texto (não cobre os chips). */
+@media (max-width: 767px) {
+  .hud {
+    inset: auto 0 calc(100% - var(--header-h) - 34svh + 0.75rem) 0;
+    padding-bottom: 0;
+  }
+}

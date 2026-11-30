@@ -1,0 +1,921 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
+import { highlightNodes, clearHighlight, isGraphVisible, nodeId, onGraphVisibility } from "@/lib/graph-bus";
+import type { MapRecord, QueryResult } from "@/lib/map/query";
+import { complete, fill, plainText, run, type Line, type Seg, type Tone } from "./engine";
+import type { TerminalData } from "./terminal-data";
+import { useTerminal } from "./terminal-provider";
+import { useReducedMotion } from "./use-reduced-motion";
+import styles from "./terminal.module.css";
+
+/* ------------------------------------------------------------------ índice */
+
+let indexPromise: Promise<MapRecord[]> | null = null;
+function loadIndex(): Promise<MapRecord[]> {
+  indexPromise ??= import("@/content/map/index.json")
+    .then((m) => (m.default ?? m) as unknown as MapRecord[])
+    .catch((err: unknown) => {
+      indexPromise = null;
+      throw err;
+    });
+  return indexPromise;
+}
+
+let queryModule: Promise<typeof import("@/lib/map/query")> | null = null;
+function loadQuery() {
+  queryModule ??= import("@/lib/map/query");
+  return queryModule;
+}
+
+/* ------------------------------------------------------------------ tipos */
+
+type QueryState =
+  | { status: "loading"; q: string }
+  | { status: "error"; q: string }
+  | { status: "done"; q: string; result: QueryResult; ids: string[]; weights: number[]; labels: string[]; graph: boolean };
+
+type Entry = {
+  id: number;
+  cmd?: string;
+  lines: Line[];
+  query?: QueryState;
+  /** Já nasce completo (banner, help inicial): sem digitação. */
+  static?: boolean;
+};
+
+const HISTORY_KEY = "terminal-history";
+
+const TONE: Record<Tone, string> = {
+  text: "text-text",
+  dim: "text-text-3",
+  muted: "text-text-2",
+  lime: "text-lime",
+  cyan: "text-cyan",
+  violet: "text-violet-text",
+  magenta: "text-magenta",
+  error: "text-magenta",
+  head: "font-bold text-text",
+};
+
+const KIND_COLOR: Record<string, string> = {
+  symbols: "var(--cyan)",
+  fact: "var(--lime)",
+  route: "var(--violet-text)",
+  domain: "var(--magenta)",
+  dependency: "#ffb547",
+  doc: "var(--text-2)",
+  script: "#5cf2b0",
+  section: "var(--violet-text)",
+  env: "var(--magenta)",
+};
+
+let entrySeq = 0;
+const nextId = () => ++entrySeq;
+
+function readHistory(): string[] {
+  try {
+    const raw = sessionStorage.getItem(HISTORY_KEY);
+    const v: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(-50) : [];
+  } catch {
+    return [];
+  }
+}
+/** Histórico único do módulo: o terminal inline e o overlay leem e gravam a mesma lista. */
+let sharedHistory: string[] | null = null;
+function getHistory(): string[] {
+  sharedHistory ??= readHistory();
+  return sharedHistory;
+}
+
+function writeHistory(list: string[]) {
+  try {
+    sessionStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(-50)));
+  } catch {
+    /* sem storage: histórico só em memória */
+  }
+}
+
+function normalizePath(pathname: string): string {
+  const p = pathname.replace(/^\/pt(?=\/|$)/, "").replace(/\/+$/, "");
+  return p === "" ? "/" : p;
+}
+
+function initialEntries(data: TerminalData): Entry[] {
+  const s = data.strings;
+  const banner: Line[] = [
+    [
+      { t: "▍", tone: "lime" },
+      { t: " marcelo", tone: "lime" },
+      { t: "@", tone: "dim" },
+      { t: "leal", tone: "cyan" },
+      { t: "  ·  ", tone: "dim" },
+      { t: data.profile.role, tone: "violet" },
+    ],
+    ...s.banner.map((b) => [{ t: b, tone: "muted" as Tone }]),
+  ];
+  const help = run(data, "help", { pathname: "/", history: [], overlay: false });
+  return [
+    { id: nextId(), lines: banner, static: true },
+    { id: nextId(), cmd: "help", lines: help.lines, static: true },
+  ];
+}
+
+/* -------------------------------------------------------------- digitação */
+
+function countChars(lines: Line[]): number {
+  let n = 0;
+  for (const l of lines) for (const s of l) n += s.t.length;
+  return n + lines.length;
+}
+
+/**
+ * Revela `total` caracteres por tempo (não por quadro), para terminar em
+ * ~0,15–0,6 s mesmo com o grafo WebGL ocupando a thread. Com animate=false
+ * devolve tudo.
+ */
+function useReveal(total: number, animate: boolean): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!animate) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const duration = Math.min(600, 150 + total * 1.2);
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / duration);
+      setN(Math.ceil(total * p));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [total, animate]);
+  return animate ? n : total;
+}
+
+type SegHandlers = {
+  onCmd: (cmd: string) => void;
+  onHref: (href: string, e: ReactMouseEvent) => void;
+};
+
+function SegView({ seg, text, h }: { seg: Seg; text: string; h: SegHandlers }) {
+  const part = seg.part === "pad" ? styles.helpPad : seg.part === "desc" ? styles.helpDesc : "";
+  const cls = `${TONE[seg.tone ?? "text"]} ${part}`;
+  if (seg.cmd) {
+    const cmd = seg.cmd;
+    return (
+      <button type="button" className={`${cls} ${styles.cmdLink} text-left`} onClick={() => h.onCmd(cmd)}>
+        {text}
+      </button>
+    );
+  }
+  if (seg.href) {
+    const href = seg.href;
+    return seg.external ? (
+      <a className={`${cls} ${styles.cmdLink}`} href={href} target="_blank" rel="noopener noreferrer">
+        {text}
+      </a>
+    ) : (
+      <a className={`${cls} ${styles.cmdLink}`} href={href} onClick={(e) => h.onHref(href, e)}>
+        {text}
+      </a>
+    );
+  }
+  return <span className={cls}>{text}</span>;
+}
+
+function TypedLines({ lines, animate, h }: { lines: Line[]; animate: boolean; h: SegHandlers }) {
+  const total = countChars(lines);
+  const shown = useReveal(total, animate);
+  let budget = shown;
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (budget <= 0) break;
+    const line = lines[i] ?? [];
+    const segs = [];
+    for (let j = 0; j < line.length; j++) {
+      const seg = line[j];
+      if (!seg || budget <= 0) break;
+      const text = seg.t.slice(0, budget);
+      budget -= seg.t.length;
+      segs.push(<SegView key={j} seg={seg} text={text} h={h} />);
+    }
+    budget -= 1;
+    out.push(
+      <div
+        key={i}
+        className={`min-h-[1.5em] whitespace-pre-wrap break-words ${line.some((sg) => sg.part === "desc") ? styles.helpRow : ""}`}
+      >
+        {segs}
+      </div>,
+    );
+  }
+  return <>{out}</>;
+}
+
+/* ---------------------------------------------------------------- consulta */
+
+function useCountUp(target: number, animate: boolean, ms = 1000): number {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!animate) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / ms);
+      setV(Math.round(target * (1 - Math.pow(1 - p, 4))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, animate, ms]);
+  return animate ? v : target;
+}
+
+function QueryView({
+  state,
+  data,
+  animate,
+  h,
+  onGraph,
+}: {
+  state: QueryState;
+  data: TerminalData;
+  animate: boolean;
+  h: SegHandlers;
+  onGraph: () => void;
+}) {
+  const s = data.strings;
+  const done = state.status === "done" ? state : null;
+  const used = useCountUp(done?.result.usedTokens ?? 0, animate && !!done);
+
+  if (state.status === "loading")
+    return (
+      <div className="text-text-2">
+        <span className={`${styles.spinner} mr-2 text-cyan`} aria-hidden="true" />
+        {s.queryLoading}
+      </div>
+    );
+  if (state.status === "error") return <div className="text-magenta">{s.queryError}</div>;
+  if (!done) return null;
+
+  const r = done.result;
+  if (r.lines.length === 0)
+    return (
+      <div>
+        <div className="text-text-2">{fill(s.queryEmpty, { q: done.q })}</div>
+        <div className="mt-1">
+          <span className="text-text-3">{s.querySuggestions} </span>
+          {data.query.suggestions.map((q) => (
+            <span key={q}>
+              <SegView seg={{ t: q, tone: "lime", cmd: `${s.aliases.query[0]} ${q}` }} text={q} h={h} />{" "}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+
+  const max = Math.max(...r.lines.map((l) => l.score), 1);
+  const pct = Math.min(1, r.usedTokens / r.budget);
+  const restore = () => highlightNodes(done.ids, { weights: done.weights, labels: done.labels, source: "terminal" });
+
+  return (
+    <div className="space-y-2">
+      <div className="text-text-3">
+        {fill(s.queryHeader, { ranked: r.ranked, q: done.q, terms: r.terms.join(", ") || "—" })}
+      </div>
+      <div role="table" aria-label={done.q} className="-mx-1.5">
+        <div role="row" className="label-mono grid grid-cols-[1.5rem_4.5rem_1fr_2.5rem] gap-x-2 px-1.5 pb-1 sm:grid-cols-[1.5rem_5.5rem_1fr_3rem_2.5rem]">
+          <span role="columnheader">{s.queryColumns.rank}</span>
+          <span role="columnheader">{s.queryColumns.kind}</span>
+          <span role="columnheader">{s.queryColumns.key}</span>
+          <span role="columnheader" className="hidden text-right sm:block">
+            {s.queryColumns.score}
+          </span>
+          <span role="columnheader" className="text-right">
+            {s.queryColumns.tokens}
+          </span>
+        </div>
+        {r.lines.map((l, i) => {
+          const color = KIND_COLOR[l.kind] ?? "var(--cyan)";
+          return (
+            <div
+              role="row"
+              key={`${l.kind}:${l.path}:${l.key}`}
+              className={`${styles.row} grid grid-cols-[1.5rem_4.5rem_1fr_2.5rem] items-start gap-x-2 px-1.5 py-1 sm:grid-cols-[1.5rem_5.5rem_1fr_3rem_2.5rem]`}
+              style={{ "--i": i, "--kind": color, "--pct": l.score / max } as CSSProperties}
+              onMouseEnter={() =>
+                highlightNodes(done.ids, {
+                  weights: done.weights.map((w, j) => (j === i ? 1 : w * 0.25)),
+                  labels: done.labels,
+                  source: "terminal",
+                })
+              }
+              onMouseLeave={restore}
+            >
+              <span role="cell" className="tabular text-text-3">
+                {i + 1}
+              </span>
+              <span role="cell" className="truncate" style={{ color }}>
+                {l.kind}
+              </span>
+              <span role="cell" className="min-w-0">
+                <span className="block truncate text-text">
+                  {l.key}
+                  {l.reserved ? <span className="ml-2 text-lime">↑ {s.queryReserved}</span> : null}
+                </span>
+                <span className="block truncate text-text-3">{l.path}</span>
+                <span className={`${styles.scoreTrack} mt-1 block`} aria-hidden="true">
+                  <span className={`${styles.scoreFill} block`} />
+                </span>
+              </span>
+              <span role="cell" className="tabular hidden text-right text-text-2 sm:block">
+                {l.score}
+              </span>
+              <span role="cell" className="tabular text-right text-text-2">
+                {l.tokens}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="pt-1">
+        <div className="mb-1 flex items-baseline justify-between gap-3">
+          <span className="label-mono">{s.queryBudget}</span>
+          <span className="tabular">
+            <span className="text-lime">{used}</span>
+            <span className="text-text-3"> / {r.budget} tokens</span>
+          </span>
+        </div>
+        <div
+          className={styles.budget}
+          role="meter"
+          aria-valuemin={0}
+          aria-valuemax={r.budget}
+          aria-valuenow={r.usedTokens}
+          aria-label={`${s.queryBudget}: ${r.usedTokens} / ${r.budget} tokens`}
+          style={{ "--pct": pct } as CSSProperties}
+        >
+          <span className={styles.budgetFill} />
+        </div>
+      </div>
+
+      {r.skipped > 0 ? (
+        <div className="text-text-3">
+          {r.skipped === 1 ? s.querySkipped.one : fill(s.querySkipped.other, { count: r.skipped })}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {done.graph ? (
+          <span className="text-lime">
+            <span aria-hidden="true">◉ </span>
+            {fill(s.queryGraphLit, { count: done.ids.length })}
+          </span>
+        ) : (
+          <>
+            <span className="text-text-3">{s.queryGraphOff}</span>
+            <button type="button" className={`${styles.cmdLink} text-cyan`} onClick={onGraph}>
+              → {s.queryGraphGo}
+            </button>
+          </>
+        )}
+      </div>
+      <div className="text-text-3">{s.querySource}</div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ prompt */
+
+function Prompt({ compact }: { compact?: boolean }) {
+  return (
+    <span className="shrink-0 select-none whitespace-pre" aria-hidden="true">
+      <span className="text-lime">marcelo</span>
+      <span className="text-text-3">@</span>
+      <span className="text-cyan">leal</span>
+      <span className="text-text-3">:</span>
+      <span className="text-violet-text">~</span>
+      <span className="text-text-2">$</span>
+      {compact ? "" : " "}
+    </span>
+  );
+}
+
+/* --------------------------------------------------------------- terminal */
+
+export type TerminalClientProps = {
+  data: TerminalData;
+  variant: "inline" | "overlay";
+  className?: string;
+};
+
+export function TerminalClient({ data, variant, className }: TerminalClientProps) {
+  const s = data.strings;
+  const { isOpen, closeTerminal, pending, consumeCommand } = useTerminal();
+  const router = useRouter();
+  const pathname = usePathname() ?? "/";
+  const reduced = useReducedMotion();
+  const uid = useId();
+
+  const [entries, setEntries] = useState<Entry[]>(() => initialEntries(data));
+  const [value, setValue] = useState("");
+  const [sel, setSel] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const [live, setLive] = useState("");
+  const historyRef = useRef<string[]>([]);
+  const histPos = useRef<number>(-1);
+  const draft = useRef("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  // Só gruda no fim depois do primeiro comando: ao montar, o banner fica à vista.
+  const stick = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const timers = useRef<number[]>([]);
+  const consumed = useRef<number | null>(null);
+
+  const overlay = variant === "overlay";
+  const active = overlay ? isOpen : true;
+  // Com o grafo à vista, o overlay vira gaveta (sem véu): a consulta acende os nós na frente do usuário.
+  const graphOn = useSyncExternalStore(onGraphVisibility, isGraphVisible, () => false);
+  const drawer = overlay && graphOn;
+  const isHome = normalizePath(pathname) === normalizePath(data.homePath);
+
+  useEffect(() => {
+    historyRef.current = getHistory();
+    const t = timers.current;
+    return () => t.forEach((id) => window.clearTimeout(id));
+  }, []);
+
+  /* ---- navegação */
+  const go = useCallback(
+    (href: string, opts: { close?: boolean } = {}) => {
+      const [path = "/", hash] = href.split("#");
+      const samePage = normalizePath(path || "/") === normalizePath(pathname);
+      if (opts.close && overlay) closeTerminal();
+      if (samePage && hash) {
+        const el = document.getElementById(hash);
+        if (el) {
+          if (overlay) closeTerminal();
+          el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+          history.replaceState(null, "", `#${hash}`);
+          return;
+        }
+      }
+      router.push(href);
+    },
+    [pathname, overlay, closeTerminal, router, reduced],
+  );
+
+  const showGraph = useCallback(() => {
+    if (overlay) closeTerminal();
+    if (isHome) window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    else router.push(data.homePath);
+  }, [overlay, closeTerminal, isHome, reduced, router, data.homePath]);
+
+  /* ---- consulta real */
+  const runQuery = useCallback(async (entryId: number, q: string) => {
+    try {
+      const [index, mod] = await Promise.all([loadIndex(), loadQuery()]);
+      const result = mod.query(index, q, { budgetTokens: 350 });
+      const ids = result.lines.map((l) => nodeId(l));
+      const top = Math.max(...result.lines.map((l) => l.score), 1);
+      const weights = result.lines.map((l) => Math.max(0.15, l.score / top));
+      const labels = result.lines.map((l, i) => `#${i + 1} ${l.key} · ${l.score}`);
+      highlightNodes(ids, { weights, labels, source: "terminal" });
+      const graph = ids.length > 0 && isGraphVisible();
+      setEntries((list) =>
+        list.map((e) => (e.id === entryId ? { ...e, query: { status: "done", q, result, ids, weights, labels, graph } } : e)),
+      );
+      setLive(
+        `${q}: ${result.lines.map((l, i) => `${i + 1}. ${l.kind} ${l.key}`).join("; ")}. ${result.usedTokens} / ${result.budget} tokens.`,
+      );
+    } catch {
+      setEntries((list) => list.map((e) => (e.id === entryId ? { ...e, query: { status: "error", q } } : e)));
+      setLive(s.queryError);
+    }
+  }, [s.queryError]);
+
+  /* ---- execução */
+  const execute = useCallback(
+    (raw: string) => {
+      const cmd = raw.trim();
+      stick.current = true;
+      if (!cmd) {
+        setEntries((l) => [...l, { id: nextId(), cmd: "", lines: [] }]);
+        return;
+      }
+      const hist = historyRef.current;
+      if (hist[hist.length - 1] !== cmd) {
+        hist.push(cmd);
+        writeHistory(hist);
+      }
+      histPos.current = -1;
+      const out = run(data, cmd, { pathname, history: hist, overlay });
+      const eff = out.effect;
+      if (eff?.type === "clear") {
+        clearHighlight();
+        setEntries([]);
+        setLive("");
+        return;
+      }
+      if (eff?.type === "exit") {
+        closeTerminal();
+        return;
+      }
+      const id = nextId();
+      if (eff?.type === "query") {
+        // Gaveta: sobe até o grafo (ao lado ou acima da gaveta) para ver os nós acenderem.
+        if (drawer && isHome && window.scrollY > 0)
+          window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+        setEntries((l) => [...l, { id, cmd, lines: [], query: { status: "loading", q: eff.q } }]);
+        void runQuery(id, eff.q);
+        return;
+      }
+      setEntries((l) => [...l, { id, cmd, lines: out.lines }]);
+      setLive(`${fill(s.live.ran, { cmd })} ${plainText(out.lines)}`);
+      if (eff?.type === "navigate") {
+        const t = window.setTimeout(() => go(eff.href, { close: eff.close }), reduced ? 0 : (eff.delayMs ?? 0));
+        timers.current.push(t);
+      }
+    },
+    [data, pathname, overlay, closeTerminal, runQuery, s.live.ran, go, reduced, drawer, isHome],
+  );
+
+  /* ---- comandos vindos do provider (paleta, header, hero) */
+  useEffect(() => {
+    if (!pending || !active) return;
+    if (variant === "inline" && isOpen) return;
+    const { id, cmd } = pending;
+    consumeCommand(id);
+    if (consumed.current === id) return;
+    consumed.current = id;
+    queueMicrotask(() => execute(cmd));
+  }, [pending, active, variant, isOpen, consumeCommand, execute]);
+
+  /* ---- foco do overlay */
+  useEffect(() => {
+    if (!overlay) return;
+    if (isOpen) {
+      returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const t = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 30);
+      return () => window.clearTimeout(t);
+    }
+    const el = returnFocus.current;
+    returnFocus.current = null;
+    if (el && document.contains(el)) el.focus({ preventScroll: true });
+  }, [overlay, isOpen]);
+
+  /* ---- rolagem: gruda no fim enquanto a saída cresce */
+  useEffect(() => {
+    const box = scrollRef.current;
+    const inner = contentRef.current;
+    if (!box || !inner) return;
+    const onScroll = () => {
+      stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+    };
+    // Rola até o início do bloco novo (eco do comando), não até o fim: o topo do
+    // ranking nunca fica cortado. Blocos curtos continuam colados no fim.
+    const align = () => {
+      const lastEl = inner.lastElementChild as HTMLElement | null;
+      const bottom = box.scrollHeight - box.clientHeight;
+      const top = lastEl ? lastEl.offsetTop - 8 : bottom;
+      box.scrollTop = Math.max(0, Math.min(bottom, top));
+    };
+    const ro = new ResizeObserver(() => {
+      if (stick.current) align();
+    });
+    box.addEventListener("scroll", onScroll, { passive: true });
+    ro.observe(inner);
+    // Ao montar, mostra o começo (banner); comandos novos alinham pelo próprio eco.
+    box.scrollTop = 0;
+    return () => {
+      box.removeEventListener("scroll", onScroll);
+      ro.disconnect();
+    };
+  }, [active]);
+
+  /* ---- espelho do input acompanha a rolagem horizontal */
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    const mirror = mirrorRef.current;
+    if (input && mirror) mirror.style.transform = `translateX(${-input.scrollLeft}px)`;
+  }, [value, sel]);
+
+  const syncSel = () => {
+    const el = inputRef.current;
+    if (el) setSel(el.selectionStart ?? el.value.length);
+  };
+
+  const setInput = (v: string) => {
+    setValue(v);
+    setSel(v.length);
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (el) {
+        el.setSelectionRange(v.length, v.length);
+        el.scrollLeft = el.scrollWidth;
+      }
+    });
+  };
+
+  function onKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
+    const hist = historyRef.current;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      execute(value);
+      setInput("");
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      if (hist.length === 0) return;
+      e.preventDefault();
+      if (histPos.current === -1) {
+        draft.current = value;
+        histPos.current = hist.length - 1;
+      } else histPos.current = Math.max(0, histPos.current - 1);
+      setInput(hist[histPos.current] ?? "");
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      if (histPos.current === -1) return;
+      e.preventDefault();
+      histPos.current += 1;
+      if (histPos.current >= hist.length) {
+        histPos.current = -1;
+        setInput(draft.current);
+      } else setInput(hist[histPos.current] ?? "");
+      return;
+    }
+    if (e.key === "Tab" && !e.shiftKey && value.trim() !== "") {
+      const c = complete(data, value);
+      // Sem completação: como num shell, Tab não faz nada (e o foco fica no prompt).
+      e.preventDefault();
+      if (!c) return;
+      setInput(c.value);
+      if (c.options.length > 1) {
+        stick.current = true;
+        setEntries((l) => [
+          ...l,
+          {
+            id: nextId(),
+            cmd: value,
+            static: true,
+            lines: [[{ t: `${s.completions} `, tone: "dim" }, ...c.options.flatMap((o) => [{ t: o, tone: "lime" as Tone }, { t: "  " }])]],
+          },
+        ]);
+      }
+      return;
+    }
+    if (e.ctrlKey && e.key.toLowerCase() === "l") {
+      e.preventDefault();
+      execute("clear");
+      return;
+    }
+    if (e.ctrlKey && e.key.toLowerCase() === "c" && (e.currentTarget.selectionStart === e.currentTarget.selectionEnd)) {
+      e.preventDefault();
+      setEntries((l) => [...l, { id: nextId(), cmd: `${value}^C`, lines: [], static: true }]);
+      setInput("");
+      return;
+    }
+    if (e.key === "`" && overlay && value === "") {
+      e.preventDefault();
+      closeTerminal();
+    }
+  }
+
+  /* ---- foco preso no diálogo (overlay) */
+  function onDialogKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      closeTerminal();
+      return;
+    }
+    if (e.key !== "Tab" || !dialogRef.current) return;
+    const f = dialogRef.current.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    if (f.length === 0) return;
+    const first = f[0];
+    const last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last?.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first?.focus();
+    }
+  }
+
+  const handlers: SegHandlers = {
+    onCmd: (cmd) => {
+      execute(cmd);
+      inputRef.current?.focus({ preventScroll: true });
+    },
+    onHref: (href, e) => {
+      e.preventDefault();
+      go(href, { close: true });
+    },
+  };
+
+  const focusInput = (e: ReactMouseEvent) => {
+    const t = e.target as HTMLElement;
+    if (t.closest("button, a, input")) return;
+    if (window.getSelection()?.toString()) return;
+    inputRef.current?.focus({ preventScroll: true });
+  };
+
+  if (!active) return null;
+
+  const last = entries[entries.length - 1];
+  const before = value.slice(0, sel);
+  const at = value.slice(sel, sel + 1) || " ";
+  const after = value.slice(sel + 1);
+  const outputId = `${uid}-out`;
+  const inputId = `${uid}-in`;
+
+  const panel = (
+    <div className={`${styles.frame} ${className ?? ""}`}>
+      <div className={`${styles.inner} font-mono text-[13px] leading-relaxed sm:text-sm`}>
+        {/* barra de título */}
+        <div className="relative z-[1] flex items-center gap-3 border-b border-border px-4 py-2.5">
+          <span className="flex gap-1.5" aria-hidden="true">
+            <span className={styles.dot} style={{ background: "var(--magenta)" }} />
+            <span className={styles.dot} style={{ background: "var(--violet)" }} />
+            <span className={styles.dot} style={{ background: "var(--lime)" }} />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-center text-label text-text-3">{s.title}</span>
+          <span className="hidden items-center gap-2 text-label text-text-3 sm:flex">
+            <span className={styles.live} aria-hidden="true" />
+            {s.status}
+          </span>
+          {overlay ? (
+            <button
+              type="button"
+              onClick={closeTerminal}
+              aria-label={s.close}
+              className="rounded-md border border-border px-2 py-0.5 text-label text-text-2 transition-colors hover:border-magenta hover:text-magenta"
+            >
+              {s.closeHint}
+            </button>
+          ) : null}
+        </div>
+
+        {/* saída */}
+        <div
+          ref={scrollRef}
+          id={outputId}
+          role="log"
+          aria-live="off"
+          aria-label={s.outputLabel}
+          tabIndex={0}
+          onClick={focusInput}
+          className={`${styles.output} relative z-[1] overflow-y-auto px-4 pt-3 ${drawer ? "h-[30dvh] lg:h-[calc(100dvh-var(--header-h)-17rem)]" : overlay ? "h-[min(50dvh,30rem)]" : "h-[24rem] sm:h-[27rem]"}`}
+        >
+          <div ref={contentRef} className="space-y-3 pb-2">
+            {entries.map((e) => {
+              const animate = !reduced && !e.static && e === last;
+              return (
+                <div key={e.id} className={e.static ? undefined : styles.entryIn}>
+                  {e.cmd !== undefined ? (
+                    <div className="flex min-w-0 gap-2">
+                      <Prompt compact />
+                      <span className="min-w-0 break-all text-text">{e.cmd}</span>
+                    </div>
+                  ) : null}
+                  {e.lines.length > 0 ? (
+                    <div className="mt-0.5">
+                      <TypedLines lines={e.lines} animate={animate} h={handlers} />
+                    </div>
+                  ) : null}
+                  {e.query ? (
+                    <div className="mt-1">
+                      <QueryView state={e.query} data={data} animate={!reduced && e === last} h={handlers} onGraph={showGraph} />
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* prompt */}
+        <div className="relative z-[1] flex items-center gap-2 px-4 pb-3 pt-1" onClick={focusInput}>
+          <Prompt compact />
+          <div className="relative min-w-0 flex-1 overflow-hidden text-base sm:text-sm">
+            <div ref={mirrorRef} className={`${styles.mirror} text-text`} aria-hidden="true">
+              {before}
+              <span className={focused ? styles.caretBlock : styles.caretIdle} key={`${value}:${sel}`}>
+                {at}
+              </span>
+              {after}
+            </div>
+            <label htmlFor={inputId} className="sr-only">
+              {s.inputLabel}
+            </label>
+            <input
+              ref={inputRef}
+              id={inputId}
+              value={value}
+              onChange={(e) => {
+                setValue(e.target.value);
+                setSel(e.target.selectionStart ?? e.target.value.length);
+                histPos.current = -1;
+              }}
+              onSelect={syncSel}
+              onKeyDown={onKeyDown}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              aria-controls={outputId}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="send"
+              className="absolute inset-0 w-full bg-transparent text-transparent caret-transparent outline-none selection:bg-lime/40 focus-visible:outline-none focus-visible:shadow-none"
+            />
+          </div>
+        </div>
+
+        {/* sugestões clicáveis */}
+        <div className="relative z-[1] border-t border-border px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="label-mono mr-1">{s.suggestionsLabel}</span>
+            {s.suggested.map((cmd) => (
+              <button
+                key={cmd}
+                type="button"
+                onClick={() => handlers.onCmd(cmd)}
+                className={`${styles.chip} rounded-md border border-border bg-bg-2/60 px-2 py-1 text-[12px] text-text-2`}
+              >
+                {cmd}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {live}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (!overlay)
+    return (
+      <div role="region" aria-label={s.regionLabel}>
+        {panel}
+      </div>
+    );
+
+  if (drawer)
+    return (
+      <div className="pointer-events-none fixed inset-0 z-[70]">
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="false"
+          aria-label={s.dialogLabel}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              closeTerminal();
+            }
+          }}
+          className={`${styles.drawer} pointer-events-auto absolute inset-x-0 bottom-0 px-3 pb-3 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-[calc(var(--header-h)+1rem)] lg:w-[34rem] lg:px-0 lg:pb-0`}
+        >
+          {panel}
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="fixed inset-0 z-[70]">
+      <div className={`${styles.backdrop} absolute inset-0 bg-bg/55 backdrop-blur-[3px]`} onClick={closeTerminal} aria-hidden="true" />
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={s.dialogLabel}
+        onKeyDown={onDialogKeyDown}
+        className={`${styles.sheet} absolute inset-x-0 bottom-0 mx-auto w-full max-w-4xl px-3 pb-3 sm:px-6 sm:pb-6`}
+      >
+        {panel}
+      </div>
+    </div>
+  );
+}

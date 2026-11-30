@@ -52,7 +52,14 @@ export function Rich({ text }: { text: string }) {
   if (parts.length < 3) return <>{text}</>;
   return (
     <>
-      {parts.map((part, i) => (i % 2 === 1 ? <code key={i}>{part}</code> : <span key={i}>{part}</span>))}
+      {parts.map((part, i) => (i % 2 === 1 ? (
+          <code
+            key={i}
+            className="rounded-[0.3em] border border-border bg-surface px-[0.35em] py-[0.05em] text-[0.86em] break-words text-cyan"
+          >
+            {part}
+          </code>
+        ) : <span key={i}>{part}</span>))}
     </>
   );
 }

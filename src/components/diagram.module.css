@@ -1,0 +1,247 @@
+/* Diagrama em fios de neon. Cores só por tokens; pulsos em CSS (o global zera
+   a animação com prefers-reduced-motion). */
+
+.frame {
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel, 1.5rem);
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 0%, rgb(124 92 255 / 0.12), transparent 70%),
+    linear-gradient(to right, rgb(148 163 255 / 0.05) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(to bottom, rgb(148 163 255 / 0.05) 1px, transparent 1px) 0 0 / 32px 32px,
+    var(--bg-2);
+  padding: 2rem 1.25rem;
+}
+
+.svg {
+  display: block;
+  height: auto;
+  width: 100%;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+/* Ligações */
+.edge {
+  fill: none;
+  stroke: rgb(124 92 255 / 0.55);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.dashed {
+  stroke-dasharray: 5 5;
+  stroke: rgb(148 163 255 / 0.4);
+}
+.pulse {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 5 95;
+  stroke-dashoffset: 100;
+  filter: drop-shadow(0 0 4px var(--cyan)) drop-shadow(0 0 10px rgb(44 229 255 / 0.6));
+  animation: travel 2.8s linear infinite;
+  opacity: 0.95;
+}
+.pulseDashed {
+  stroke: var(--magenta);
+  filter: drop-shadow(0 0 4px var(--magenta));
+  animation-duration: 4.2s;
+  opacity: 0.7;
+}
+@keyframes travel {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.arrow {
+  fill: var(--cyan);
+}
+
+/* Nós */
+.node {
+  transition: filter 240ms var(--curve-out-expo);
+}
+.node:hover {
+  filter: drop-shadow(0 0 12px rgb(44 229 255 / 0.55));
+}
+.box {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+}
+.accent .box {
+  fill: rgb(124 92 255 / 0.16);
+  stroke: var(--violet);
+  stroke-width: 1.75;
+  filter: drop-shadow(0 0 10px rgb(124 92 255 / 0.55));
+}
+.external .box {
+  fill: rgb(10 12 20 / 0.9);
+  stroke: var(--text-3);
+  stroke-dasharray: 1.5 4;
+  stroke-linecap: round;
+}
+.planned .box {
+  fill: rgb(255 61 154 / 0.05);
+  stroke: var(--magenta);
+  stroke-opacity: 0.75;
+  stroke-dasharray: 7 5;
+}
+.dot {
+  fill: var(--cyan);
+}
+.accent .dot {
+  fill: var(--lime);
+  filter: drop-shadow(0 0 4px var(--lime));
+}
+.external .dot {
+  fill: var(--text-3);
+}
+.planned .dot {
+  fill: var(--magenta);
+}
+
+.label {
+  fill: var(--text);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.sub {
+  fill: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.edgeLabel {
+  fill: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  paint-order: stroke;
+  stroke: var(--bg-2);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+/* Legenda */
+.legendSwatch {
+  overflow: visible;
+}
+
+/* Celular: coluna de blocos */
+.flow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.flowArrow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  padding-left: 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+.flowArrow::before {
+  content: "";
+  position: absolute;
+  left: calc(1.25rem - 1px);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(var(--violet), var(--cyan));
+  box-shadow: 0 0 8px rgb(44 229 255 / 0.5);
+}
+.flowArrow::after {
+  content: "";
+  position: absolute;
+  left: calc(1.25rem - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--lime);
+  box-shadow: var(--glow-lime);
+  animation: drop 1.8s var(--curve-in-out-quart) infinite;
+}
+@keyframes drop {
+  from {
+    top: 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    top: calc(100% - 8px);
+    opacity: 0;
+  }
+}
+.flowArrowLabel {
+  margin-left: 1.25rem;
+}
+.group {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+.groupSingle {
+  grid-template-columns: 1fr;
+}
+.mnode {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  padding: 0.7rem 0.9rem;
+}
+.mnode[data-variant="accent"] {
+  border-color: var(--violet);
+  background: rgb(124 92 255 / 0.14);
+  box-shadow: 0 0 18px -4px rgb(124 92 255 / 0.6);
+}
+.mnode[data-variant="external"] {
+  border-style: dotted;
+  border-color: var(--text-3);
+  background: var(--bg-2);
+}
+.mnode[data-variant="planned"] {
+  border-style: dashed;
+  border-color: rgb(255 61 154 / 0.7);
+  background: rgb(255 61 154 / 0.05);
+}
+.mlabel {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+.msub {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-3);
+}
+.mvia {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--cyan);
+}
+.side {
+  margin-top: 0.5rem;
+  margin-left: 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+  border-left: 1px dashed var(--border-strong);
+  padding-left: 0.75rem;
+}

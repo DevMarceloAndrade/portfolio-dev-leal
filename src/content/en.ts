@@ -58,12 +58,6 @@ export const en: SiteContent = {
       { id: "contato", label: "Contact" },
     ],
     language: { label: "PT", ariaLabel: "Ler esta página em português", targetLocale: "pt" },
-    theme: {
-      toggleAriaLabel: "Toggle theme",
-      light: "Light",
-      dark: "Dark",
-      system: "System",
-    },
     contactCta: "Contact",
   },
 
@@ -75,7 +69,7 @@ export const en: SiteContent = {
       { label: "Terms of use", href: "/en/terms" },
       { label: "Privacy", href: "/en/privacy" },
     ],
-    colophon: "Set in Newsreader and IBM Plex.",
+    colophon: "Set in Space Grotesk, Inter and JetBrains Mono.",
   },
 
   /* ---------------------------------------------------------------- */
@@ -270,7 +264,7 @@ export const en: SiteContent = {
         tokenRule: "tokens ≈ characters ÷ 3.8",
       },
       subsetNote:
-        "The slice is smaller than the real index (1,164 records) and has been sanitized: no package identifiers, client names or task codes, and API routes were replaced with <rota>. Scores won't match the terminal one for one.",
+        "The slice is smaller than the real index (1,164 records) and has been sanitized: no package identifiers, client names or task codes, and API routes were replaced with <rota>. So scores won't match query_map.py on the full index one for one.",
     },
 
     method: {
@@ -1476,8 +1470,8 @@ export const en: SiteContent = {
           "What Marcelo Leal's personal site collects (the contact form and visit statistics), who it's shared with, and how to ask for deletion.",
       },
       title: "Privacy policy",
-      updated: "Updated November 29, 2026",
-      updatedIso: "2026-11-29",
+      updated: "Updated November 30, 2026",
+      updatedIso: "2026-11-30",
       intro:
         "This site collects very little: what you type into the contact form, and visit statistics. This page covers what, why, who it's shared with and how to have it deleted.",
       sections: [
@@ -1528,7 +1522,7 @@ export const en: SiteContent = {
         {
           title: "7. Browser storage",
           paragraphs: [
-            "Besides Google Analytics cookies, the site may store your light or dark theme choice in your browser. That never leaves your device.",
+            "Besides Google Analytics cookies, the site stores in your browser session (sessionStorage) whether the opening animation has played and the last commands you typed in the terminal, for ↑/↓ history. That data never leaves your device and is gone when you close the tab.",
           ],
         },
         {

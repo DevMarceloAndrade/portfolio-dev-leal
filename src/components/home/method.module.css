@@ -1,0 +1,154 @@
+.track {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 1.75rem;
+  height: 2px;
+  background: var(--border-strong);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: var(--gradient-signature);
+  box-shadow: var(--glow-cyan);
+  transition: transform 700ms var(--curve-out-expo, ease-out);
+}
+
+.pulse {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 60px;
+  height: 8px;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, var(--lime), transparent);
+  filter: drop-shadow(0 0 6px var(--lime));
+  animation: travel 3.2s linear infinite;
+  animation-delay: calc(var(--i, 0) * -1.07s);
+}
+
+@keyframes travel {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(calc(80vw));
+  }
+}
+
+.node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-2);
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  color: var(--text-2);
+  transition:
+    color 200ms,
+    border-color 200ms,
+    box-shadow 300ms,
+    transform 300ms var(--curve-spring, ease-out);
+}
+
+.tab[aria-selected="true"] .node {
+  color: var(--bg);
+  border-color: transparent;
+  background: var(--gradient-signature);
+  box-shadow: var(--glow-violet);
+  transform: scale(1.08);
+}
+
+.tab[data-done="true"] .node {
+  color: var(--lime);
+  border-color: color-mix(in oklab, var(--lime) 45%, transparent);
+}
+
+.tab:hover .node {
+  border-color: var(--cyan);
+}
+
+.ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  border: 1px solid var(--cyan);
+  opacity: 0;
+}
+
+.tab[aria-selected="true"] .ring {
+  animation: ping 1.8s var(--curve-out-expo, ease-out) infinite;
+}
+
+@keyframes ping {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+.spin {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 999px;
+  border: 2px solid color-mix(in oklab, var(--cyan) 30%, transparent);
+  border-top-color: var(--cyan);
+  animation: rot 700ms linear infinite;
+}
+
+@keyframes rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Faixa do Método: fundo-2 com ruído e pulsos nas bordas. */
+.band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 85% 0%, rgb(124 92 255 / 0.16), transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, rgb(44 229 255 / 0.1), transparent 70%);
+}
+
+.edgePulse {
+  position: absolute;
+  left: 0;
+  width: 22%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--cyan), var(--lime), transparent);
+  box-shadow: 0 0 12px rgb(44 229 255 / 0.8);
+  animation: edge-run 5s var(--curve-in-out-quart) infinite;
+}
+
+.edgePulseReverse {
+  animation-direction: reverse;
+  animation-delay: -2.5s;
+  background: linear-gradient(90deg, transparent, var(--violet), var(--magenta), transparent);
+  box-shadow: 0 0 12px rgb(124 92 255 / 0.8);
+}
+
+@keyframes edge-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(460%);
+  }
+}

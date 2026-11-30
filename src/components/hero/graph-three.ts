@@ -1,0 +1,894 @@
+import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { hexToRgb, pickNearest, showTooltip, type GraphEngine, type GraphEngineOptions } from "./graph-engine";
+
+/*
+ * Grafo 3D em three.js puro. Nós = Points com shader de brilho aditivo
+ * (núcleo + halo), arestas = LineSegments com cor por tipo, partículas
+ * percorrendo as arestas no vertex shader, poeira de fundo, névoa por
+ * profundidade calculada no shader e UnrealBloomPass no desktop.
+ * Destaque vindo do graph-bus: nós em lima pulsando, resto esmaecido,
+ * o grafo gira até o centróide ficar de frente e a câmera aproxima.
+ */
+
+const NODE_VERT = /* glsl */ `
+  uniform float uTime;
+  uniform float uPixelRatio;
+  uniform float uScale;
+  uniform float uDim;
+  uniform float uIntro;
+  uniform float uFogNear;
+  uniform float uFogFar;
+  uniform float uPulse;
+  attribute vec3 aColor;
+  attribute float aSize;
+  attribute float aLit;
+  attribute float aHover;
+  attribute float aSeed;
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vLit;
+  void main() {
+    float intro = 1.0 - pow(1.0 - uIntro, 3.0);
+    vec3 p = position * (1.0 + (1.0 - intro) * (2.2 + aSeed * 2.0));
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    float depth = -mv.z;
+    float pulse = 0.5 + 0.5 * sin(uTime * 5.0 + aSeed * 6.2831);
+    float breathe = 1.0 + 0.10 * sin(uTime * 1.4 + aSeed * 31.0) * uPulse;
+    float s = aSize * breathe * (1.0 + aLit * (2.4 + 1.0 * pulse * uPulse) + aHover * 1.6);
+    gl_PointSize = min(s * uScale * uPixelRatio / depth, 44.0 * uPixelRatio);
+    gl_Position = projectionMatrix * mv;
+    vec3 lime = vec3(0.776, 1.0, 0.239);
+    vColor = mix(aColor, lime, clamp(aLit * 1.4, 0.0, 1.0));
+    vColor = mix(vColor, vec3(1.0), aHover * 0.5);
+    float fog = smoothstep(uFogFar, uFogNear, depth);
+    vAlpha = mix(0.22, 1.0, fog) * intro * (1.0 - uDim * 0.8 * (1.0 - clamp(aLit * 2.0, 0.0, 1.0)));
+    vLit = aLit;
+  }
+`;
+
+const NODE_FRAG = /* glsl */ `
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vLit;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0) discard;
+    // Núcleo quase branco + halo na cor do tipo (o bloom tem onde agir).
+    float core = smoothstep(0.32, 0.0, d);
+    float halo = exp(-d * d * 3.2);
+    float ring = smoothstep(0.07, 0.0, abs(d - 0.72)) * vLit;
+    vec3 c = mix(vColor, vec3(1.0), core * 0.8);
+    float a = (core + halo * 0.8 + ring * 0.9) * vAlpha;
+    gl_FragColor = vec4(c * (core * 1.6 + halo * 1.1 + ring), a);
+  }
+`;
+
+const EDGE_VERT = /* glsl */ `
+  uniform float uDim;
+  uniform float uBoost;
+  uniform float uIntro;
+  uniform float uFogNear;
+  uniform float uFogFar;
+  attribute vec3 aColor;
+  attribute float aLit;
+  attribute float aSeed;
+  attribute float aSame;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    float intro = 1.0 - pow(1.0 - uIntro, 3.0);
+    vec3 p = position * (1.0 + (1.0 - intro) * (2.2 + aSeed * 2.0));
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mv;
+    float fog = smoothstep(uFogFar, uFogNear, -mv.z);
+    vec3 lime = vec3(0.776, 1.0, 0.239);
+    vColor = mix(aColor, lime, aLit);
+    // Mesmo tipo: fio visível (desenha o grupo). Entre tipos: só um sussurro.
+    float base = mix(0.004 + 0.016 * fog, 0.03 + 0.13 * fog, aSame);
+    vAlpha = (base * uBoost + aLit * 0.6) * intro * (1.0 - uDim * 0.8 * (1.0 - aLit));
+  }
+`;
+
+const EDGE_FRAG = /* glsl */ `
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    gl_FragColor = vec4(vColor, vAlpha);
+  }
+`;
+
+const FLOW_VERT = /* glsl */ `
+  uniform float uTime;
+  uniform float uPixelRatio;
+  uniform float uIntro;
+  uniform float uDim;
+  uniform float uFogNear;
+  uniform float uFogFar;
+  attribute vec3 aStart;
+  attribute vec3 aEnd;
+  attribute vec3 aColor;
+  attribute float aPhase;
+  attribute float aSpeed;
+  attribute float aLit;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    float t = fract(uTime * aSpeed * (1.0 + aLit * 1.5) + aPhase);
+    vec3 p = mix(aStart, aEnd, t);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    float depth = -mv.z;
+    gl_PointSize = (2.8 + aLit * 3.2) * 24.0 * uPixelRatio / depth;
+    gl_Position = projectionMatrix * mv;
+    float fog = smoothstep(uFogFar, uFogNear, depth);
+    vec3 lime = vec3(0.776, 1.0, 0.239);
+    vec3 cyan = vec3(0.17, 0.9, 1.0);
+    vColor = mix(mix(aColor, cyan, 0.45), lime, aLit);
+    vAlpha = sin(t * 3.14159) * mix(0.15, 0.95, fog) * smoothstep(0.7, 1.0, uIntro) * (1.0 - uDim * 0.8 * (1.0 - aLit));
+  }
+`;
+
+const FLOW_FRAG = /* glsl */ `
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    float a = exp(-d * d * 4.0) * vAlpha;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(mix(vColor, vec3(1.0), smoothstep(0.35, 0.0, d) * 0.6) * 1.6, a);
+  }
+`;
+
+const DUST_VERT = /* glsl */ `
+  uniform float uPixelRatio;
+  uniform float uTime;
+  attribute float aSeed;
+  attribute vec3 aColor;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = (0.8 + aSeed * 1.6) * uPixelRatio * 22.0 / -mv.z;
+    gl_Position = projectionMatrix * mv;
+    vColor = aColor;
+    vAlpha = 0.25 + 0.35 * (0.5 + 0.5 * sin(uTime * (0.6 + aSeed) + aSeed * 40.0));
+  }
+`;
+
+const DUST_FRAG = /* glsl */ `
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    float a = smoothstep(1.0, 0.0, d) * vAlpha;
+    gl_FragColor = vec4(vColor, a);
+  }
+`;
+
+const PATH_VERT = /* glsl */ `
+  uniform float uPath;
+  varying float vA;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mv;
+    vA = uPath;
+  }
+`;
+
+const PATH_FRAG = /* glsl */ `
+  varying float vA;
+  void main() {
+    gl_FragColor = vec4(0.776, 1.0, 0.239, 0.6 * vA);
+  }
+`;
+
+const easeK = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
+
+export function createGraph(opts: GraphEngineOptions): GraphEngine {
+  const { canvas, container, data, reduced, mobile } = opts;
+  const N = data.nodes.length;
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: !mobile,
+    alpha: false,
+    powerPreference: mobile ? "low-power" : "high-performance",
+  });
+  const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setClearColor(0x05060b, 1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 200);
+  const baseDist = mobile ? 23 : 22;
+  camera.position.set(0, 0, baseDist);
+
+  const rig = new THREE.Group(); // deslocamento lateral + parallax
+  const graph = new THREE.Group(); // rotação (auto, arrasto, foco)
+  rig.add(graph);
+  scene.add(rig);
+
+  const shared = {
+    uTime: { value: 0 },
+    uPixelRatio: { value: dpr },
+    uScale: { value: mobile ? 175 : 175 },
+    uDim: { value: 0 },
+    uIntro: { value: reduced ? 1 : 0 },
+    uFogNear: { value: baseDist - 8 },
+    uFogFar: { value: baseDist + 12 },
+    uPulse: { value: reduced ? 0 : 1 },
+    // Sem bloom no celular: arestas mais fortes para compensar.
+    uBoost: { value: mobile ? 1.25 : 1 },
+  };
+
+  /* ---------------------------------------------------------------- nós */
+  const pos = new Float32Array(N * 3);
+  const col = new Float32Array(N * 3);
+  const size = new Float32Array(N);
+  const seed = new Float32Array(N);
+  const lit = new Float32Array(N);
+  const litTarget = new Float32Array(N);
+  const hover = new Float32Array(N);
+  const rgbOf = (kind: string) => hexToRgb(opts.colors[kind] ?? "#ffffff");
+  data.nodes.forEach((n, i) => {
+    pos.set([n.x, n.y, n.z], i * 3);
+    col.set(rgbOf(n.kind), i * 3);
+    size[i] = n.size;
+    seed[i] = ((i * 2654435761) >>> 0) / 4294967296;
+  });
+  const nodeGeo = new THREE.BufferGeometry();
+  nodeGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  nodeGeo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+  nodeGeo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+  nodeGeo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+  const litAttr = new THREE.BufferAttribute(lit, 1).setUsage(THREE.DynamicDrawUsage);
+  const hoverAttr = new THREE.BufferAttribute(hover, 1).setUsage(THREE.DynamicDrawUsage);
+  nodeGeo.setAttribute("aLit", litAttr);
+  nodeGeo.setAttribute("aHover", hoverAttr);
+  const nodeMat = new THREE.ShaderMaterial({
+    uniforms: shared,
+    vertexShader: NODE_VERT,
+    fragmentShader: NODE_FRAG,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const points = new THREE.Points(nodeGeo, nodeMat);
+  points.frustumCulled = false;
+  graph.add(points);
+
+  /* ------------------------------------------------------------ arestas */
+  const E = data.edges.length;
+  const ePos = new Float32Array(E * 6);
+  const eCol = new Float32Array(E * 6);
+  const eLit = new Float32Array(E * 2);
+  const eSeed = new Float32Array(E * 2);
+  const eSame = new Float32Array(E * 2);
+  data.edges.forEach(([a, b], i) => {
+    eSame[i * 2] = eSame[i * 2 + 1] = data.same[i];
+    ePos.set(pos.subarray(a * 3, a * 3 + 3), i * 6);
+    ePos.set(pos.subarray(b * 3, b * 3 + 3), i * 6 + 3);
+    eCol.set(col.subarray(a * 3, a * 3 + 3), i * 6);
+    eCol.set(col.subarray(b * 3, b * 3 + 3), i * 6 + 3);
+    eSeed[i * 2] = seed[a];
+    eSeed[i * 2 + 1] = seed[b];
+  });
+  const edgeGeo = new THREE.BufferGeometry();
+  edgeGeo.setAttribute("position", new THREE.BufferAttribute(ePos, 3));
+  edgeGeo.setAttribute("aColor", new THREE.BufferAttribute(eCol, 3));
+  edgeGeo.setAttribute("aSeed", new THREE.BufferAttribute(eSeed, 1));
+  edgeGeo.setAttribute("aSame", new THREE.BufferAttribute(eSame, 1));
+  const eLitAttr = new THREE.BufferAttribute(eLit, 1).setUsage(THREE.DynamicDrawUsage);
+  edgeGeo.setAttribute("aLit", eLitAttr);
+  const edgeMat = new THREE.ShaderMaterial({
+    uniforms: shared,
+    vertexShader: EDGE_VERT,
+    fragmentShader: EDGE_FRAG,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const lines = new THREE.LineSegments(edgeGeo, edgeMat);
+  lines.frustumCulled = false;
+  graph.add(lines);
+
+  /* ------------------------------------------- partículas nas arestas */
+  let flow: THREE.Points | null = null;
+  let fLit: Float32Array | null = null;
+  let fLitAttr: THREE.BufferAttribute | null = null;
+  let flowEdge: Uint32Array | null = null;
+  const sameEdges = data.edges.map((_, i) => i).filter((i) => data.same[i]);
+  if (!reduced && sameEdges.length > 0) {
+    const SE = sameEdges.length;
+    const F = Math.min(mobile ? 180 : 700, Math.round(SE * (mobile ? 0.5 : 0.8)));
+    const fStart = new Float32Array(F * 3);
+    const fEnd = new Float32Array(F * 3);
+    const fCol = new Float32Array(F * 3);
+    const fPhase = new Float32Array(F);
+    const fSpeed = new Float32Array(F);
+    fLit = new Float32Array(F);
+    flowEdge = new Uint32Array(F);
+    for (let i = 0; i < F; i++) {
+      const e = sameEdges[(i * 7919) % SE];
+      flowEdge[i] = e;
+      const [a, b] = data.edges[e];
+      const fwd = i % 2 === 0;
+      fStart.set(pos.subarray((fwd ? a : b) * 3, (fwd ? a : b) * 3 + 3), i * 3);
+      fEnd.set(pos.subarray((fwd ? b : a) * 3, (fwd ? b : a) * 3 + 3), i * 3);
+      fCol.set(col.subarray(a * 3, a * 3 + 3), i * 3);
+      fPhase[i] = ((i * 40503) % 1000) / 1000;
+      fSpeed[i] = 0.12 + (((i * 9973) % 100) / 100) * 0.28;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(fStart, 3));
+    g.setAttribute("aStart", new THREE.BufferAttribute(fStart, 3));
+    g.setAttribute("aEnd", new THREE.BufferAttribute(fEnd, 3));
+    g.setAttribute("aColor", new THREE.BufferAttribute(fCol, 3));
+    g.setAttribute("aPhase", new THREE.BufferAttribute(fPhase, 1));
+    g.setAttribute("aSpeed", new THREE.BufferAttribute(fSpeed, 1));
+    fLitAttr = new THREE.BufferAttribute(fLit, 1).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute("aLit", fLitAttr);
+    flow = new THREE.Points(
+      g,
+      new THREE.ShaderMaterial({
+        uniforms: shared,
+        vertexShader: FLOW_VERT,
+        fragmentShader: FLOW_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    flow.frustumCulled = false;
+    graph.add(flow);
+  }
+
+  /* --------------------------------------------------- poeira de fundo */
+  const D = mobile ? 380 : 1100;
+  const dPos = new Float32Array(D * 3);
+  const dCol = new Float32Array(D * 3);
+  const dSeed = new Float32Array(D);
+  const dustPalette = ["#7C5CFF", "#2CE5FF", "#A3A9C7", "#FF3D9A"].map(hexToRgb);
+  for (let i = 0; i < D; i++) {
+    const s1 = ((i * 2654435761) >>> 0) / 4294967296;
+    const s2 = ((i * 2246822519) >>> 0) / 4294967296;
+    const s3 = ((i * 3266489917) >>> 0) / 4294967296;
+    const r = 26 + s3 * 50;
+    const th = s1 * Math.PI * 2;
+    const ph = Math.acos(2 * s2 - 1);
+    dPos.set([r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) * 0.7, r * Math.sin(ph) * Math.sin(th) - 10], i * 3);
+    const c = dustPalette[i % 7 === 0 ? 3 : i % 3];
+    dCol.set(c.map((v) => v * 0.7), i * 3);
+    dSeed[i] = s3;
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute("position", new THREE.BufferAttribute(dPos, 3));
+  dustGeo.setAttribute("aColor", new THREE.BufferAttribute(dCol, 3));
+  dustGeo.setAttribute("aSeed", new THREE.BufferAttribute(dSeed, 1));
+  const dust = new THREE.Points(
+    dustGeo,
+    new THREE.ShaderMaterial({
+      uniforms: shared,
+      vertexShader: DUST_VERT,
+      fragmentShader: DUST_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  dust.frustumCulled = false;
+  scene.add(dust);
+
+  /* ------------------------- trilha entre os nós acesos, na ordem do ranking */
+  const PATH_MAX = 12;
+  const pathPos = new Float32Array(PATH_MAX * 2 * 3);
+  const pathGeo = new THREE.BufferGeometry();
+  const pathPosAttr = new THREE.BufferAttribute(pathPos, 3).setUsage(THREE.DynamicDrawUsage);
+  pathGeo.setAttribute("position", pathPosAttr);
+  pathGeo.setDrawRange(0, 0);
+  const uPath = { value: 0 };
+  const pathLines = new THREE.LineSegments(
+    pathGeo,
+    new THREE.ShaderMaterial({
+      uniforms: { uPath },
+      vertexShader: PATH_VERT,
+      fragmentShader: PATH_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  pathLines.frustumCulled = false;
+  graph.add(pathLines);
+
+  const PER_SEG = 5;
+  let pathFlow: THREE.Points | null = null;
+  let pfStart: THREE.BufferAttribute | null = null;
+  let pfEnd: THREE.BufferAttribute | null = null;
+  if (!reduced) {
+    const P = PATH_MAX * PER_SEG;
+    const g = new THREE.BufferGeometry();
+    pfStart = new THREE.BufferAttribute(new Float32Array(P * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    pfEnd = new THREE.BufferAttribute(new Float32Array(P * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    const pCol = new Float32Array(P * 3);
+    const pPhase = new Float32Array(P);
+    const pSpeed = new Float32Array(P);
+    const pLit = new Float32Array(P).fill(1);
+    for (let i = 0; i < P; i++) {
+      pCol.set([0.776, 1, 0.239], i * 3);
+      pPhase[i] = (i % PER_SEG) / PER_SEG;
+      pSpeed[i] = 0.22;
+    }
+    g.setAttribute("position", pfStart);
+    g.setAttribute("aStart", pfStart);
+    g.setAttribute("aEnd", pfEnd);
+    g.setAttribute("aColor", new THREE.BufferAttribute(pCol, 3));
+    g.setAttribute("aPhase", new THREE.BufferAttribute(pPhase, 1));
+    g.setAttribute("aSpeed", new THREE.BufferAttribute(pSpeed, 1));
+    g.setAttribute("aLit", new THREE.BufferAttribute(pLit, 1));
+    g.setDrawRange(0, 0);
+    pathFlow = new THREE.Points(
+      g,
+      new THREE.ShaderMaterial({
+        uniforms: shared,
+        vertexShader: FLOW_VERT,
+        fragmentShader: FLOW_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    pathFlow.frustumCulled = false;
+    graph.add(pathFlow);
+  }
+
+  /* --------------------------------------------------------------- rótulos */
+  const layer = opts.labels;
+  layer.replaceChildren();
+  const hubIdx = data.nodes.flatMap((n, i) => (n.hub ? [i] : []));
+  const hubEls = hubIdx.map((i) => {
+    const el = document.createElement("span");
+    el.className = "hub";
+    el.style.setProperty("--kind", opts.colors[data.nodes[i].kind] ?? "#fff");
+    el.textContent = data.nodes[i].key;
+    layer.append(el);
+    return el;
+  });
+  const LIT_MAX = 10;
+  const litEls = Array.from({ length: LIT_MAX }, () => {
+    const el = document.createElement("span");
+    el.className = "lit";
+    el.style.opacity = "0";
+    layer.append(el);
+    return el;
+  });
+  let litOrder: number[] = [];
+
+  /* --------------------------------------------------------------- bloom */
+  let composer: EffectComposer | null = null;
+  let bloom: UnrealBloomPass | null = null;
+  if (!mobile) {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.95, 0.55, 0.12);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+  }
+
+  /* ------------------------------------------------------------- estado */
+  const q = new THREE.Quaternion();
+  const qTarget = new THREE.Quaternion();
+  let focusing = false;
+  let camDistTarget = baseDist;
+  let rigX = 0;
+  let rigXTarget = 0;
+  let rigY = 0;
+  let rigYTarget = 0;
+  const parallax = { x: 0, y: 0, tx: 0, ty: 0 };
+  const drag = { active: false, id: -1, x: 0, y: 0, sx: 0, sy: 0, vx: 0, vy: 0, moved: false };
+  const pointer = { x: 0, y: 0, inside: false };
+  let hovered = -1;
+  const insets = { right: 0, bottom: 0 };
+  let dirty = true;
+  let running = true;
+  let raf = 0;
+  let last = performance.now();
+  const start = last;
+  let width = 1;
+  let height = 1;
+
+  function resize() {
+    width = Math.max(1, container.clientWidth);
+    height = Math.max(1, container.clientHeight);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    // Em telas largas o grafo ocupa a metade direita; no celular fica atrás do texto.
+    rigXTarget = camera.aspect > 1.15 ? Math.min(9, camera.aspect * 3.6) : 0;
+    // Em retrato o grafo sobe para trás do nome.
+    rigYTarget = camera.aspect < 0.8 ? 6.5 : 0;
+    if (!focusing) {
+      rigX = rigXTarget;
+      rigY = rigYTarget;
+    }
+    camera.updateProjectionMatrix();
+    composer?.setSize(width, height);
+    composer?.setPixelRatio(dpr);
+    if (bloom) bloom.resolution.set(width / 2, height / 2);
+    dirty = true;
+  }
+  resize();
+  const ro = new ResizeObserver(resize);
+  ro.observe(container);
+
+  /* ---------------------------------------------------------- destaque */
+  const tmp = new THREE.Vector3();
+  const zAxis = new THREE.Vector3(0, 0, 1);
+
+  function setLit(ids: string[], weights?: number[], labels?: string[]) {
+    litTarget.fill(0);
+    let count = 0;
+    const ordered: number[] = [];
+    const orderedLabels: string[] = [];
+    const centroid = new THREE.Vector3();
+    let wsum = 0;
+    ids.forEach((id, k) => {
+      const i = data.index.get(id);
+      if (i === undefined) return;
+      const w = Math.max(0.5, Math.min(1, weights?.[k] ?? 1));
+      if (litTarget[i] === 0) {
+        count++;
+        ordered.push(i);
+        orderedLabels.push(labels?.[k] ?? "");
+      }
+      litTarget[i] = w;
+      centroid.x += pos[i * 3] * w;
+      centroid.y += pos[i * 3 + 1] * w;
+      centroid.z += pos[i * 3 + 2] * w;
+      wsum += w;
+    });
+    opts.onLitChange(count);
+
+    // Rótulos (rank · score) e a trilha só fazem sentido para um ranking curto.
+    const ranked = labels && labels.length > 0 && ordered.length <= LIT_MAX;
+    litOrder = ranked ? ordered : [];
+    litEls.forEach((el, k) => {
+      el.textContent = ranked ? (orderedLabels[k] ?? "") : "";
+      el.style.opacity = "0";
+    });
+    const segs = ranked ? Math.min(PATH_MAX, ordered.length - 1) : 0;
+    for (let k = 0; k < segs; k++) {
+      const a = ordered[k];
+      const b = ordered[k + 1];
+      pathPos.set(pos.subarray(a * 3, a * 3 + 3), k * 6);
+      pathPos.set(pos.subarray(b * 3, b * 3 + 3), k * 6 + 3);
+      if (pfStart && pfEnd) {
+        for (let j = 0; j < PER_SEG; j++) {
+          (pfStart.array as Float32Array).set(pos.subarray(a * 3, a * 3 + 3), (k * PER_SEG + j) * 3);
+          (pfEnd.array as Float32Array).set(pos.subarray(b * 3, b * 3 + 3), (k * PER_SEG + j) * 3);
+        }
+      }
+    }
+    pathPosAttr.needsUpdate = true;
+    pathGeo.setDrawRange(0, Math.max(0, segs) * 2);
+    if (pathFlow && pfStart && pfEnd) {
+      pfStart.needsUpdate = true;
+      pfEnd.needsUpdate = true;
+      pathFlow.geometry.setDrawRange(0, Math.max(0, segs) * PER_SEG);
+    }
+
+    if (count === 0) {
+      focusing = false;
+      camDistTarget = baseDist;
+      dirty = true;
+      return;
+    }
+    centroid.divideScalar(wsum);
+    // Gira o grafo (pelo menor arco) até o centróide ficar de frente para a câmera.
+    const r = centroid.length();
+    if (r > 0.6) {
+      tmp.copy(centroid).applyQuaternion(q).normalize();
+      qTarget.setFromUnitVectors(tmp, zAxis).multiply(q);
+    } else {
+      qTarget.copy(q);
+    }
+    camDistTarget = Math.max(mobile ? 15 : 11, r + (mobile ? 14 : 10));
+    focusing = true;
+    drag.vx = drag.vy = 0;
+    if (reduced) {
+      q.copy(qTarget);
+      lit.set(litTarget);
+    }
+    dirty = true;
+  }
+
+  /* ---------------------------------------------------------- ponteiro */
+  const sx = new Float32Array(N);
+  const sy = new Float32Array(N);
+  const vis = new Uint8Array(N);
+  const dep = new Float32Array(N);
+  const mvp = new THREE.Matrix4();
+
+  function project() {
+    mvp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(graph.matrixWorld);
+    const e = mvp.elements;
+    for (let i = 0; i < N; i++) {
+      const x = pos[i * 3];
+      const y = pos[i * 3 + 1];
+      const z = pos[i * 3 + 2];
+      const w = e[3] * x + e[7] * y + e[11] * z + e[15];
+      dep[i] = w;
+      if (w <= 0.1) {
+        vis[i] = 0;
+        continue;
+      }
+      const nx = (e[0] * x + e[4] * y + e[8] * z + e[12]) / w;
+      const ny = (e[1] * x + e[5] * y + e[9] * z + e[13]) / w;
+      sx[i] = (nx * 0.5 + 0.5) * width;
+      sy[i] = (-ny * 0.5 + 0.5) * height;
+      vis[i] = nx > -1.05 && nx < 1.05 && ny > -1.05 && ny < 1.05 ? 1 : 0;
+    }
+  }
+
+  function placeLabels() {
+    const near = shared.uFogNear.value;
+    const far = shared.uFogFar.value;
+    const fade = (1 - shared.uDim.value * 0.9) * shared.uIntro.value ** 2;
+    for (let k = 0; k < hubEls.length; k++) {
+      const i = hubIdx[k];
+      const el = hubEls[k];
+      const fog = vis[i] ? Math.min(1, Math.max(0, (far - dep[i]) / (far - near))) : 0;
+      el.style.opacity = (fog * fog * 0.75 * fade).toFixed(3);
+      el.style.transform = `translate(${Math.round(sx[i] + 10)}px, ${Math.round(sy[i] - 9)}px)`;
+    }
+    for (let k = 0; k < LIT_MAX; k++) {
+      const el = litEls[k];
+      const i = litOrder[k];
+      if (i === undefined || !vis[i]) {
+        if (el.style.opacity !== "0") el.style.opacity = "0";
+        continue;
+      }
+      el.style.opacity = Math.min(1, lit[i] * 1.3).toFixed(3);
+      el.style.transform = `translate(${Math.round(sx[i] + 14)}px, ${Math.round(sy[i] - 10)}px)`;
+    }
+  }
+
+  function updateHover() {
+    if (!pointer.inside || drag.moved) {
+      if (hovered >= 0) setHover(-1);
+      return;
+    }
+    const i = pickNearest(sx, sy, vis, pointer.x, pointer.y, mobile ? 22 : 16);
+    if (i !== hovered) setHover(i);
+    if (hovered >= 0) showTooltip(opts.tooltip, data.nodes[hovered], sx[hovered], sy[hovered], opts);
+  }
+
+  function setHover(i: number) {
+    if (hovered >= 0) hover[hovered] = 0;
+    hovered = i;
+    if (i >= 0) hover[i] = 1;
+    hoverAttr.needsUpdate = true;
+    canvas.style.cursor = i >= 0 ? "pointer" : "grab";
+    if (i < 0) showTooltip(opts.tooltip, null, 0, 0, opts);
+    dirty = true;
+  }
+
+  function local(e: PointerEvent) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  const onDown = (e: PointerEvent) => {
+    const p = local(e);
+    drag.active = true;
+    drag.id = e.pointerId;
+    drag.x = drag.sx = p.x;
+    drag.y = drag.sy = p.y;
+    drag.moved = false;
+    pointer.x = p.x;
+    pointer.y = p.y;
+    pointer.inside = true;
+    if (e.pointerType === "mouse") canvas.setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: PointerEvent) => {
+    const p = local(e);
+    pointer.x = p.x;
+    pointer.y = p.y;
+    pointer.inside = true;
+    parallax.tx = (p.x / width - 0.5) * 2;
+    parallax.ty = (p.y / height - 0.5) * 2;
+    if (drag.active && e.pointerId === drag.id) {
+      const dx = p.x - drag.x;
+      const dy = p.y - drag.y;
+      if (Math.abs(p.x - drag.sx) + Math.abs(p.y - drag.sy) > 6) drag.moved = true;
+      if (drag.moved) {
+        drag.vx = dx * 0.0055;
+        drag.vy = e.pointerType === "mouse" ? dy * 0.0055 : 0;
+        rotateBy(drag.vx, drag.vy);
+        focusing = false;
+        canvas.style.cursor = "grabbing";
+      }
+      drag.x = p.x;
+      drag.y = p.y;
+    }
+    dirty = true;
+  };
+  const onUp = (e: PointerEvent) => {
+    if (e.pointerId !== drag.id) return;
+    const wasDrag = drag.moved;
+    drag.active = false;
+    drag.moved = false;
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    if (!wasDrag) {
+      const p = local(e);
+      pointer.x = p.x;
+      pointer.y = p.y;
+      project();
+      const i = pickNearest(sx, sy, vis, p.x, p.y, e.pointerType === "mouse" ? 16 : 26);
+      if (i >= 0) opts.onNodeClick(data.nodes[i]);
+    }
+    if (e.pointerType !== "mouse") pointer.inside = false;
+    canvas.style.cursor = "grab";
+    dirty = true;
+  };
+  const onLeave = () => {
+    pointer.inside = false;
+    parallax.tx = parallax.ty = 0;
+    setHover(-1);
+  };
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+  canvas.addEventListener("pointerleave", onLeave);
+  canvas.style.cursor = "grab";
+
+  const qa = new THREE.Quaternion();
+  const yAxis = new THREE.Vector3(0, 1, 0);
+  const xAxis = new THREE.Vector3(1, 0, 0);
+  function rotateBy(dx: number, dy: number) {
+    qa.setFromAxisAngle(yAxis, dx);
+    q.premultiply(qa);
+    if (dy) {
+      qa.setFromAxisAngle(xAxis, dy);
+      q.premultiply(qa);
+    }
+  }
+
+  /* --------------------------------------------------------------- loop */
+  function frame(now: number) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!running) return;
+    const t = (now - start) / 1000;
+    let changed = dirty;
+
+    if (!reduced) {
+      shared.uTime.value = t;
+      if (shared.uIntro.value < 1) shared.uIntro.value = Math.min(1, t / 2.2);
+      if (focusing) {
+        q.slerp(qTarget, easeK(dt, 2.2));
+      } else if (!drag.active) {
+        // Inércia do arrasto + rotação automática lenta.
+        drag.vx *= 0.94;
+        drag.vy *= 0.94;
+        rotateBy(drag.vx + dt * 0.07, drag.vy);
+      }
+      parallax.x += (parallax.tx - parallax.x) * easeK(dt, 3);
+      parallax.y += (parallax.ty - parallax.y) * easeK(dt, 3);
+      dust.rotation.y = t * 0.008;
+      changed = true;
+    } else {
+      parallax.x = 0;
+      parallax.y = 0;
+    }
+
+    // Lima: interpolação suave rumo ao alvo.
+    let litChanged = false;
+    let anyLit = 0;
+    const k = reduced ? 1 : easeK(dt, 5);
+    for (let i = 0; i < N; i++) {
+      const d = litTarget[i] - lit[i];
+      if (Math.abs(d) > 0.002) {
+        lit[i] += d * k;
+        litChanged = true;
+      } else if (d !== 0) {
+        lit[i] = litTarget[i];
+        litChanged = true;
+      }
+      if (lit[i] > anyLit) anyLit = lit[i];
+    }
+    if (litChanged) {
+      litAttr.needsUpdate = true;
+      data.edges.forEach(([a, b], i) => {
+        const v = Math.min(lit[a], lit[b]) * 0.9 + Math.max(lit[a], lit[b]) * 0.25;
+        eLit[i * 2] = v;
+        eLit[i * 2 + 1] = v;
+      });
+      eLitAttr.needsUpdate = true;
+      if (fLit && flowEdge && fLitAttr) {
+        for (let i = 0; i < fLit.length; i++) fLit[i] = eLit[flowEdge[i] * 2] > 0.3 ? 1 : 0;
+        fLitAttr.needsUpdate = true;
+      }
+      changed = true;
+    }
+    const dimTarget = litTarget.some((v) => v > 0) ? 1 : 0;
+    const dimNext = reduced ? dimTarget : shared.uDim.value + (dimTarget - shared.uDim.value) * easeK(dt, 4);
+    if (Math.abs(dimNext - shared.uDim.value) > 0.0005) changed = true;
+    shared.uDim.value = dimNext;
+
+    // Câmera: aproxima no foco e volta ao soltar.
+    const ck = reduced ? 1 : easeK(dt, 1.8);
+    const z = camera.position.z + (camDistTarget - camera.position.z) * ck;
+    // Com a gaveta do terminal aberta, o foco vai para o centro da área livre.
+    const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * z;
+    // Sem gaveta, o foco fica na área do grafo (à direita do texto no desktop).
+    const xT = focusing && insets.right > 0 ? -insets.right * halfH * camera.aspect : rigXTarget;
+    rigX += (xT - rigX) * ck;
+    const yT = focusing && insets.bottom > 0 ? insets.bottom * halfH : rigYTarget;
+    rigY += (yT - rigY) * ck;
+    if (Math.abs(yT - rigY) > 0.001) changed = true;
+    if (Math.abs(z - camera.position.z) > 0.001 || Math.abs(xT - rigX) > 0.001) changed = true;
+    camera.position.z = z;
+    shared.uFogNear.value = z - 8;
+    shared.uFogFar.value = z + 12;
+    rig.position.x = rigX;
+    rig.position.y = rigY;
+    rig.rotation.y = parallax.x * 0.12;
+    rig.rotation.x = parallax.y * 0.08;
+    graph.quaternion.copy(q);
+
+    if (bloom) bloom.strength = 0.95 + anyLit * 0.3;
+    const pathT = litOrder.length > 1 ? anyLit : 0;
+    if (Math.abs(uPath.value - pathT) > 0.002) {
+      uPath.value += (pathT - uPath.value) * (reduced ? 1 : easeK(dt, 4));
+      changed = true;
+    }
+
+    if (!changed) return;
+    scene.updateMatrixWorld();
+    project();
+    placeLabels();
+    updateHover();
+    if (composer) composer.render();
+    else renderer.render(scene, camera);
+    dirty = false;
+  }
+  raf = requestAnimationFrame(frame);
+  opts.onReady?.();
+
+  return {
+    setLit,
+    setInsets(next) {
+      insets.right = next.right;
+      insets.bottom = next.bottom;
+      dirty = true;
+    },
+    setRunning(r: boolean) {
+      if (r && !running) last = performance.now();
+      running = r;
+      dirty = true;
+    },
+    dispose() {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerup", onUp);
+      canvas.removeEventListener("pointercancel", onUp);
+      canvas.removeEventListener("pointerleave", onLeave);
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        const mat = m.material as THREE.Material | undefined;
+        mat?.dispose();
+      });
+      composer?.dispose();
+      layer.replaceChildren();
+      renderer.dispose();
+    },
+  };
+}

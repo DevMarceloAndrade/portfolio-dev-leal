@@ -1,0 +1,326 @@
+import type { Locale } from "./types";
+
+/**
+ * Strings do terminal interativo e da paleta de comandos (Ctrl/⌘+K).
+ * Dono: agente do terminal. O conteúdo factual (projetos, stack, trajetória,
+ * contato) vem de pt.ts/en.ts, montado no servidor em
+ * `src/components/terminal/terminal-data.ts`. Aqui ficam só rótulos e
+ * mensagens de interface. Templates usam {chave}.
+ */
+
+export type CommandName =
+  | "help"
+  | "whoami"
+  | "projects"
+  | "open"
+  | "stack"
+  | "timeline"
+  | "contact"
+  | "query"
+  | "lang"
+  | "clear"
+  | "history"
+  | "exit"
+  | "sudo";
+
+export type TerminalStrings = {
+  regionLabel: string;
+  dialogLabel: string;
+  inputLabel: string;
+  outputLabel: string;
+  close: string;
+  closeHint: string;
+  title: string;
+  status: string;
+  suggestionsLabel: string;
+  /** Linhas do banner de boas-vindas. */
+  banner: string[];
+  /** Comando principal e apelidos, por comando. O primeiro é o exibido no help. */
+  aliases: Record<CommandName, string[]>;
+  /** Uso exibido no help ("open <slug>"). */
+  usage: Partial<Record<CommandName, string>>;
+  descriptions: Record<Exclude<CommandName, "sudo" | "exit">, string>;
+  /** Comandos sugeridos clicáveis abaixo do prompt. */
+  suggested: string[];
+  helpTitle: string;
+  helpFooter: string;
+  notFound: string;
+  notFoundHint: string;
+  openUsage: string;
+  openUnknown: string;
+  opening: string;
+  projectsTitle: string;
+  projectsHint: string;
+  stackTitle: string;
+  timelineTitle: string;
+  contactTitle: string;
+  contactForm: string;
+  contactGoing: string;
+  queryUsage: string;
+  queryLoading: string;
+  queryError: string;
+  queryEmpty: string;
+  queryHeader: string;
+  queryColumns: { rank: string; kind: string; key: string; score: string; tokens: string };
+  queryBudget: string;
+  querySkipped: { one: string; other: string };
+  queryReserved: string;
+  queryGraphLit: string;
+  queryGraphOff: string;
+  queryGraphGo: string;
+  querySource: string;
+  querySuggestions: string;
+  langUsage: string;
+  langSame: string;
+  langSwitching: string;
+  historyEmpty: string;
+  sudo: string[];
+  completions: string;
+  live: { ran: string };
+};
+
+export type PaletteStrings = {
+  dialogLabel: string;
+  inputLabel: string;
+  placeholder: string;
+  /** Placeholder curto para telas estreitas. */
+  placeholderShort: string;
+  empty: string;
+  groups: { sections: string; work: string; actions: string; terminal: string };
+  actions: {
+    openTerminal: string;
+    runQuery: string;
+    switchLang: string;
+    copyLink: string;
+    copied: string;
+    copyFailed: string;
+    contact: string;
+    top: string;
+  };
+  hints: { navigate: string; select: string; close: string };
+  resultsCount: { zero: string; one: string; other: string };
+};
+
+export const terminalStrings: Record<Locale, TerminalStrings> = {
+  pt: {
+    regionLabel: "Terminal interativo",
+    dialogLabel: "Terminal",
+    inputLabel: "Comando do terminal",
+    outputLabel: "Saída do terminal",
+    close: "Fechar o terminal",
+    closeHint: "esc",
+    title: "marcelo@leal — zsh",
+    status: "conectado",
+    suggestionsLabel: "Experimente",
+    banner: [
+      "Portfólio de Marcelo Leal. Um terminal com poucos comandos, e a consulta ao mapa é a de verdade.",
+      "Digite help, use Tab para completar e ↑/↓ para o histórico.",
+    ],
+    aliases: {
+      help: ["help", "ajuda", "?"],
+      whoami: ["whoami", "sobre"],
+      projects: ["projetos", "projects", "ls"],
+      open: ["open", "abrir", "cd"],
+      stack: ["stack"],
+      timeline: ["trajetoria", "timeline"],
+      contact: ["contato", "contact"],
+      query: ["consulta", "query"],
+      lang: ["lang"],
+      clear: ["clear", "cls", "limpar"],
+      history: ["history", "historico"],
+      exit: ["exit", "sair"],
+      sudo: ["sudo"],
+    },
+    usage: {
+      open: "open <slug>",
+      query: "consulta <texto>",
+      lang: "lang en|pt",
+    },
+    descriptions: {
+      help: "lista os comandos",
+      whoami: "quem sou e o que faço agora",
+      projects: "os três estudos de caso",
+      open: "abre um estudo (foco-contabilidade, community-memory…)",
+      stack: "stack por contexto de uso",
+      timeline: "trajetória, do estudo ao Foco",
+      contact: "como falar comigo",
+      query: "roda o ranking real do mapa de código",
+      lang: "troca o idioma do site",
+      clear: "limpa a tela (Ctrl+L)",
+      history: "comandos desta sessão",
+    },
+    suggested: ["help", "whoami", "projetos", "consulta nfse", "open foco-contabilidade", "stack", "lang en"],
+    helpTitle: "Comandos disponíveis",
+    helpFooter: "Clique num comando para rodar. Tab completa, ↑/↓ percorre o histórico, Esc fecha o overlay.",
+    notFound: "zsh: comando não encontrado: {cmd}",
+    notFoundHint: "Digite help para ver a lista.",
+    openUsage: "uso: open <slug>",
+    openUnknown: "open: estudo não encontrado: {arg}",
+    opening: "abrindo {title}…",
+    projectsTitle: "Estudos de caso",
+    projectsHint: "open <slug> abre o estudo.",
+    stackTitle: "Stack, por contexto de uso",
+    timelineTitle: "Trajetória",
+    contactTitle: "Contato",
+    contactForm: "ir ao formulário",
+    contactGoing: "indo ao formulário de contato…",
+    queryUsage: "uso: consulta <texto>. O índice é um recorte saneado do app da equipe do Foco, em português.",
+    queryLoading: "carregando o índice…",
+    queryError: "O índice não carregou. Confira a conexão e tente de novo.",
+    queryEmpty: "Nenhum registro casou com “{q}”. Tente o nome de uma tela, rota ou símbolo.",
+    queryHeader: "{ranked} registros pontuaram para “{q}” · termos: {terms}",
+    queryColumns: { rank: "#", kind: "tipo", key: "chave · caminho", score: "pts", tokens: "tok" },
+    queryBudget: "orçamento",
+    querySkipped: {
+      one: "1 item pulado por não caber no orçamento.",
+      other: "{count} itens pulados por não caberem no orçamento.",
+    },
+    queryReserved: "fato reservado",
+    queryGraphLit: "{count} nós acesos no grafo.",
+    queryGraphOff: "O grafo não está na tela.",
+    queryGraphGo: "ver no grafo",
+    querySource: "query.ts, o mesmo ranking do query_map.py. Tokens estimados (caracteres ÷ 3,8).",
+    querySuggestions: "tente:",
+    langUsage: "uso: lang en|pt",
+    langSame: "O site já está em português.",
+    langSwitching: "switching to English…",
+    historyEmpty: "Histórico vazio.",
+    sudo: [
+      "[sudo] senha para visitante: ",
+      "visitante não está no arquivo sudoers. Este incidente será registrado.",
+    ],
+    completions: "opções:",
+    live: { ran: "Executado: {cmd}." },
+  },
+  en: {
+    regionLabel: "Interactive terminal",
+    dialogLabel: "Terminal",
+    inputLabel: "Terminal command",
+    outputLabel: "Terminal output",
+    close: "Close the terminal",
+    closeHint: "esc",
+    title: "marcelo@leal — zsh",
+    status: "connected",
+    suggestionsLabel: "Try",
+    banner: [
+      "Marcelo Leal's portfolio. A small terminal; the code-map query is the real one.",
+      "Type help, use Tab to complete and ↑/↓ for history.",
+    ],
+    aliases: {
+      help: ["help", "?"],
+      whoami: ["whoami", "about"],
+      projects: ["projects", "ls"],
+      open: ["open", "cd"],
+      stack: ["stack"],
+      timeline: ["timeline"],
+      contact: ["contact"],
+      query: ["query", "consulta"],
+      lang: ["lang"],
+      clear: ["clear", "cls"],
+      history: ["history"],
+      exit: ["exit"],
+      sudo: ["sudo"],
+    },
+    usage: {
+      open: "open <slug>",
+      query: "query <text>",
+      lang: "lang en|pt",
+    },
+    descriptions: {
+      help: "list the commands",
+      whoami: "who I am and what I do now",
+      projects: "the three case studies",
+      open: "open a case study (foco-contabilidade, project-map…)",
+      stack: "stack, grouped by where I used it",
+      timeline: "background, from study to Foco",
+      contact: "how to reach me",
+      query: "run the real code-map ranking",
+      lang: "switch the site language",
+      clear: "clear the screen (Ctrl+L)",
+      history: "commands from this session",
+    },
+    suggested: ["help", "whoami", "projects", "query nfse", "open foco-contabilidade", "stack", "lang pt"],
+    helpTitle: "Available commands",
+    helpFooter: "Click a command to run it. Tab completes, ↑/↓ walks the history, Esc closes the overlay.",
+    notFound: "zsh: command not found: {cmd}",
+    notFoundHint: "Type help for the list.",
+    openUsage: "usage: open <slug>",
+    openUnknown: "open: no case study named {arg}",
+    opening: "opening {title}…",
+    projectsTitle: "Case studies",
+    projectsHint: "open <slug> opens the study.",
+    stackTitle: "Stack, by where I used it",
+    timelineTitle: "Background",
+    contactTitle: "Contact",
+    contactForm: "go to the form",
+    contactGoing: "going to the contact form…",
+    queryUsage:
+      "usage: query <text>. The index is a sanitized slice of Foco's staff app, in Portuguese, so Portuguese terms match best.",
+    queryLoading: "loading the index…",
+    queryError: "The index did not load. Check your connection and try again.",
+    queryEmpty: "No record matched “{q}”. Try a screen, route or symbol name (in Portuguese).",
+    queryHeader: "{ranked} records scored for “{q}” · terms: {terms}",
+    queryColumns: { rank: "#", kind: "kind", key: "key · path", score: "pts", tokens: "tok" },
+    queryBudget: "budget",
+    querySkipped: {
+      one: "1 item skipped because it did not fit the budget.",
+      other: "{count} items skipped because they did not fit the budget.",
+    },
+    queryReserved: "reserved fact",
+    queryGraphLit: "{count} nodes lit in the graph.",
+    queryGraphOff: "The graph is off screen.",
+    queryGraphGo: "show in graph",
+    querySource: "query.ts, the same ranking as query_map.py. Estimated tokens (characters ÷ 3.8).",
+    querySuggestions: "try:",
+    langUsage: "usage: lang en|pt",
+    langSame: "The site is already in English.",
+    langSwitching: "mudando para português…",
+    historyEmpty: "History is empty.",
+    sudo: ["[sudo] password for visitor: ", "visitor is not in the sudoers file. This incident will be reported."],
+    completions: "options:",
+    live: { ran: "Ran: {cmd}." },
+  },
+};
+
+export const paletteStrings: Record<Locale, PaletteStrings> = {
+  pt: {
+    dialogLabel: "Paleta de comandos",
+    inputLabel: "Buscar comando ou seção",
+    placeholder: "Para onde? Seção, estudo, ação…",
+    placeholderShort: "Buscar…",
+    empty: "Nada encontrado. Tente “terminal”, “foco” ou “contato”.",
+    groups: { sections: "Seções", work: "Estudos de caso", actions: "Ações", terminal: "Terminal" },
+    actions: {
+      openTerminal: "Abrir o terminal",
+      runQuery: "Rodar uma consulta ao mapa",
+      switchLang: "Read in English",
+      copyLink: "Copiar o link desta página",
+      copied: "Link copiado.",
+      copyFailed: "Não consegui copiar. O link está na barra de endereço.",
+      contact: "Escrever para mim",
+      top: "Voltar ao topo",
+    },
+    hints: { navigate: "navegar", select: "abrir", close: "fechar" },
+    resultsCount: { zero: "Nenhum resultado.", one: "1 resultado.", other: "{count} resultados." },
+  },
+  en: {
+    dialogLabel: "Command palette",
+    inputLabel: "Search commands or sections",
+    placeholder: "Where to? Section, case study, action…",
+    placeholderShort: "Search…",
+    empty: "Nothing found. Try “terminal”, “foco” or “contact”.",
+    groups: { sections: "Sections", work: "Case studies", actions: "Actions", terminal: "Terminal" },
+    actions: {
+      openTerminal: "Open the terminal",
+      runQuery: "Run a code-map query",
+      switchLang: "Ler em português",
+      copyLink: "Copy this page's link",
+      copied: "Link copied.",
+      copyFailed: "Could not copy. The link is in the address bar.",
+      contact: "Write to me",
+      top: "Back to top",
+    },
+    hints: { navigate: "move", select: "open", close: "close" },
+    resultsCount: { zero: "No results.", one: "1 result.", other: "{count} results." },
+  },
+};

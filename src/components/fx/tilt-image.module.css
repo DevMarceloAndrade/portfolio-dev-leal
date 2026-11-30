@@ -1,0 +1,25 @@
+.stage {
+  perspective: 1100px;
+}
+
+.tilt {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+  border-radius: inherit;
+}
+
+.glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    60% 60% at var(--gx, 50%) var(--gy, 50%),
+    rgb(255 255 255 / 0.16),
+    transparent 70%
+  );
+  opacity: var(--glare, 0);
+  transition: opacity 400ms var(--curve-out-expo, ease-out);
+  mix-blend-mode: soft-light;
+}

@@ -1,0 +1,23 @@
+.show summary {
+  list-style: none;
+}
+.show summary::-webkit-details-marker {
+  display: none;
+}
+.chev {
+  display: inline-block;
+  color: var(--cyan);
+  transition: transform 0.2s;
+}
+.show[open] .chev {
+  transform: rotate(90deg);
+}
+.show[open] > dl {
+  animation: show-in 0.3s var(--curve-out-expo) both;
+}
+@keyframes show-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

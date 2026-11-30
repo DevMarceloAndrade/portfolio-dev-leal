@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { GoogleTagManager } from "@next/third-parties/google";
 import { content } from "@/content";
-import { fontVariables, themeScript } from "@/lib/fonts";
+import { SiteChrome } from "@/components/chrome/site-chrome";
+import { fontVariables } from "@/lib/fonts";
 import { hasLocale, htmlLang, locales, ogLocale, siteUrl } from "@/lib/i18n";
 import "../globals.css";
 
@@ -44,10 +45,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f1ea" },
-    { media: "(prefers-color-scheme: dark)", color: "#14130f" },
-  ],
+  themeColor: "#05060b",
+  colorScheme: "dark",
 };
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
@@ -55,21 +54,11 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   if (!hasLocale(lang)) notFound();
 
   return (
-    <html
-      lang={htmlLang[lang]}
-      className={fontVariables}
-      suppressHydrationWarning
-    >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang={htmlLang[lang]} className={fontVariables} suppressHydrationWarning>
       {/* O GA4 (G-W09Q9BNGBR) é disparado pela tag configurada dentro deste container. */}
       <GoogleTagManager gtmId="GTM-M6D4ZBFG" />
       <body>
-        <a className="skip-link" href="#conteudo">
-          {content[lang].nav.skipToContent}
-        </a>
-        {children}
+        <SiteChrome lang={lang}>{children}</SiteChrome>
       </body>
     </html>
   );

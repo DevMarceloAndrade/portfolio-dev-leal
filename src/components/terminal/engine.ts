@@ -1,0 +1,321 @@
+import type { CommandName } from "@/content/terminal";
+import type { TerminalData } from "./terminal-data";
+
+/*
+ * Motor do terminal: parse, autocomplete e saída estruturada. Puro (sem React,
+ * sem DOM). Efeitos colaterais (navegar, limpar, consultar o índice) voltam
+ * como `effect` para o componente executar.
+ */
+
+export type Tone = "text" | "dim" | "muted" | "lime" | "cyan" | "violet" | "magenta" | "error" | "head";
+
+export type Seg = {
+  t: string;
+  tone?: Tone;
+  /** Clicar roda este comando. */
+  cmd?: string;
+  /** Link (interno usa o router; externo abre em nova aba). */
+  href?: string;
+  external?: boolean;
+  /** Papel no layout de colunas (help): no celular o pad some e a descrição desce. */
+  part?: "pad" | "desc";
+};
+
+export type Line = Seg[];
+
+export type Effect =
+  | { type: "navigate"; href: string; close?: boolean; delayMs?: number }
+  | { type: "clear" }
+  | { type: "exit" }
+  | { type: "query"; q: string };
+
+export type CommandOutput = { lines: Line[]; effect?: Effect };
+
+export function fill(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}
+
+export function fold(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+}
+
+/** Converte `código` em segmentos ciano. */
+function richTextSafe(text: string, tone: Tone = "text"): Seg[] {
+  const out: Seg[] = [];
+  text.split("`").forEach((p, i) => {
+    if (p) out.push({ t: p, tone: i % 2 === 1 ? "cyan" : tone });
+  });
+  return out;
+}
+
+const ORDER: CommandName[] = [
+  "help",
+  "whoami",
+  "projects",
+  "open",
+  "stack",
+  "timeline",
+  "contact",
+  "query",
+  "lang",
+  "clear",
+  "history",
+];
+
+export function resolveCommand(data: TerminalData, word: string): CommandName | null {
+  const w = fold(word);
+  for (const [name, list] of Object.entries(data.strings.aliases) as [CommandName, string[]][]) {
+    if (list.some((a) => fold(a) === w)) return name;
+  }
+  return null;
+}
+
+/** Todos os nomes digitáveis (para o Tab), sem repetir. */
+function commandWords(data: TerminalData): string[] {
+  const words = new Set<string>();
+  for (const name of [...ORDER, "exit" as const]) for (const a of data.strings.aliases[name]) if (a !== "?") words.add(a);
+  return [...words];
+}
+
+function argCandidates(data: TerminalData, name: CommandName | null): string[] {
+  switch (name) {
+    case "open":
+      return data.cases.map((c) => c.slug);
+    case "query":
+      return data.query.suggestions;
+    case "lang":
+      return ["en", "pt"];
+    default:
+      return [];
+  }
+}
+
+function commonPrefix(list: string[]): string {
+  if (list.length === 0) return "";
+  let p = list[0] ?? "";
+  for (const s of list) while (!s.startsWith(p)) p = p.slice(0, -1);
+  return p;
+}
+
+export type Completion = { value: string; options: string[] };
+
+/** Tab: completa comando ou argumento. `options` > 1 quando é ambíguo. */
+export function complete(data: TerminalData, input: string): Completion | null {
+  const m = /^(\s*)(\S*)(\s+)?(.*)$/.exec(input);
+  if (!m) return null;
+  const [, lead = "", word = "", space, rest = ""] = m;
+  if (!space) {
+    const opts = commandWords(data).filter((w) => w.startsWith(fold(word)));
+    if (opts.length === 0) return null;
+    if (opts.length === 1) return { value: `${lead}${opts[0]} `, options: [] };
+    const prefix = commonPrefix(opts);
+    return { value: `${lead}${prefix.length > word.length ? prefix : word}`, options: opts };
+  }
+  const name = resolveCommand(data, word);
+  const cands = argCandidates(data, name);
+  const r = fold(rest);
+  const opts = cands.filter((c) => fold(c).startsWith(r));
+  if (opts.length === 0) return null;
+  const head = `${lead}${word} `;
+  if (opts.length === 1) return { value: `${head}${opts[0]}`, options: [] };
+  const prefix = commonPrefix(opts.map(fold));
+  return { value: `${head}${prefix.length > r.length ? prefix : rest}`, options: opts };
+}
+
+function findCase(data: TerminalData, arg: string) {
+  const a = fold(arg.trim()).replace(/^\/+|\/+$/g, "");
+  if (!a) return undefined;
+  return (
+    data.cases.find((c) => c.matches.some((m) => fold(m) === a)) ??
+    data.cases.find((c) => c.matches.some((m) => fold(m).startsWith(a))) ??
+    data.cases.find((c) => fold(c.title).includes(a))
+  );
+}
+
+function normalizePath(pathname: string): string {
+  const p = pathname.replace(/^\/pt(?=\/|$)/, "").replace(/\/+$/, "");
+  return p === "" ? "/" : p;
+}
+
+export function run(
+  data: TerminalData,
+  raw: string,
+  ctx: { pathname: string; history: string[]; overlay: boolean },
+): CommandOutput {
+  const s = data.strings;
+  const input = raw.trim();
+  const [word = "", ...restParts] = input.split(/\s+/);
+  const arg = restParts.join(" ");
+  const name = resolveCommand(data, word);
+
+  switch (name) {
+    case "help": {
+      const lines: Line[] = [[{ t: s.helpTitle, tone: "head" }]];
+      for (const n of ORDER) {
+        const label = s.usage[n] ?? s.aliases[n][0] ?? n;
+        // Clicar roda o comando sem argumento: open/consulta/lang mostram o uso e as opções.
+        const runnable = s.aliases[n][0] ?? n;
+        lines.push([
+          { t: "  " },
+          { t: label, tone: "lime", cmd: runnable },
+          { t: " ".repeat(Math.max(2, 18 - label.length)), part: "pad" },
+          { t: s.descriptions[n as keyof typeof s.descriptions], tone: "muted", part: "desc" },
+        ]);
+      }
+      lines.push([{ t: s.helpFooter, tone: "dim" }]);
+      return { lines };
+    }
+    case "whoami": {
+      const p = data.profile;
+      return {
+        lines: [
+          [{ t: p.name, tone: "head" }, { t: "  ·  " , tone: "dim" }, { t: p.role, tone: "cyan" }],
+          [{ t: p.positioning }],
+          [{ t: "▸ ", tone: "lime" }, { t: p.current, tone: "text" }],
+          ...p.meta.map((row) => [{ t: "  " }, { t: row.join(" · "), tone: "violet" as Tone }]),
+          [
+            { t: "  " },
+            ...p.links.flatMap((l, i) => [
+              ...(i ? [{ t: "  ", tone: "dim" as Tone }] : []),
+              { t: l.label, tone: "cyan" as Tone, href: l.href, external: true },
+            ]),
+          ],
+        ],
+      };
+    }
+    case "projects": {
+      const lines: Line[] = [[{ t: s.projectsTitle, tone: "head" }]];
+      for (const c of data.cases) {
+        lines.push([
+          { t: c.number, tone: "magenta" },
+          { t: "  " },
+          { t: c.title, tone: "text", cmd: `open ${c.slug}` },
+          { t: `  ${c.period}`, tone: "dim" },
+        ]);
+        lines.push([{ t: "    " }, { t: c.result, tone: "muted" }]);
+        lines.push([{ t: "    " }, { t: c.tags.join(" · "), tone: "violet" }, { t: "   " }, { t: `open ${c.slug}`, tone: "lime", cmd: `open ${c.slug}` }]);
+      }
+      lines.push([{ t: s.projectsHint, tone: "dim" }]);
+      return { lines };
+    }
+    case "open": {
+      if (!arg)
+        return {
+          lines: [
+            [{ t: s.openUsage, tone: "muted" }],
+            ...data.cases.map((c) => [
+              { t: "  " },
+              { t: c.number, tone: "magenta" as Tone },
+              { t: "  " },
+              { t: `open ${c.slug}`, tone: "lime" as Tone, cmd: `open ${c.slug}` },
+              { t: `  ${c.title}`, tone: "dim" as Tone },
+            ]),
+          ],
+        };
+      const found = findCase(data, arg);
+      if (!found)
+        return {
+          lines: [
+            [{ t: fill(s.openUnknown, { arg }), tone: "error" }],
+            [{ t: "  " }, ...data.cases.flatMap((c) => [{ t: c.slug, tone: "lime" as Tone, cmd: `open ${c.slug}` }, { t: "  " }])],
+          ],
+        };
+      return {
+        lines: [[{ t: "→ ", tone: "lime" }, { t: fill(s.opening, { title: found.title }), tone: "text" }, { t: `  ${found.href}`, tone: "dim" }]],
+        effect: { type: "navigate", href: found.href, close: true, delayMs: 380 },
+      };
+    }
+    case "stack": {
+      const lines: Line[] = [[{ t: s.stackTitle, tone: "head" }]];
+      for (const g of data.stack) {
+        lines.push([{ t: "▸ ", tone: "magenta" }, { t: g.title, tone: "lime" }]);
+        lines.push([{ t: "  " }, ...richTextSafe(g.body, "muted")]);
+      }
+      return { lines };
+    }
+    case "timeline": {
+      const lines: Line[] = [[{ t: s.timelineTitle, tone: "head" }]];
+      for (const t of data.timeline) {
+        lines.push([
+          { t: t.period.padEnd(14, " "), tone: "cyan" },
+          { t: t.role, tone: "text" },
+          ...(t.org ? [{ t: ` · ${t.org}`, tone: "violet" as Tone }] : []),
+        ]);
+        lines.push([{ t: " ".repeat(14) }, { t: t.summary, tone: "muted" }]);
+      }
+      return { lines };
+    }
+    case "contact": {
+      return {
+        lines: [
+          [{ t: s.contactTitle, tone: "head" }],
+          [{ t: data.contact.lead, tone: "muted" }],
+          [
+            { t: "  " },
+            ...data.contact.links.flatMap((l) => [{ t: l.label, tone: "cyan" as Tone, href: l.href, external: true }, { t: "   " }]),
+            { t: `→ ${s.contactForm}`, tone: "lime", href: data.contact.href },
+          ],
+        ],
+      };
+    }
+    case "query": {
+      if (!arg)
+        return {
+          lines: [
+            [{ t: s.queryUsage, tone: "muted" }],
+            [
+              { t: `${s.querySuggestions} `, tone: "dim" },
+              ...data.query.suggestions.flatMap((q) => [{ t: q, tone: "lime" as Tone, cmd: `${word} ${q}` }, { t: "  " }]),
+            ],
+          ],
+        };
+      return { lines: [], effect: { type: "query", q: arg } };
+    }
+    case "lang": {
+      const target = fold(arg);
+      if (target !== "en" && target !== "pt")
+        return {
+          lines: [
+            [
+              { t: `${s.langUsage}  `, tone: "muted" },
+              { t: `lang ${data.other}`, tone: "lime", cmd: `lang ${data.other}` },
+            ],
+          ],
+        };
+      if (target === data.lang) return { lines: [[{ t: s.langSame, tone: "muted" }]] };
+      const here = normalizePath(ctx.pathname);
+      const href = data.alternates[here] ?? data.alternates[data.homePath] ?? "/";
+      return {
+        lines: [[{ t: "→ ", tone: "lime" }, { t: s.langSwitching, tone: "text" }, { t: `  ${href}`, tone: "dim" }]],
+        effect: { type: "navigate", href, close: false, delayMs: 380 },
+      };
+    }
+    case "clear":
+      return { lines: [], effect: { type: "clear" } };
+    case "history": {
+      if (ctx.history.length === 0) return { lines: [[{ t: s.historyEmpty, tone: "muted" }]] };
+      return {
+        lines: ctx.history.slice(-20).map((h, i, arr) => [
+          { t: String(ctx.history.length - arr.length + i + 1).padStart(4, " "), tone: "dim" },
+          { t: "  " },
+          { t: h, tone: "text", cmd: h },
+        ]),
+      };
+    }
+    case "exit":
+      return ctx.overlay ? { lines: [], effect: { type: "exit" } } : { lines: [[{ t: "logout", tone: "dim" }]] };
+    case "sudo":
+      return { lines: [[{ t: s.sudo[0] ?? "", tone: "muted" }], [{ t: s.sudo[1] ?? "", tone: "error" }]] };
+    default:
+      return {
+        lines: [[{ t: fill(s.notFound, { cmd: word }), tone: "error" }], [{ t: s.notFoundHint, tone: "dim", cmd: "help" }]],
+      };
+  }
+}
+
+export function plainText(lines: Line[]): string {
+  return lines.map((l) => l.map((s) => s.t).join("").trim()).filter(Boolean).join(" ");
+}

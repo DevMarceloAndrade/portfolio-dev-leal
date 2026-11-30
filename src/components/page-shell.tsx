@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 import type { Locale, PageKey } from "@/lib/i18n";
-import { SiteFooter } from "./site-footer";
-import { SiteHeader } from "./site-header";
 
 type PageShellProps = {
   lang: Locale;
@@ -9,15 +7,15 @@ type PageShellProps = {
   children: ReactNode;
 };
 
-/** Cabeçalho, <main id="conteudo"> (alvo do skip link) e rodapé. */
+/**
+ * <main id="conteudo"> (alvo do skip link). Header, rodapé, terminal, paleta
+ * e boot vivem no layout (SiteChrome). `lang` e `page` ficam como dados do
+ * <main> para estilos/telemetria por página.
+ */
 export function PageShell({ lang, page, children }: PageShellProps) {
   return (
-    <>
-      <SiteHeader lang={lang} page={page} />
-      <main id="conteudo" tabIndex={-1} className="outline-none">
-        {children}
-      </main>
-      <SiteFooter lang={lang} />
-    </>
+    <main id="conteudo" tabIndex={-1} data-page={page ?? "none"} data-lang={lang} className="relative outline-none">
+      {children}
+    </main>
   );
 }
