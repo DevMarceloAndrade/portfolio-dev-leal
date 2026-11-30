@@ -1861,7 +1861,6 @@
   .contact-done {
     padding: var(--space-5);
     border: 1px solid var(--rule);
-    border-left: 2px solid var(--hit);
     border-radius: var(--radius-hair);
     background-color: var(--surface);
   }
