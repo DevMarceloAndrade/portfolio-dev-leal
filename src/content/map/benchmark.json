@@ -1,0 +1,547 @@
+{
+  "source": "benchmark_map.py --json reexecutado em 4 repositórios do Foco (estudo.json, mapa-projeto, com as correções do verdict)",
+  "measured_on": "2026-11-29",
+  "scenario_count": 18,
+  "repos": [
+    {
+      "pt": "back-end (NestJS)",
+      "en": "back end (NestJS)",
+      "index_records": 6340,
+      "runs": 3
+    },
+    {
+      "pt": "app mobile da equipe (Expo)",
+      "en": "staff mobile app (Expo)",
+      "index_records": 1164,
+      "runs": 5
+    },
+    {
+      "pt": "app mobile do cliente (Expo)",
+      "en": "client mobile app (Expo)",
+      "index_records": 812,
+      "runs": 5
+    },
+    {
+      "pt": "site e portal do cliente (Next.js)",
+      "en": "website and client portal (Next.js)",
+      "index_records": 2004,
+      "runs": 3
+    }
+  ],
+  "repos_note_pt": "registros contados sem a linha de cabeçalho do TSV (wc -l menos 1), no índice usado pelo benchmark",
+  "totals": {
+    "without_map_tokens": 408035,
+    "with_map_tokens": 6072,
+    "ratio": 67.2,
+    "ratio_label_pt": "cerca de 67 vezes menos tokens estimados",
+    "ratio_label_en": "about 67× fewer estimated tokens"
+  },
+  "per_scenario_ratio": {
+    "min": 3.2,
+    "min_scenario_pt": "Cache e revalidação do conteúdo do site (site e portal do cliente (Next.js)): 1076 contra 335",
+    "max": 299.1,
+    "max_scenario_pt": "Transmissão fiscal via API do governo (back-end (NestJS)): 101984 contra 341",
+    "max_mobile_pt": "o maior caso no app mobile do escritório: 59.786 contra 334"
+  },
+  "precision": {
+    "with_map": "1,00 em 18 de 18 cenários",
+    "without_map_below_1": "6 de 18 cenários",
+    "without_map_low_values": [
+      0.8,
+      0.75,
+      0.5,
+      0.75,
+      0.6,
+      0.0
+    ],
+    "note_pt": "um dos cenários sem mapa zerou por trazer um fato proibido (uma variável de ambiente que não existe no projeto)"
+  },
+  "file_reads": {
+    "with_map": 1,
+    "without_map_max": 574,
+    "note_pt": "a leitura do modo com mapa é fixa em 1 no código do benchmark (ele lê o índice)"
+  },
+  "budget": {
+    "tokens": 350,
+    "with_map_range": [
+      331,
+      343
+    ],
+    "chars_per_token": 3.8
+  },
+  "latency_ms": {
+    "with_map_median_range": [
+      56.64,
+      1258.67
+    ],
+    "without_map_median_range": [
+      0.15,
+      29.0
+    ],
+    "median_of_medians_with_map": 284.1,
+    "worst_with_map_pt": "cerca de 1,26 s num cenário do site/portal",
+    "note_pt": "a consulta ao mapa é mais lenta em ms do que a busca sem mapa em todos os cenários; a latência varia entre execuções e não acompanha o tamanho do índice. O ganho está em tokens, leituras e precisão, não em velocidade.",
+    "note_en": "The map query is slower in milliseconds than the no-map search in every scenario; latency varies between runs and does not track index size. The gain is in tokens, file reads and precision, not speed."
+  },
+  "example_query": {
+    "query": "fila de atendimento",
+    "repo_pt": "app mobile da equipe (índice completo, 1.164 registros)",
+    "lines": 7,
+    "chars": 1284,
+    "tokens_estimated": 338,
+    "wall_seconds_range": [
+      0.11,
+      0.18
+    ],
+    "note_pt": "medido com o query_map.py no terminal; a demo no navegador roda sobre um subconjunto saneado, então a resposta não é a mesma linha por linha"
+  },
+  "caveats_pt": [
+    "Tokens são estimados (caracteres ÷ 3,8), não contados por tokenizador.",
+    "A linha de base sem mapa é ingênua: abre todos os arquivos da pasta do cenário e soma o arquivo inteiro de cada um que cita algum termo. Um agente real com grep e leitura parcial gastaria menos.",
+    "O gabarito (arquivos, símbolos, literais e fatos proibidos) e os cenários foram escritos pelo autor do mapa; a precisão 1,00 é contra esse gabarito.",
+    "O benchmark cobriu 4 dos 6 repositórios (back-end, site/portal e os dois apps mobile), com 3 a 5 execuções por cenário."
+  ],
+  "caveats_en": [
+    "Tokens are estimated (characters ÷ 3.8), not counted with a tokenizer.",
+    "The no-map baseline is naive: it opens every file in the scenario's folder and counts the whole file for each one that mentions a term. A real agent using grep and partial reads would spend less.",
+    "The answer key (files, symbols, literals and prohibited facts) and the scenarios were written by the map's author; the 1.00 precision is measured against that key.",
+    "The benchmark covered 4 of the 6 repositories (back end, website/portal and both mobile apps), with 3 to 5 runs per scenario."
+  ],
+  "method_pt": "Para cada cenário, o mesmo gabarito é aplicado aos dois lados. Sem mapa: busca e leitura de arquivos inteiros. Com mapa: uma consulta fria ao MAP_INDEX.tsv com orçamento de 350 tokens. Não há fallback para o mapa inteiro.",
+  "method_en": "Each scenario applies the same answer key to both sides. Without the map: search and whole-file reads. With the map: one cold query against MAP_INDEX.tsv with a 350-token budget. No fallback to the full map.",
+  "demo": {
+    "index": "index.json: subconjunto saneado do índice real do app mobile da equipe; sem identificador de pacote, nome de cliente ou código de tarefa, e com as rotas da API trocadas por <rota>",
+    "engine": "query.ts: porte do query_map.py; concordância com o original medida por verify.mjs (ver fidelity)",
+    "initial_query": "fila de atendimento",
+    "tokenizer_note_pt": "O tokenizador e os aliases são em português; as sugestões em inglês rodam a consulta equivalente em português, e a interface mostra qual.",
+    "tokenizer_note_en": "The tokenizer and aliases are Portuguese. English suggestions run the equivalent Portuguese query, and the UI shows which one (\"pt query: …\")."
+  },
+  "suggestions": [
+    {
+      "pt": "fila de atendimento",
+      "en": "support queue",
+      "query_pt": "fila de atendimento"
+    },
+    {
+      "pt": "certificado A1",
+      "en": "A1 digital certificate",
+      "query_pt": "certificado A1"
+    },
+    {
+      "pt": "notificação push",
+      "en": "push notifications",
+      "query_pt": "notificação push"
+    },
+    {
+      "pt": "emitir nota",
+      "en": "issue a service invoice",
+      "query_pt": "emitir nota"
+    },
+    {
+      "pt": "tema escuro",
+      "en": "dark theme",
+      "query_pt": "tema escuro"
+    },
+    {
+      "pt": "sessão token renovação",
+      "en": "session token refresh",
+      "query_pt": "sessão token renovação"
+    }
+  ],
+  "scenarios": [
+    {
+      "repo_pt": "back-end (NestJS)",
+      "repo_en": "back end (NestJS)",
+      "name_pt": "Transmissão fiscal via API do governo",
+      "name_en": "Tax filing through the government API",
+      "without_map": {
+        "tokens": 101984,
+        "precision": 1.0,
+        "file_reads": 113,
+        "ms_median": 2.93,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 341,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 616.92
+      },
+      "ratio": 299.1
+    },
+    {
+      "repo_pt": "back-end (NestJS)",
+      "repo_en": "back end (NestJS)",
+      "name_pt": "Fila durável da automação",
+      "name_en": "Durable automation queue",
+      "without_map": {
+        "tokens": 18889,
+        "precision": 1.0,
+        "file_reads": 7,
+        "ms_median": 0.23,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 343,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 280.42
+      },
+      "ratio": 55.1
+    },
+    {
+      "repo_pt": "back-end (NestJS)",
+      "repo_en": "back end (NestJS)",
+      "name_pt": "Trava das rotinas periódicas",
+      "name_en": "Lock for scheduled jobs",
+      "without_map": {
+        "tokens": 15372,
+        "precision": 1.0,
+        "file_reads": 12,
+        "ms_median": 0.33,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 339,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 435.11
+      },
+      "ratio": 45.3
+    },
+    {
+      "repo_pt": "back-end (NestJS)",
+      "repo_en": "back end (NestJS)",
+      "name_pt": "Webhook de entrada da mensageria",
+      "name_en": "Inbound messaging webhook",
+      "without_map": {
+        "tokens": 5762,
+        "precision": 1.0,
+        "file_reads": 8,
+        "ms_median": 0.51,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 339,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 302.5
+      },
+      "ratio": 17.0
+    },
+    {
+      "repo_pt": "back-end (NestJS)",
+      "repo_en": "back end (NestJS)",
+      "name_pt": "Escopos do consentimento do MCP",
+      "name_en": "MCP consent scopes",
+      "without_map": {
+        "tokens": 20299,
+        "precision": 1.0,
+        "file_reads": 40,
+        "ms_median": 0.8,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 338,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 493.99
+      },
+      "ratio": 60.1
+    },
+    {
+      "repo_pt": "app mobile da equipe (Expo)",
+      "repo_en": "staff mobile app (Expo)",
+      "name_pt": "Sessão, token e renovação",
+      "name_en": "Session, token and refresh",
+      "without_map": {
+        "tokens": 19743,
+        "precision": 1.0,
+        "file_reads": 574,
+        "ms_median": 26.34,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 333,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 65.04
+      },
+      "ratio": 59.3
+    },
+    {
+      "repo_pt": "app mobile da equipe (Expo)",
+      "repo_en": "staff mobile app (Expo)",
+      "name_pt": "Canais de notificação e som",
+      "name_en": "Notification channels and sound",
+      "without_map": {
+        "tokens": 7765,
+        "precision": 1.0,
+        "file_reads": 574,
+        "ms_median": 25.9,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 338,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 203.18
+      },
+      "ratio": 23.0
+    },
+    {
+      "repo_pt": "app mobile da equipe (Expo)",
+      "repo_en": "staff mobile app (Expo)",
+      "name_pt": "Atualização do APK dentro do app",
+      "name_en": "In-app APK update",
+      "without_map": {
+        "tokens": 3216,
+        "precision": 0.8,
+        "file_reads": 574,
+        "ms_median": 29.0,
+        "missed": 1,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 339,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 118.6
+      },
+      "ratio": 9.5
+    },
+    {
+      "repo_pt": "app mobile da equipe (Expo)",
+      "repo_en": "staff mobile app (Expo)",
+      "name_pt": "Abas e seções do painel",
+      "name_en": "Dashboard tabs and sections",
+      "without_map": {
+        "tokens": 59786,
+        "precision": 0.75,
+        "file_reads": 574,
+        "ms_median": 23.92,
+        "missed": 1,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 334,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 140.8
+      },
+      "ratio": 179.0
+    },
+    {
+      "repo_pt": "app mobile do cliente (Expo)",
+      "repo_en": "client mobile app (Expo)",
+      "name_pt": "Credencial, refresh e renovação da sessão",
+      "name_en": "Credential, refresh and session renewal",
+      "without_map": {
+        "tokens": 22927,
+        "precision": 1.0,
+        "file_reads": 258,
+        "ms_median": 10.97,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 331,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 56.64
+      },
+      "ratio": 69.3
+    },
+    {
+      "repo_pt": "app mobile do cliente (Expo)",
+      "repo_en": "client mobile app (Expo)",
+      "name_pt": "Canal de push do cliente",
+      "name_en": "Client push channel",
+      "without_map": {
+        "tokens": 6714,
+        "precision": 1.0,
+        "file_reads": 258,
+        "ms_median": 12.07,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 338,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 162.33
+      },
+      "ratio": 19.9
+    },
+    {
+      "repo_pt": "app mobile do cliente (Expo)",
+      "repo_en": "client mobile app (Expo)",
+      "name_pt": "Envio de arquivo em partes",
+      "name_en": "Chunked file upload",
+      "without_map": {
+        "tokens": 28497,
+        "precision": 1.0,
+        "file_reads": 258,
+        "ms_median": 10.38,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 342,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 67.26
+      },
+      "ratio": 83.3
+    },
+    {
+      "repo_pt": "app mobile do cliente (Expo)",
+      "repo_en": "client mobile app (Expo)",
+      "name_pt": "Mapa de rotas e abas",
+      "name_en": "Routes and tabs map",
+      "without_map": {
+        "tokens": 20307,
+        "precision": 1.0,
+        "file_reads": 258,
+        "ms_median": 9.36,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 339,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 64.3
+      },
+      "ratio": 59.9
+    },
+    {
+      "repo_pt": "site e portal do cliente (Next.js)",
+      "repo_en": "website and client portal (Next.js)",
+      "name_pt": "Renovação da sessão do portal na borda",
+      "name_en": "Portal session renewal at the edge",
+      "without_map": {
+        "tokens": 2052,
+        "precision": 0.5,
+        "file_reads": 111,
+        "ms_median": 7.88,
+        "missed": 3,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 336,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 721.27
+      },
+      "ratio": 6.1
+    },
+    {
+      "repo_pt": "site e portal do cliente (Next.js)",
+      "repo_en": "website and client portal (Next.js)",
+      "name_pt": "Interruptor da plataforma",
+      "name_en": "Platform kill switch",
+      "without_map": {
+        "tokens": 1081,
+        "precision": 1.0,
+        "file_reads": 167,
+        "ms_median": 6.69,
+        "missed": 0,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 333,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 313.47
+      },
+      "ratio": 3.2
+    },
+    {
+      "repo_pt": "site e portal do cliente (Next.js)",
+      "repo_en": "website and client portal (Next.js)",
+      "name_pt": "Chat público repassado pelo próprio domínio",
+      "name_en": "Public chat proxied through the site's own domain",
+      "without_map": {
+        "tokens": 1264,
+        "precision": 0.75,
+        "file_reads": 1,
+        "ms_median": 0.19,
+        "missed": 1,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 335,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 510.72
+      },
+      "ratio": 3.8
+    },
+    {
+      "repo_pt": "site e portal do cliente (Next.js)",
+      "repo_en": "website and client portal (Next.js)",
+      "name_pt": "Cache e revalidação do conteúdo do site",
+      "name_en": "Site content cache and revalidation",
+      "without_map": {
+        "tokens": 1076,
+        "precision": 0.6,
+        "file_reads": 1,
+        "ms_median": 0.15,
+        "missed": 2,
+        "prohibited_hits": 0
+      },
+      "with_map": {
+        "tokens": 335,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 287.69
+      },
+      "ratio": 3.2
+    },
+    {
+      "repo_pt": "site e portal do cliente (Next.js)",
+      "repo_en": "website and client portal (Next.js)",
+      "name_pt": "Cliente da API do portal",
+      "name_en": "Portal API client",
+      "without_map": {
+        "tokens": 71301,
+        "precision": 0.0,
+        "file_reads": 111,
+        "ms_median": 17.08,
+        "missed": 0,
+        "prohibited_hits": 1
+      },
+      "with_map": {
+        "tokens": 339,
+        "precision": 1.0,
+        "file_reads": 1,
+        "ms_median": 1258.67
+      },
+      "ratio": 210.3
+    }
+  ],
+  "fidelity": {
+    "method_pt": "verify.mjs roda cada consulta no query_map.py original (sobre um TSV gerado de index.json) e no query.ts, e compara a ordem dos 5 primeiros e a saída inteira (linhas, pontuação e tokens).",
+    "main_queries": 8,
+    "main_top5_same_order": 8,
+    "main_identical_output": 8,
+    "other_queries": 971,
+    "other_top5_same_order": 971,
+    "other_identical_output": 971,
+    "other_note_pt": "sugestões da UI, 15 casos de borda e consultas sintéticas sorteadas (semente fixa) das palavras do próprio índice",
+    "ts_ms_node_range_main": [
+      3.2,
+      33.2
+    ],
+    "ts_ms_note_pt": "tempo do query.ts no Node 22 sobre os registros da demo; não comparar com a latência do benchmark, que roda sobre o índice completo e inclui a leitura do arquivo",
+    "known_deviation_pt": "a tabela de aliases do porte não tem o nome de uma integração de mensageria (2 valores); nenhum registro publicado contém esse termo e a verificação injeta a mesma tabela nos dois lados"
+  }
+}

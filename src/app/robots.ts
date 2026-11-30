@@ -1,14 +1,10 @@
-import type { MetadataRoute } from 'next'
+import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/i18n";
 
 export default function robots(): MetadataRoute.Robots {
-    return {
-        host:'https://marceloandradedev.vercel.app/',
-        rules: [            
-            {
-                userAgent: ['Googlebot','Applebot', 'Bingbot'],
-                allow: ['/'],
-            },
-        ],
-        sitemap: 'https://marceloandradedev.vercel.app/sitemap.xml',
-    }
+  return {
+    rules: [{ userAgent: "*", allow: "/", disallow: "/api/" }],
+    sitemap: `${siteUrl}/sitemap.xml`,
+    host: siteUrl,
+  };
 }

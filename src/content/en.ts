@@ -1,0 +1,1555 @@
+import type { SiteContent } from "./types";
+
+/**
+ * English content (served under `/en`).
+ * Numbers: estudo.json with results[].verdict.corrections applied.
+ * Map queries stay in Portuguese: the index and the code are in Portuguese.
+ */
+export const en: SiteContent = {
+  locale: "en",
+  htmlLang: "en",
+  ogLocale: "en_US",
+  paths: {
+    base: "/en",
+    home: "/en",
+    workSegment: "work",
+    terms: "/en/terms",
+    privacy: "/en/privacy",
+  },
+  sectionAnchors: {
+    trabalho: "work",
+    consulta: "query",
+    metodo: "method",
+    trajetoria: "background",
+    stack: "stack",
+    arquivo: "archive",
+    contato: "contact",
+  },
+  site: {
+    name: "Marcelo Leal",
+    url: "https://marceloandradedev.vercel.app",
+    author: "Marcelo Leal",
+  },
+  meta: {
+    home: {
+      title: "Marcelo Leal — Full-stack developer",
+      description:
+        "Case studies from a full-stack developer who works with AI coding agents: six apps for an accounting firm, a technical memory for agents, and a code map that used about 67× fewer estimated tokens than a naive no-map baseline, in an 18-scenario benchmark scored against my own answer key.",
+      ogAlt: "Marcelo Leal, full-stack developer. Index of case studies.",
+    },
+    titleTemplate: "%s · Marcelo Leal",
+    notFound: {
+      title: "Page not found",
+      description: "This address doesn't exist or has moved.",
+    },
+  },
+
+  /* ---------------------------------------------------------------- */
+  nav: {
+    skipToContent: "Skip to content",
+    homeAriaLabel: "Marcelo Leal, home",
+    primaryAriaLabel: "Sections",
+    items: [
+      { id: "trabalho", label: "Work" },
+      { id: "consulta", label: "Query" },
+      { id: "metodo", label: "Method" },
+      { id: "trajetoria", label: "Background" },
+      { id: "stack", label: "Stack" },
+      { id: "contato", label: "Contact" },
+    ],
+    language: { label: "PT", ariaLabel: "Ler esta página em português", targetLocale: "pt" },
+    theme: {
+      toggleAriaLabel: "Toggle theme",
+      light: "Light",
+      dark: "Dark",
+      system: "System",
+    },
+    contactCta: "Contact",
+  },
+
+  footer: {
+    updated: "Updated Nov 29, 2026",
+    updatedIso: "2026-11-29",
+    copyright: "© 2026 Marcelo Leal",
+    legalLinks: [
+      { label: "Terms of use", href: "/en/terms" },
+      { label: "Privacy", href: "/en/privacy" },
+    ],
+    colophon: "Set in Newsreader and IBM Plex.",
+  },
+
+  /* ---------------------------------------------------------------- */
+  home: {
+    hero: {
+      name: "Marcelo Leal",
+      role: "Full-stack developer",
+      positioning:
+        "I build APIs, web, mobile and desktop apps with AI coding agents, plus the tooling that makes that work checkable: a versioned technical memory for agents, and a code map that hands an agent the evidence for a task within a 350-token budget.",
+      current: "Developer at SGA since 2026.",
+      meta: [
+        ["TypeScript", "NestJS", "Next.js", "Expo", "Electron"],
+        ["LLMs", "MCP", "lexical RAG", "coding agents"],
+      ],
+      links: {
+        contact: { label: "Get in touch", href: "#contact" },
+        linkedin: {
+          label: "LinkedIn",
+          href: "https://www.linkedin.com/in/dev-marcelo-leal/",
+          external: true,
+        },
+        github: { label: "GitHub", href: "https://github.com/DevMarceloAndrade", external: true },
+      },
+    },
+
+    work: {
+      heading: {
+        id: "trabalho",
+        label: "§ 1 · Work",
+        title: "Three case studies",
+        intro:
+          "Each one covers the problem, the architecture, the decisions as ADRs, the numbers with how I measured them, and what isn't done yet.",
+      },
+      entries: [
+        {
+          number: "01",
+          caseId: "foco-contabilidade",
+          title: "Foco Contabilidade",
+          period: "Sep–Nov 2026",
+          result:
+            "Six apps and 6,869 commits, nearly all within 85 days, as the sole developer working with AI agents. In staging.",
+          resultMethod: "git log --all across the 6 repositories",
+          tags: ["NestJS", "Next.js 16", "Expo", "Electron", "agents"],
+          linkLabel: "Read the case study",
+        },
+        {
+          number: "02",
+          caseId: "community-memory",
+          title: "Community Memory",
+          period: "2026–",
+          result:
+            "A technical memory for coding agents: 271 Python files, about 2,200 test cases written, 4 read-only MCP tools.",
+          resultMethod: "counted from the original engine's file manifest",
+          tags: ["Python", "MCP", "SQLite FTS5", "hooks"],
+          linkLabel: "Read the case study",
+        },
+        {
+          number: "03",
+          caseId: "mapa-de-projeto",
+          title: "Project Map (lexical RAG)",
+          period: "Nov 2026",
+          result:
+            "408,035 → 6,072 estimated tokens to gather the evidence for 18 tasks (about 67× fewer than a naive no-map search), with 1.00 precision against my own answer key.",
+          resultMethod: "benchmark_map.py across 4 Foco repositories",
+          tags: ["lexical RAG", "Python", "Claude Code hooks"],
+          linkLabel: "Read the case study",
+        },
+      ],
+    },
+
+    query: {
+      heading: {
+        id: "consulta",
+        label: "§ 2 · Query",
+        title: "Query the map",
+        intro:
+          "The same ranking as query_map.py, running in your browser over a sanitized slice of the index from Foco's staff app. The first query is already answered.",
+      },
+      prompt: {
+        inputLabel: "Code map query",
+        placeholder: "describe the task in a few words (Portuguese)",
+        submit: "Run",
+        clear: "Clear",
+        suggestionsLabel: "Try",
+        languageNote:
+          "The index and the code are in Portuguese, so queries are too. The suggestions below work as is.",
+      },
+      initialQuery: "fila de atendimento",
+      suggestions: [
+        { query: "fila de atendimento" },
+        {
+          query: "sessão token renovação",
+          benchmark: {
+            scenario: "Session, token and refresh",
+            repo: "staff app",
+            withoutMapTokens: 19743,
+            withMapTokens: 333,
+            withoutMapReads: 574,
+            withoutMapPrecision: 1,
+          },
+        },
+        {
+          query: "canais de notificação e som",
+          benchmark: {
+            scenario: "Notification channels and sound",
+            repo: "staff app",
+            withoutMapTokens: 7765,
+            withMapTokens: 338,
+            withoutMapReads: 574,
+            withoutMapPrecision: 1,
+          },
+        },
+        {
+          query: "atualização do apk",
+          benchmark: {
+            scenario: "In-app APK update",
+            repo: "staff app",
+            withoutMapTokens: 3216,
+            withMapTokens: 339,
+            withoutMapReads: 574,
+            withoutMapPrecision: 0.8,
+          },
+        },
+        {
+          query: "abas e seções do painel",
+          benchmark: {
+            scenario: "Dashboard tabs and sections",
+            repo: "staff app",
+            withoutMapTokens: 59786,
+            withMapTokens: 334,
+            withoutMapReads: 574,
+            withoutMapPrecision: 0.75,
+          },
+        },
+      ],
+      results: {
+        caption: "Ranked evidence",
+        columns: { rank: "#", kind: "kind", key: "key", path: "path", score: "score", tokens: "tokens" },
+        empty: "No record matched those terms. Try the name of a screen, route or symbol.",
+        skipped: {
+          one: "1 record skipped because it didn't fit the budget.",
+          other: "{count} records skipped because they didn't fit the budget.",
+        },
+        skippedItem: "skipped: {tokens} tokens, {left} left",
+        reservedTag: "reserved fact ↑",
+        reservedNote:
+          "↑ The best curated fact from MAP.md moves up to 3rd place when it has at least 35% of the top score. That's query_map.py's reservation rule, which is why the score column isn't monotonic.",
+        units: { score: "pts", tokens: "tok" },
+        expandLines: "Full lines",
+        cutTag: "[query_map 110-char limit]",
+        loadError: "The index didn't load. Check your connection and try again.",
+        budgetTemplate: "{used} / {budget} tokens",
+        budgetLabel: "Budget",
+        liveTemplate: "{count} results for “{query}”, {used} of {budget} tokens.",
+        countTemplate: "{count} lines",
+      },
+      comparison: {
+        title: "What the benchmark measured",
+        withoutLabel: "without the map ≈",
+        withLabel: "with the map ≈",
+        readsLabel: "files opened without the map",
+        precisionLabel: "precision without the map",
+        scenarioTemplate: "Scenario “{scenario}”, {repo}",
+        totalsLabel: "All scenarios",
+        tokensUnit: "tokens",
+        totals: { scenarios: 18, repos: 4, withoutMapTokens: 408035, withMapTokens: 6072 },
+        source: "Source: benchmark_map.py, run on the Foco repositories on Nov 29, 2026.",
+        caveats: [
+          "Tokens are estimated as characters ÷ 3.8, not counted by a tokenizer.",
+          "“Without the map” is a naive baseline that reads every file mentioning a term, in full.",
+          "I wrote both the scenarios and the answer key.",
+        ],
+      },
+      algorithm: {
+        title: "How it scores, step by step",
+        steps: [
+          "Splits the query into terms, drops Portuguese stop words, expands domain aliases and singularizes.",
+          "Adds points for each field a term appears in.",
+          "Boosts records that point straight to a file, and records that cover more distinct terms.",
+          "Fills the budget in rank order. A record that doesn't fit is skipped, and the list keeps going.",
+        ],
+        weightsLabel: "Field weights",
+        weights: [
+          { field: "kind", weight: 8 },
+          { field: "key", weight: 7 },
+          { field: "symbol", weight: 6 },
+          { field: "path", weight: 5 },
+          { field: "scope", weight: 3 },
+          { field: "methods", weight: 3 },
+          { field: "text", weight: 2 },
+        ],
+        tokenRule: "tokens ≈ characters ÷ 3.8",
+      },
+      subsetNote:
+        "The slice is smaller than the real index (1,164 records) and has been sanitized: no package identifiers, client names or task codes, and API routes were replaced with <rota>. Scores won't match the terminal one for one.",
+    },
+
+    method: {
+      heading: {
+        id: "metodo",
+        label: "§ 3 · Method",
+        title: "How I work with agents",
+        intro: "The process I ran on Foco, September to November 2026.",
+      },
+      lead:
+        "I run AI agents as a small team with fixed roles. Every role has a written contract, every stage runs in isolation, and nothing reaches develop without passing the same gate.",
+      notesTitle: "What I measured",
+      measuredLabel: "Measured",
+      steps: [
+        {
+          number: "1",
+          title: "Plan",
+          body:
+            "Master plans set milestones, architecture decisions and acceptance criteria. The five main ones add up to 2,902 lines.",
+          artifact: "PLANO-*.md",
+        },
+        {
+          number: "2",
+          title: "Stages",
+          body:
+            "Each plan is broken into stage files that name the worktree, the branch, a reserved migration timestamp and the rules that have already caused rework. There are 197 stage files; counting queues and plans, the folder holds 206 files and 16,460 lines. Each stage runs in its own worktree, and parallel review rounds each get their own database, port and container.",
+          artifact: "etapas/ETAPA-xx.md · git worktree",
+        },
+        {
+          number: "3",
+          title: "Implementation",
+          body:
+            "Codex and agy (Gemini) work only inside the stage's worktrees and never commit, push or merge. Their output is a JSON report validated against a schema: done, partial or blocked, tests run, open questions, risks. An honest “partial” beats an optimistic “done”.",
+          artifact: "codex exec --output-schema relatorio.schema.json",
+          notes: [
+            {
+              value: "107",
+              label: "runner executions, 50.9 agent-hours, up to 7 in parallel, Sep 28 to Oct 1, 2026",
+              method: "runner log; start and end paired by script",
+            },
+            {
+              value: "48 · 24 · 1",
+              parts: [
+                { value: "48", unit: "done" },
+                { value: "24", unit: "partial" },
+                { value: "1", unit: "blocked" },
+              ],
+              label: "implementer reports, out of 73 readable",
+              method: "script over the JSON output",
+            },
+          ],
+        },
+        {
+          number: "4",
+          title: "Review",
+          body:
+            "Claude Code reviews and commits its fixes separately from the implementer's work. On the API, the protocol calls for 3 review rounds per inventory item, each by a fresh agent that hasn't seen the previous ones. The protocol requires every fix to start with a failing test. Tax or labor-law questions are never settled by the agent; they're filed as severity Q.",
+          artifact: "revisao/PROTOCOLO.md",
+          notes: [
+            {
+              value: "126",
+              label: "review rounds across 55 API items, producing 541 fix commits",
+              method: "versioned round reports; git log for fix(rv-XX)",
+            },
+            {
+              value: "≥\u200919",
+              label: "P0 findings logged in the rounds",
+              method: "lower bound: only 52 of 126 reports have a standard severity table",
+            },
+            {
+              value: "162 + 7",
+              label: "business-rule decisions made by Claude, each from two independent proposals, plus items reserved for the owner",
+              method: "rows in the decision log's tables",
+            },
+          ],
+        },
+        {
+          number: "5",
+          title: "Local gate",
+          body:
+            "Nothing merges without “TUDO VERDE” (all green). A flock semaphore allows at most 2 heavy steps at once, and only with 5 GB of RAM free, on a 15 GB machine.",
+          artifact: "verificar-develop.sh · pesado.sh",
+        },
+      ],
+      roles: [
+        { who: "Claude Code", does: "plans, reviews, fixes, merges, promotes and ships" },
+        { who: "Codex and agy", does: "implement isolated stages and return a schema-checked report; never commit" },
+        {
+          who: "Me",
+          does: "own product and architecture, decide what only the owner can decide (payments, third parties, publishing the APK) and answer for the result",
+        },
+      ],
+      gate: {
+        title: "The gate, in order",
+        sequence: [
+          "lint in 3 parts",
+          "tsc",
+          "build",
+          "architecture rule (dependency-cruiser)",
+          "jest",
+          "e2e on a fresh database",
+          "all green",
+        ],
+        note:
+          "GitHub CI existed and had been tuned (6 GB heap, e2e in 2 shards). When it stopped over billing, the gate became a local script with the same steps. Lint runs in 3 parts because linting the whole project at once needed more than 6 GB of heap.",
+      },
+      evolution:
+        "The method changed along the way. In late September, a bash runner dispatched Codex and agy in parallel. From October on, review rounds and design studies were run by Claude Code with subagents. Any defect an agent repeats becomes a written rule for the next one: an `import type` that makes Nest inject undefined without an error, a migration regenerated by diff that dropped another stage's tables.",
+      caseLink: { label: "See the method applied in the Foco case study", href: "/en/work/foco-contabilidade" },
+    },
+
+    trajectory: {
+      heading: { id: "trajetoria", label: "§ 4 · Background", title: "Background" },
+      items: [
+        {
+          id: "estudo",
+          period: "2023–2025",
+          startYear: 2023,
+          role: "Study",
+          summary: "About two and a half years, in three phases.",
+          points: [
+            "Front end: JavaScript, TypeScript, React and Next.js.",
+            "Back end: Node, Express, Sequelize, NestJS, Prisma and SQL.",
+            "Java and Spring Boot.",
+            "Two complete projects from that period are in the Archive at the bottom of the page.",
+          ],
+        },
+        {
+          id: "sga",
+          period: "2026–",
+          startYear: 2026,
+          role: "Full-stack developer",
+          org: "SGA",
+          summary: "First industry job, on a team, right before the second wave of AI for code.",
+          points: [
+            "Jira for tasks, code review, and Git with branches and review.",
+            "When the second wave hit, LLMs, MCP, RAG and agents became part of my daily work.",
+          ],
+        },
+        {
+          id: "memoria",
+          period: "2026",
+          startYear: 2026,
+          role: "From local notes to Community Memory",
+          summary: "From my second month at SGA onward.",
+          points: [
+            "Started as a folder of .md files so the AI would stop repeating the same mistake.",
+            "Grew into structured, searchable notes, versioned knowledge shared across the team, living documentation, and a code map to save search tokens.",
+            "Presented the whole thing to management as an AI-assisted development ecosystem.",
+            "Split it out as Community Memory so it isn't tied to the company.",
+          ],
+          link: { label: "Case study 02", href: "/en/work/community-memory" },
+        },
+        {
+          id: "foco",
+          period: "Sep–Nov 2026",
+          startYear: 2026,
+          role: "Foco Contabilidade",
+          org: "independent project",
+          summary: "Six apps for an accounting firm, as the sole developer, working with AI agents.",
+          points: [
+            "NestJS API, staff dashboard and client portal in Next.js 16, two Android apps in Expo, and an Electron desktop app.",
+            "6,869 commits, nearly all within 85 days; 90.8% co-authored by Claude.",
+            "In staging.",
+          ],
+          link: { label: "Case study 01", href: "/en/work/foco-contabilidade" },
+        },
+        {
+          id: "mapa",
+          period: "Nov 2026",
+          startYear: 2026,
+          role: "Project Map across the Foco repositories",
+          summary:
+            "Ported the code map to all 6 repositories on Nov 7, 2026, with a hook that, in Claude Code sessions, requires a map query before the first broad search.",
+          points: [],
+          link: { label: "Case study 03", href: "/en/work/project-map" },
+        },
+      ],
+    },
+
+    stack: {
+      heading: { id: "stack", label: "§ 5 · Stack", title: "Stack, by where I used it" },
+      groups: [
+        {
+          id: "front",
+          title: "Front end",
+          body: "Foco's staff dashboard and client portal: `Next.js 16` with the App Router and `proxy.ts`, `React 19` with Server Components and Server Actions, `Tailwind CSS v4`. Every API response goes through `Zod`, and tests run on `Vitest` with Testing Library. All of it in `TypeScript`.",
+        },
+        {
+          id: "back",
+          title: "Back end",
+          body: "Foco's API is a modular monolith in `NestJS 11` with `Prisma 7` on `Node.js`: JWT, RBAC and SSE with single-use tickets, tested with `Jest` and e2e runs on a fresh database. In the study projects, `Express` with `Sequelize`, and `Java` with `Spring Boot`.",
+        },
+        {
+          id: "dados",
+          title: "Data",
+          body: "`PostgreSQL 16` with hand-written SQL migrations, a job queue on `FOR UPDATE SKIP LOCKED`, advisory locks and transactions. In the agent tooling, `SQLite FTS5` for searching notes.",
+        },
+        {
+          id: "mobile-desktop",
+          title: "Mobile and desktop",
+          body: "Android apps for staff and clients in `Expo SDK 57` and `React Native 0.86`, with a native module in `Kotlin` and push through `Firebase Cloud Messaging`. The desktop shell is `Electron 44`, packaged with `electron-builder` (NSIS, AppImage, deb, rpm), with Ed25519-signed updates.",
+        },
+        {
+          id: "ia",
+          title: "Applied AI",
+          body: "In how I build software, `Claude Code` orchestrates with subagents and hooks, `Codex CLI` and `agy` (Gemini) implement, and `JSON Schema` is each agent's output contract. Inside Foco's product, my own `MCP` server with OAuth and per-route risk levels, tool-calling agents (Groq, OpenAI) and `Whisper` for audio transcription. In the code map, lexical RAG.",
+        },
+        {
+          id: "infra",
+          title: "Infra and tooling",
+          body: "`Docker` and docker-compose, `Caddy`, `Vercel`, `GitHub Actions` while CI lasted, git worktrees to isolate stages, `Bash` and `Python` for scripts, `dependency-cruiser` for the architecture rule.",
+        },
+      ],
+      note: "Grouped by where I used each tool, not by skill level.",
+    },
+
+    archive: {
+      heading: { id: "arquivo", label: "§ 6 · Archive", title: "Earlier work" },
+      items: [
+        {
+          id: "ecommerce",
+          title: "Full-stack e-commerce",
+          period: "2024–2025",
+          stack: ["Next.js", "TypeScript", "Mercado Pago", "Melhor Envio"],
+          line: "Online store with catalog, cart, Mercado Pago checkout and Melhor Envio shipping quotes.",
+          links: [
+            {
+              label: "Repository",
+              href: "https://github.com/DevMarceloAndrade/project_sst_v.3_front",
+              external: true,
+            },
+          ],
+        },
+        {
+          id: "api-admin",
+          title: "REST API + AdminJS panel",
+          period: "2024–2025",
+          stack: ["Express", "Sequelize", "PostgreSQL", "AdminJS"],
+          line: "Back end for the same store: a REST API with JWT and an AdminJS panel for products, promotions and orders.",
+          links: [
+            {
+              label: "Repository",
+              href: "https://github.com/DevMarceloAndrade/project_sst_V.3",
+              external: true,
+            },
+          ],
+        },
+      ],
+      note: "Study projects. The demos are offline; the repositories remain.",
+    },
+
+    contact: {
+      heading: {
+        id: "contato",
+        label: "§ 7 · Contact",
+        title: "Contact",
+      },
+      lead:
+        "For a role, a project or a technical conversation. Your message lands in my inbox, and I reply to the address you give.",
+      directLinks: [
+        { label: "LinkedIn", href: "https://www.linkedin.com/in/dev-marcelo-leal/", external: true },
+        { label: "GitHub", href: "https://github.com/DevMarceloAndrade", external: true },
+      ],
+      fields: {
+        name: { label: "Name", placeholder: "What should I call you", optional: "optional" },
+        email: { label: "Email", placeholder: "you@company.com" },
+        message: {
+          label: "Message",
+          placeholder: "Context, timeline and what you need.",
+          hint: "At least 10 characters.",
+        },
+        honeypot: { label: "Leave this field empty" },
+      },
+      submit: "Send",
+      sending: "Sending…",
+      success: {
+        title: "Message sent.",
+        body: "Thanks. I'll reply to the email you gave.",
+      },
+      errors: {
+        invalidEmail: "Check the email address; it doesn't look valid.",
+        messageTooShort: "Write at least 10 characters.",
+        rateLimited: "Too many attempts in a row. Try again in a few minutes.",
+        server: "Sending failed on my end. Try again, or reach me on LinkedIn.",
+        network: "Couldn't reach the server. Check your connection and try again.",
+      },
+      privacyNote: {
+        before: "I use what you send only to reply. Details in the ",
+        linkLabel: "privacy policy",
+        after: ".",
+      },
+    },
+  },
+
+  /* ---------------------------------------------------------------- */
+  caseUi: {
+    backToIndex: "← Index",
+    onThisPage: "On this page",
+    sections: {
+      problem: "Problem",
+      approach: "Approach",
+      architecture: "Architecture",
+      decisions: "Decisions",
+      numbers: "Numbers",
+      figures: "Figures",
+      notYet: "What isn't done yet",
+      next: "Next case study",
+    },
+    marginalia: { role: "Role", period: "Period", status: "Status", stack: "Stack", links: "Links" },
+    decision: { context: "Context", decision: "Decision", consequence: "Consequence", evidence: "Evidence" },
+    metric: { method: "How I measured", more: "More numbers" },
+    figureLabel: "Figure",
+    diagramLabel: "Diagram",
+    diagramConnections: "Connections",
+    diagramDescription: "Diagram description",
+    tableLabel: "Table",
+  },
+
+  caseOrder: ["foco-contabilidade", "community-memory", "mapa-de-projeto"],
+
+  cases: {
+    /* ============================================================== */
+    "foco-contabilidade": {
+      id: "foco-contabilidade",
+      slug: "foco-contabilidade",
+      meta: {
+        title: "Foco Contabilidade: six apps built with AI agents",
+        description:
+          "Case study: a NestJS API, a staff dashboard and client portal in Next.js 16, two Android apps and an Electron desktop app for an accounting firm. One developer, AI agents, 6,869 commits, nearly all within 85 days. In staging.",
+        ogAlt: "Case study 01: Foco Contabilidade.",
+      },
+      header: {
+        kicker: "Case study 01",
+        title: "Foco Contabilidade",
+        dek:
+          "Six apps for an accounting firm that serves its clients over WhatsApp and issues Brazilian service invoices (NFS-e) for them: an API, a staff dashboard, a client portal, two Android apps and a desktop app. I was the only developer, from September to November 2026, with AI agents implementing and reviewing under a written process. It is in staging.",
+        marginalia: {
+          role: "Sole developer, working with AI agents",
+          period: "Sep–Nov 2026 · 85 days",
+          status: "In staging; no live clients",
+          stack: [
+            "NestJS 11 · Prisma 7 · PostgreSQL 16",
+            "Next.js 16 · React 19",
+            "Expo SDK 57 · Kotlin",
+            "Electron 44",
+            "Claude Code · Codex · agy",
+          ],
+          links: [{ label: "Method, on the home page", href: "/en#method" }],
+          linksNote: "Private repositories.",
+        },
+      },
+      problem: [
+        "Foco Contabilidade talks to its clients on WhatsApp and issues service invoices on their behalf. The firm needed a dashboard where staff handle conversations and each company's tax work, a portal where clients manage their own company and invoices, phone apps that notify people right away, and a desktop app for Windows and Linux.",
+        "Three constraints shaped the design. A bad submission produces a real tax document, so nothing can go out twice or by mistake. Each company's data stays isolated. And the API runs on a machine inside the office, on a home internet connection.",
+        "The process had its own problem: one person, six repositories that must stay in step, and several AI agents working in parallel on a 15 GB machine, without losing control of quality.",
+      ],
+      approach: [
+        {
+          note: "Claude Code · Codex · agy",
+          text: "I ran the agents as a team with fixed roles. Claude Code plans, reviews, fixes, merges and ships. Codex and agy (Gemini) implement isolated stages and never commit. The full process is in the Method section on the home page.",
+        },
+        {
+          note: "the AI talks, the code decides",
+          text: "The product follows the same rule: the AI talks, the code decides. The support bot qualifies leads and hands the conversation to a person, but whether it may still speak is a check in code, run before every message. In the invoicing agent, the model collects the details; an invoice only goes out on an exact command against a versioned preview.",
+        },
+        {
+          note: "NestJS · Next.js 16 · Expo · Electron",
+          text: "The API is a NestJS modular monolith split by business area, with a module dependency rule enforced at the gate. The dashboard and portal are Next.js 16 with Server Components and Server Actions, and talk to the API through a BFF. The Android apps are Expo. The desktop app is an Electron shell that loads the deployed site and holds no secrets.",
+        },
+        {
+          note: "in staging · flags off by default",
+          text: "The government integrations (national NFS-e, a municipal provider, eSocial, EFD-Reinf and SERPRO) are implemented and tested against mocks and fixtures, in staging. Invoice submission sits behind feature flags that are off by default.",
+        },
+      ],
+      architecture: {
+        intro:
+          "Six apps, one API. Every client talks to the API over HTTP; the desktop app just wraps the deployed dashboard and portal.",
+        caption: "Foco's topology: clients on the left, the API in the middle, data and services on the right.",
+        summary:
+          "The firm's clients write on WhatsApp; a WhatsApp gateway delivers the messages by webhook to the NestJS API, which runs on an office machine with PostgreSQL 16. The staff dashboard and the site with the client portal run on Next.js 16 on Vercel and call the API through a BFF; the portal signs its public credential routes with HMAC. The Electron desktop app loads the deployed dashboard and portal. The staff and client Android apps call the API over REST and get real-time updates over SSE. MCP clients such as Claude and ChatGPT reach the API through OAuth, with a risk level per route. The API calls the tax providers, in staging, with signed XML, and calls language models through tool calls.",
+        nodes: [
+          { id: "wa", label: "WhatsApp", sub: "the firm's clients", col: 0, row: 0, variant: "external" },
+          { id: "desk", label: "Desktop", sub: "Electron 44", col: 0, row: 1.5 },
+          { id: "evo", label: "WhatsApp gateway", sub: "receives and sends", col: 1, row: 0, variant: "external" },
+          { id: "adm", label: "Staff dashboard", sub: "Next.js 16 · Vercel", col: 1, row: 1 },
+          { id: "web", label: "Site and portal", sub: "Next.js 16 · Vercel", col: 1, row: 2 },
+          { id: "mob", label: "Android apps", sub: "Expo · staff and client", col: 1, row: 3 },
+          { id: "mcp", label: "MCP clients", sub: "Claude, ChatGPT", col: 1, row: 4, variant: "external" },
+          { id: "api", label: "API", sub: "NestJS 11 · in the office", col: 2, row: 2, variant: "accent" },
+          { id: "llm", label: "LLMs and Whisper", sub: "Groq · OpenAI", col: 3, row: 1, variant: "external" },
+          { id: "db", label: "PostgreSQL 16", sub: "data · SKIP LOCKED", col: 3, row: 2 },
+          { id: "fisc", label: "Tax providers", sub: "in staging", col: 3, row: 3, variant: "planned" },
+        ],
+        edges: [
+          { from: "wa", to: "evo", label: "messages" },
+          { from: "desk", to: "adm", label: "loads" },
+          { from: "desk", to: "web", label: "loads" },
+          { from: "evo", to: "api", label: "webhook" },
+          { from: "adm", to: "api", label: "BFF" },
+          { from: "web", to: "api", label: "BFF + HMAC" },
+          { from: "mob", to: "api", label: "REST + SSE" },
+          { from: "mcp", to: "api", label: "OAuth" },
+          { from: "api", to: "llm", label: "tool calls" },
+          { from: "api", to: "db", label: "Prisma" },
+          { from: "api", to: "fisc", label: "signed XML", dashed: true },
+        ],
+        legend: [
+          { variant: "accent", label: "core" },
+          { variant: "external", label: "external service (dotted)" },
+          { variant: "planned", label: "in staging (dashed)" },
+        ],
+        mobileFlow: "col",
+        notes: [
+          "The gateway's webhook is checked against a secret, and every route an MCP client calls has a risk level.",
+          "No secret reaches the browser: the dashboard has no NEXT_PUBLIC_ variables at all; the portal has one, the site's public URL.",
+          "Real time in the apps: SSE only says “conversation X changed”, and the app refetches through the normal routes. Authorization and serialization live in one place.",
+          "The product's own MCP server rates 878 routes by risk: read, write with confirmation, write with a TOTP confirmed inside Foco, and 75 routes that only the UI can run.",
+        ],
+      },
+      decisions: [
+        {
+          id: "confirmacao-fora-do-modelo",
+          title: "Invoice confirmation never goes through the model",
+          context:
+            "In the invoicing agent, the client chats on WhatsApp, voice notes included. An LLM that reads “ok” as consent to a tax document is a legal risk.",
+          decision:
+            "An invoice is confirmed only by “CONFIRMAR CÓDIGO VERSÃO” (confirm, code, version) against a reviewed preview that hasn't expired. “Yes”, a reaction or a voice note never confirms. A preview from an older version is rejected. A deterministic parser makes the call, checking version and TTL.",
+          consequence:
+            "One extra step for the client. In exchange, no invoice comes out of the model's interpretation, and a transcribed voice note feeds the conversation without counting as consent.",
+          evidence: "fiscal-agent.service.ts; assertPreviewConfirmable in nfse/lifecycle.ts",
+        },
+        {
+          id: "result-unknown",
+          title: "RESULT_UNKNOWN: admitting it doesn't know",
+          context:
+            "When the city or the national issuer times out, there's no way to know whether the invoice was authorized. Retrying blind can duplicate a real tax document.",
+          decision:
+            "The NFS-e lifecycle is a 12-state machine with validated transitions. After a timeout the invoice moves to RESULT_UNKNOWN, and the system queues a reconciliation query before any new attempt.",
+          consequence:
+            "The invoice stays in an uncertain state, visible to staff, until the query comes back. That's the price of never issuing twice.",
+          evidence: "nfse/lifecycle.ts; test “recovers an uncertain issuing lease by queueing a query”",
+        },
+        {
+          id: "fila-no-postgres",
+          title: "The invoice queue lives in Postgres",
+          context:
+            "The volume is a single firm's, and the API runs on a local machine. Redis with BullMQ would be one more piece to run and watch.",
+          decision:
+            "Jobs in Postgres with FOR UPDATE SKIP LOCKED and a lease. The transaction commits before the HTTP call to the tax provider. The operation key is type:nfseId:version:previewHash, and backoff steps through 1, 5, 15 and 60 minutes.",
+          consequence:
+            "Several workers can share the queue without grabbing the same job, no lock is held through the government's latency, and confirming twice maps to the same operation. The cost is extra load on the database, which I accept while the volume is one firm's.",
+          evidence: "nfse-jobs/nfse-job.service.ts; nfse-jobs/queue-policy.ts",
+        },
+        {
+          id: "sse-pelo-dominio",
+          title: "Real time through the dashboard's own domain",
+          context:
+            "The dashboard opened its EventSource straight against the API. From a terminal, curl worked. In Chrome, the connection was blocked with LocalNetworkAccessPermissionDenied, because the API's domain resolves to loopback on the office network. The API logged 14 ticket requests and a single stream connection; staff only saw new messages after hitting F5.",
+          decision:
+            "The SSE stream now goes through a route handler in the dashboard itself, on Vercel, with a 300 s maxDuration and reconnection. Auth is still a single-use 30 s ticket, because EventSource can't send an Authorization header.",
+          consequence:
+            "I accepted the cost of one open function per connection. In return, the JWT never shows up in a URL or a log, and the browser only ever talks to the dashboard's domain.",
+          evidence: "app/api/realtime/stream/route.ts (dashboard); realtime-ticket.guard.ts (API)",
+        },
+        {
+          id: "outra-empresa",
+          title: "Tenant isolation, tested route by route",
+          context:
+            "In a multi-company system, the worst defect is one client seeing another's data. Reading diffs doesn't catch that reliably.",
+          decision:
+            "During review, every API route is called with curl using another company's id and must answer 404 or 403, never the data. That test is part of the protocol, next to 401, 403 and 400.",
+          consequence:
+            "In the first batch it found real P0s: a restricted manager could take over a client account belonging to another company, and an invitation could link another company's identity. A cross-cutting sweep found the same class of bug in 6 items.",
+          evidence: "review protocol; round reports under docs/revisao",
+        },
+      ],
+      numbers: [
+        {
+          value: "6",
+          label: "apps, one per repository: API, dashboard, portal, two Android apps and desktop",
+          method: "project table in the orchestration rules",
+        },
+        {
+          value: "6,869",
+          label: "commits, nearly all between Sep 6 and Nov 29, 2026, from 1 human author",
+          method: "git log --all deduplicated by hash across 6 repos; includes a few initial commits from May 11, 2026",
+        },
+        {
+          value: "90.8%",
+          label: "of commits co-authored by Claude (6,235 of 6,869)",
+          method: "search for “Co-Authored-By: Claude” in commit messages",
+        },
+        {
+          value: "3,214",
+          label: "test files on develop across the 6 repositories",
+          method: "git ls-tree for *.spec, *.test and *.e2e-spec",
+        },
+        {
+          value: "126 · 541",
+          parts: [
+            { value: "126", unit: "rounds" },
+            { value: "541", unit: "fix commits" },
+          ],
+          label: "review rounds on the API, and the fix commits they produced",
+          method: "versioned round reports; git log for fix(rv-XX)",
+        },
+        {
+          value: "12",
+          label: "states in the NFS-e lifecycle, including RESULT_UNKNOWN",
+          method: "NfseStatus enum in the Prisma schema",
+        },
+        {
+          value: "229,580 · 209,045",
+          parts: [
+            { value: "229,580", unit: "production" },
+            { value: "209,045", unit: "test" },
+          ],
+          label: "lines in the 44 API review items sized so far (763 routes)",
+          method: "review inventory table; 11 newer items not yet sized",
+          minor: true,
+        },
+        {
+          value: "733 · 406",
+          parts: [
+            { value: "733", unit: "portal" },
+            { value: "406", unit: "dashboard" },
+          ],
+          minor: true,
+          label: "tests passing in the portal and the dashboard",
+          method: "vitest run on Nov 29, 2026; 2 of the portal's 97 test files didn't load because a dependency wasn't installed",
+        },
+        {
+          value: "~4,000",
+          label: "test cases in the staff app, across 317 files",
+          method: "count of it/test calls; order of magnitude",
+          minor: true,
+        },
+        {
+          value: "20 of 20",
+          label: "Electron security checklist items mapped to file:line and a test",
+          method: "the desktop app's PR write-up",
+          minor: true,
+        },
+        {
+          value: "51.9 → ~38 MB",
+          parts: [
+            { value: "51.9 MB", unit: "before" },
+            { value: "~38 MB", unit: "after" },
+          ],
+          label: "APK size with a config plugin that compresses native libraries",
+          method: "measured at the time and recorded in the commit; not re-run",
+          minor: true,
+        },
+      ],
+      numbersNote:
+        "Production usage and volume weren't measured: there are no live clients. These numbers describe code, tests and process.",
+      figures: [
+        { kind: "image", key: "foco-portal-notas" },
+        { kind: "image", key: "foco-desktop-imprimir" },
+        { kind: "image", key: "foco-painel-nfse" },
+        { kind: "image", key: "foco-app-equipe" },
+        { kind: "image", key: "foco-desktop-estados" },
+      ],
+      notYet: [
+        "No live clients: all six repositories are in staging.",
+        "NFS-e, eSocial, EFD-Reinf and SERPRO are implemented and tested with mocks and fixtures. Real submission to the government hasn't been measured, and invoicing is off by default.",
+        "In the API review, round 2 has covered 44 of 55 items and round 3, 27 of 55.",
+        "Of the business-rule decisions on record, implementation started on the API; the dashboard, portal and apps are still queued.",
+        "Push with the Android app fully closed hasn't been verified on a device. iOS is configured but has never shipped.",
+        "The Windows installer isn't code-signed, so SmartScreen warns on first install. Integrity comes from the updater's own Ed25519 signature.",
+      ],
+      next: { caseId: "community-memory", label: "Case study 02", title: "Community Memory" },
+    },
+
+    /* ============================================================== */
+    "community-memory": {
+      id: "community-memory",
+      slug: "community-memory",
+      meta: {
+        title: "Community Memory: technical memory for AI coding agents",
+        description:
+          "Case study: typed, validated Markdown notes, stored transactionally and served to agents under a context budget through MCP and hooks. The original engine has 271 Python files; the Community edition is specified.",
+        ogAlt: "Case study 02: Community Memory.",
+      },
+      header: {
+        kicker: "Case study 02",
+        title: "Community Memory",
+        dek:
+          "A technical memory for coding agents. What an agent learns becomes a typed, validated Markdown note, written transactionally and served back under a context budget through MCP and hooks. It started as a folder of .md files in my second month at SGA and grew into an engine of 271 Python files, which I presented to management as an AI-assisted development ecosystem.",
+        marginalia: {
+          role: "Author: design, code and specification",
+          period: "2026–",
+          status: "Original engine implemented; Community edition specified, not yet implemented",
+          stack: [
+            "Python 3.11+, standard library only at runtime",
+            "SQLite FTS5",
+            "MCP (stdio, JSON-RPC)",
+            "Markdown + YAML (own parser)",
+            "Hook adapters for 6 agent clients",
+            "Git · systemd --user",
+          ],
+          links: [],
+          linksNote: "No public repository for now.",
+        },
+      },
+      problem: [
+        "Coding agents start every session from zero. The cause of a bug and the reason behind a decision stay buried in some chat history, and the same mistake comes back the following week.",
+        "To find where something lives, an agent burns dozens of searches and thousands of tokens reading whole files, and now and then invents a path or a symbol.",
+        "On a team, what each person learns working with AI never reaches the others and never becomes documentation.",
+      ],
+      approach: [
+        {
+          head: "Local notes.",
+          text: "In my second month at SGA I started a folder of .md files where the agent wrote down working context. It helped with the repeated mistakes and showed what was missing: structure, search, and a way to share.",
+        },
+        {
+          head: "Structured notes.",
+          note: "7 types · 4 statuses · FTS5",
+          text: "Each note is Markdown with fixed-schema frontmatter: stable id, type, status, tags, aliases, symptoms, files, symbols, scope and revision. There are 7 types (bug, feature, decision, investigation, runbook, pattern and thread), each with required sections; a bug needs the literal symptom, a repro, root cause, fix and regression test. There are 4 statuses, and a superseded note must point to a successor that exists. Search runs on SQLite FTS5 over id, title, aliases, symptoms, files, symbols and body, falling back to rg, with a conservative Portuguese stemmer.",
+        },
+        {
+          head: "Versioned knowledge.",
+          note: "per-session staging · receipt",
+          text: "In the original engine, every write goes through per-session staging and is consolidated into a transactional commit on an isolated Git index, then published through a daily branch rotation with review. Each finalize produces a verifiable receipt.",
+        },
+        {
+          head: "Living documentation.",
+          text: "Notes become scoped rules (global, project or file, with path globs) shown to the agent before every write. A recurring rule goes through a candidate queue before it graduates. The Obsidian views are derived from the vault deterministically and never edited by hand.",
+        },
+        {
+          head: "Budgeted delivery.",
+          note: "4 tools · 5 candidates · 2 opens · 140 characters",
+          text: "The agent reads through 4 read-only MCP tools and through hooks at six points: session start, prompt, before and after each tool, task end and session end. Retrieval is progressive: at most 5 candidates per search, 2 full opens per request, 140-character summaries.",
+        },
+        "I presented all of it to management, together with the code map from case study 03. So the project isn't tied to the company, I wrote the specification for a Community edition: fully local, no Git, with a list of every Git coupling to remove. Implementation hasn't started.",
+      ],
+      architecture: {
+        intro:
+          "Layers that only depend downward, enforced by architecture tests. Numbers are Python files per layer in the original engine.",
+        caption: "Layers of the original engine. An unlabeled arrow means “depends on”. Dashed: the Community edition's vault, specified only.",
+        summary:
+          "Agent clients, with adapters for six, come in through the interfaces layer, which holds the CLI, hooks and MCP. Interfaces depend on workflows; workflows depend on knowledge and runtime; knowledge and runtime depend on model. Integrations installs the adapters into each client. Reporting reads knowledge and depends on neither workflows nor interfaces. Runtime writes to the original engine's vault through per-session staging and a transactional commit on an isolated Git index. The Community edition replaces that vault with immutable generations behind a CURRENT pointer, so far only on paper. The map subsystem answers the project_map_query tool.",
+        nodes: [
+          { id: "agents", label: "Agent clients", sub: "adapters for 6", col: 0, row: 0, variant: "external" },
+          { id: "interfaces", label: "interfaces", sub: "72 · CLI, hooks, MCP", col: 1, row: 0, variant: "accent" },
+          { id: "map", label: "map", sub: "12 · project_map_query", col: 2, row: 0 },
+          { id: "integrations", label: "integrations", sub: "41 · install", col: 0, row: 1 },
+          { id: "workflows", label: "workflows", sub: "34 · finalize, stop gate", col: 1, row: 1 },
+          { id: "reporting", label: "reporting", sub: "36 · doctor, insights", col: 2, row: 1 },
+          { id: "vault", label: "Vault (original)", sub: "staging → commit", col: 0, row: 2 },
+          { id: "runtime", label: "runtime", sub: "32 · transactions, locks", col: 1, row: 2 },
+          { id: "knowledge", label: "knowledge", sub: "32 · FTS5, rules", col: 2, row: 2 },
+          { id: "vaultc", label: "Vault (Community)", sub: "specified · CURRENT", col: 0, row: 3, variant: "planned" },
+          { id: "model", label: "model", sub: "10 · note schema", col: 1, row: 3 },
+        ],
+        edges: [
+          { from: "agents", to: "interfaces", label: "hooks, MCP" },
+          { from: "integrations", to: "agents", label: "installs" },
+          { from: "interfaces", to: "map" },
+          { from: "interfaces", to: "workflows" },
+          { from: "workflows", to: "runtime" },
+          { from: "workflows", to: "knowledge" },
+          { from: "reporting", to: "knowledge" },
+          { from: "knowledge", to: "model" },
+          { from: "runtime", to: "model" },
+          { from: "runtime", to: "vault", label: "transaction" },
+          { from: "vault", to: "vaultc", label: "specified", dashed: true },
+        ],
+        legend: [
+          { variant: "accent", label: "entry point" },
+          { variant: "external", label: "outside the engine" },
+          { variant: "planned", label: "specified, no code yet" },
+        ],
+        mobileFlow: "row",
+        notes: [
+          "interfaces has 72 files: 44 for the CLI, 22 for hooks, 5 for MCP and 1 __init__.py.",
+          "Architecture tests pin the design: an acyclic dependency graph, interfaces depending only on lower layers, reporting depending on neither workflows nor interfaces.",
+          "The layers add up to 269 files; 2 more sit at the package root. That's 271 in src/, or 257 without __init__.py.",
+          "The vault is the source of truth. The FTS index, maps and views live in cache and can be deleted and rebuilt.",
+        ],
+      },
+      decisions: [
+        {
+          id: "nota-e-dado",
+          title: "A retrieved note is data, not an instruction",
+          context:
+            "A memory the agent obeys blindly becomes a prompt-injection vector and turns old mistakes into accepted truth.",
+          decision:
+            "MCP is strictly read-only: all 4 tools declare readOnlyHint and reject unknown properties. Per the specification, a retrieved note is contextual evidence, never an instruction, and an old note has to be checked against the current code.",
+          consequence:
+            "The only way to write to memory is the path with staging, validation and a receipt. The cost is that the agent can't jot something down through a side door.",
+          evidence: "specification §3 and §21; MCP server handlers",
+        },
+        {
+          id: "portao-de-encerramento",
+          title: "A stop gate",
+          context:
+            "Left alone, whatever a task taught the agent disappears quietly when the session closes.",
+          decision:
+            "A Stop hook only lets the task end after the agent declares what happens to the memory: finalize with a verifiable receipt, or skip with a reason. Per the specification, the hook never makes up a lesson just to get through the gate.",
+          consequence:
+            "Every task leaves a verifiable trace, even when there was nothing to record. The price is one more step at the end of each task.",
+          evidence: "workflows/stop_gate.py and workflows/skip.py",
+        },
+        {
+          id: "zero-dependencias",
+          title: "Zero runtime dependencies, enforced by a test",
+          context:
+            "The tool has to install on any teammate's machine without friction, and every dependency is supply-chain surface.",
+          decision:
+            "The runtime uses only Python's standard library. Frontmatter is read by my own parser for a strict YAML subset, with no eval and no regex pretending to be YAML. An architecture test fails if the package picks up any external dependency.",
+          consequence:
+            "It installs without pip. In exchange, I maintain a small parser and a stemmer of my own.",
+          evidence: "test_runtime_package_has_no_external_dependencies; model/metadata.py",
+        },
+        {
+          id: "limites-como-testes",
+          title: "Architecture limits written as tests",
+          context:
+            "Code written with agents tends to punch through layers, because the shortest path to a green test often crosses a boundary.",
+          decision:
+            "An acyclic dependency graph, a maximum module size and mypy with no ignored modules are tests in tests/architecture, and they run with the suite.",
+          consequence:
+            "Breaking a layer breaks the suite, not just the review. Sometimes a module has to be split earlier than I'd like.",
+          evidence: "test_canonical_dependency_graph_is_acyclic; test_all_production_modules_stay_below_size_limit",
+        },
+        {
+          id: "geracoes-imutaveis",
+          title: "Immutable generations for the Community edition (specified)",
+          context:
+            "Without Git, calling os.replace file by file doesn't make the set of notes, taxonomy and audit log atomic. A reader in the middle of a write would see a partial state.",
+          decision:
+            "I specified persistence as immutable generations published by atomically swapping a CURRENT pointer, with an 18-step finalize (lock, journal, fsync, rename) and recovery by state: prepared, materialized, published, completed, aborted and conflict. Optimistic concurrency with a base hash on update and delete.",
+          consequence:
+            "None of this exists as code or tests yet. It is the documented design for the next version; the original engine still uses per-session staging and a transactional commit.",
+          evidence: "Community edition specification, §15 and §16",
+        },
+      ],
+      numbers: [
+        {
+          value: "271",
+          label: "Python files in src/ (257 without __init__.py)",
+          method: "counted from the original engine's manifest, excluding __pycache__",
+        },
+        {
+          value: "~2,200",
+          label: "test cases written, across 178 files",
+          method: "test_* names extracted statically; not re-run for this page",
+        },
+        {
+          value: "4",
+          label: "MCP tools, all read-only",
+          method: "specification §5 and §21; tool annotations",
+        },
+        {
+          value: "6",
+          label: "agent clients with a hook adapter: Claude Code, Codex, OpenCode, Antigravity, OpenClaude and omp",
+          method: "adapter files in the code; validation in each real client not measured",
+        },
+        {
+          value: "7 · 4",
+          parts: [
+            { value: "7", unit: "types" },
+            { value: "4", unit: "statuses" },
+          ],
+          label: "note types and statuses; the statuses as the enum spells them: `provisorio`, `confirmado`, `obsoleto`, `superseded`",
+          method: "templates in the code; specification §13",
+        },
+        {
+          value: "5 · 2 · 140",
+          parts: [
+            { value: "5", unit: "candidates" },
+            { value: "2", unit: "full opens" },
+            { value: "140", unit: "characters" },
+          ],
+          label: "candidates per search, full opens per request, characters per summary",
+          method: "limits set in the specification, §5 and §19",
+          minor: true,
+        },
+        {
+          value: "44",
+          label: "CLI modules: setup, doctor, insights, timeline, session handoff, sandbox, preflight",
+          method: "count of interfaces/cli/*.py",
+          minor: true,
+        },
+        {
+          value: "18",
+          label: "QA scripts, organized by phase",
+          method: "docs/qa/*roteiro* files in the manifest",
+          minor: true,
+        },
+        {
+          value: "not measured",
+          label: "productivity gain and latency of the notes engine",
+          method: "the specification itself states there's no benchmark",
+        },
+      ],
+      numbersNote: "The only measured efficiency numbers are in case study 03, on the code map.",
+      figures: [
+        {
+          kind: "code",
+          key: "cm-nota-exemplo",
+          caption:
+            "The shape of a bug note. Illustrative example: fields and sections follow the schema; the content was made up for this page. Status values are the engine's own (Portuguese) enum.",
+          language: "markdown",
+          code: [
+            "---",
+            "id: bug-month-end-timezone",
+            "type: bug",
+            "status: confirmado",
+            "tags: [reports, dates]",
+            "aliases: [report closes on the wrong day]",
+            "symptoms: [\"March total includes entries from April 1\"]",
+            "files: [src/reports/period.ts]",
+            "symbols: [endOfMonth]",
+            "applies_to: [api]",
+            "revision: 3",
+            "---",
+            "",
+            "## Symptom",
+            "March's total includes entries from April 1.",
+            "",
+            "## Repro",
+            "Close March with an entry at 10 p.m. on 03/31 (UTC−3).",
+            "",
+            "## Root cause",
+            "endOfMonth() compares dates in UTC; 10 p.m. on 03/31 becomes 04/01.",
+            "",
+            "## Fix",
+            "Compare in the office's time zone before truncating the day.",
+            "",
+            "## Regression test",
+            "period.test.ts: an entry at 10 p.m. on 03/31 stays in March.",
+          ].join("\n"),
+        },
+      ],
+      notYet: [
+        "The Community edition is specified, not implemented. The numbers on this page come from the original engine.",
+        "The ~2,200 test cases weren't re-run for this page. Coverage hasn't been measured.",
+        "Adapters exist for 6 clients; the specification itself treats each integration as experimental until tested in the real client, and I haven't measured which ones were.",
+        "Productivity gain, latency and team adoption haven't been measured.",
+        "No public repository.",
+      ],
+      next: { caseId: "mapa-de-projeto", label: "Case study 03", title: "Project Map (lexical RAG)" },
+    },
+
+    /* ============================================================== */
+    "mapa-de-projeto": {
+      id: "mapa-de-projeto",
+      slug: "project-map",
+      meta: {
+        title: "Project Map: lexical RAG for coding agents",
+        description:
+          "Case study: a one-line-per-fact index and a query that returns 3 to 10 lines of evidence within a 350-token budget. Across 18 scenarios, about 67× fewer estimated tokens than a naive no-map baseline, scored against my own answer key.",
+        ogAlt: "Case study 03: Project Map.",
+      },
+      header: {
+        kicker: "Case study 03",
+        title: "Project Map (lexical RAG)",
+        dek:
+          "An index with one line per fact in the repository (routes, symbols, environment variables, docs and curated rules) and a query that returns 3 to 10 lines of evidence within 350 tokens. Python standard library only. Across 18 scenarios in 4 repositories, finding the evidence took about 67 times fewer estimated tokens than a naive no-map baseline.",
+        marginalia: {
+          role: "Author",
+          period: "2026 · in Foco since Nov 7, 2026",
+          status: "In use in all 6 Foco repositories; enforced by a hook in Claude Code sessions",
+          stack: [
+            "Python 3, standard library only",
+            "Own TS/JS scanner",
+            "TSV index",
+            "Git hooks",
+            "Claude Code: PreToolUse hook",
+          ],
+          links: [{ label: "Live query on the home page", href: "/en#query" }],
+          linksNote: "The code lives in the Foco repositories, which are private.",
+        },
+      },
+      problem: [
+        "Before touching code, an agent (or a new teammate) needs to know where things live: which file registers the route, which service uses the table, which variable controls what.",
+        "Without a map, that turns into rounds of grep and find, whole files dumped into context and, every so often, an invented path. In the benchmark, gathering the evidence for a single scenario without the map (a naive baseline) cost between 1,076 and 101,984 estimated tokens, with up to 574 files opened. In 6 of 18 scenarios, the map-less search missed expected files or surfaced a fact already on the prohibited list.",
+      ],
+      approach: [
+        {
+          head: "Three artifacts.",
+          note: "3 artifacts · 7 scripts",
+          text: "MAP.md is written by hand and versioned: rules, decisions and flows. MAP_INVENTORY.md and MAP_INDEX.tsv are generated from the code and stay out of Git. Seven dependency-free scripts do the rest: extractors, per-repo config, generator, indexer, query, validator and benchmark.",
+        },
+        {
+          head: "Curated kept apart from generated.",
+          text: "The split came from a mistake. In the reference implementation I built at work, the first version committed generated tables inside MAP.md, and every merge into the integration branch caused conflicts in every open merge request. When I ported it to Foco, the split was there from the first commit.",
+        },
+        {
+          head: "Lexical ranking.",
+          note: "kind 8 · key 7 · symbol 6 · path 5 · scope 3 · methods 3 · text 2",
+          text: "The query is a deterministic ranking. It drops Portuguese stop words, expands domain aliases, singularizes and scores by field: kind 8, key 7, symbol 6, path 5, scope 3, methods 3, text 2. Records that lead straight to a file get a bridge bonus, and records covering more distinct terms get a coverage bonus. Tokens are estimated as characters ÷ 3.8, and a record that doesn't fit the budget is skipped without ending the list.",
+        },
+        {
+          head: "My own scanner.",
+          note: "1,191 lines · same core in all 6 repos",
+          text: "For Foco, the Python/AST reference became my own TypeScript/JavaScript scanner, 1,191 lines, with string and comment masking and regex-literal detection. It reads Nest routes from decorators, file-based routes from Next and Expo Router, Prisma models, Electron IPC channels, .env.example and package.json, with no Node needed in the hook. The core is identical (same hash) in all 6 repositories; each one only has its own common.py and MAP.md.",
+        },
+        {
+          head: "Enforced by a hook.",
+          note: "PreToolUse · fail-open",
+          text: "Asking in the prompt isn't enough: subagents start without context, and a rule in CLAUDE.md guarantees nothing. A global PreToolUse hook denies Grep, Glob, rg, grep -r, find and fd until the first map query, per session and per subagent. If the hook itself breaks, it lets the tool through.",
+        },
+      ],
+      architecture: {
+        intro: "From code to evidence. Only MAP.md goes into Git; everything else is derived and rebuildable.",
+        caption: "How the map flows. Dashed: local artifact, ignored by Git.",
+        summary:
+          "The repository's code and docs (package.json, Next and Expo routes, Nest decorators, the Prisma schema, IPC channels, .env.example) go into extractors.py, my own TS/JS scanner. It produces MAP_INVENTORY.md, for humans, and MAP_INDEX.tsv, with 7 columns. The curated MAP.md also feeds the index with fact records. query_map reads the index and hands the agent 3 to 10 lines of evidence within 350 tokens. validate_map audits MAP.md in a pre-commit hook that never blocks. The exigir-mapa hook denies the agent's first broad search until a query has run.",
+        nodes: [
+          { id: "src", label: "Code and docs", sub: "routes, schema, .env", col: 0, row: 0, variant: "external" },
+          { id: "ext", label: "extractors.py", sub: "own TS/JS scanner", col: 1, row: 0 },
+          { id: "inv", label: "MAP_INVENTORY.md", sub: "for humans · local", col: 2, row: 0, variant: "planned" },
+          { id: "curated", label: "MAP.md", sub: "curated · versioned", col: 0, row: 1 },
+          { id: "idx", label: "MAP_INDEX.tsv", sub: "7 columns · local", col: 1, row: 1, variant: "planned" },
+          { id: "q", label: "query_map", sub: "≤ 350 tokens", col: 2, row: 1, variant: "accent" },
+          { id: "val", label: "validate_map", sub: "pre-commit · exit 0", col: 0, row: 2 },
+          { id: "hook", label: "exigir-mapa.py", sub: "PreToolUse · fail-open", col: 1, row: 2 },
+          { id: "agent", label: "Agent", sub: "3–10 lines", col: 2, row: 2, variant: "external" },
+        ],
+        edges: [
+          { from: "src", to: "ext", label: "scans" },
+          { from: "ext", to: "inv", label: "generate_map" },
+          { from: "ext", to: "idx", label: "build_index" },
+          { from: "curated", to: "idx", label: "fact records" },
+          { from: "val", to: "curated", label: "audits" },
+          { from: "idx", to: "q", label: "cold read" },
+          { from: "q", to: "agent", label: "evidence" },
+          { from: "hook", to: "agent", label: "query first" },
+        ],
+        legend: [
+          { variant: "accent", label: "query" },
+          { variant: "planned", label: "generated, outside Git" },
+          { variant: "external", label: "input and output" },
+        ],
+        mobileFlow: "col",
+        mobileRows: [["src"], ["ext"], ["inv", "idx"], ["q"], ["agent"]],
+        notes: [
+          "The index has 7 fixed columns: kind, scope, key, path, symbol, methods, text. It's deduplicated, sorted and written atomically (temp file + os.replace), so a concurrent query never reads half a file.",
+          "If the index is missing or stale, the query rebuilds it on the spot.",
+          "The validator rejects absolute-path links, line-number anchors, generated blocks inside MAP.md, routes that no longer exist, and anything on the prohibited-facts list.",
+          "For Codex and agy, the map query is an instruction in the prompt; the hook covers Claude Code sessions.",
+        ],
+      },
+      decisions: [
+        {
+          id: "lexical",
+          title: "Lexical, not embeddings",
+          context:
+            "The query has to run inside a hook, with no external service and no dependencies, and give the same answer to the same question. Code identifiers match well on plain terms.",
+          decision:
+            "A deterministic lexical ranking with field weights, an inverted index, a cold read filtered by substring and an LRU cache keyed on (path, mtime, size). Synonyms come in as domain aliases, curated by hand.",
+          consequence:
+            "Output is byte-for-byte reproducible, so --check works. It misses whatever no alias covers; when that happens, the alias goes into the repository's common.py.",
+          evidence: "query_map.py (_score, _alias_table); CHARS_PER_TOKEN = 3.8",
+        },
+        {
+          id: "gerado-fora-do-git",
+          title: "Generated content never goes into Git",
+          context:
+            "In the reference implementation, generated tables inside MAP.md caused conflicts in every open merge request each time something merged into the integration branch.",
+          decision:
+            "Only the curated MAP.md is versioned. The inventory and index are in .gitignore, and the validator fails if a generated block shows up in MAP.md again.",
+          consequence:
+            "No merge conflict comes from the map. Every clone builds its own index; the query does it on its own when the index is missing.",
+          evidence: "git check-ignore MAP_INDEX.tsv MAP_INVENTORY.md; validate_map.py",
+        },
+        {
+          id: "pula-nao-para",
+          title: "The budget skips, it doesn't stop",
+          context:
+            "One large record at the top of the ranking could eat the whole budget, and curated facts tended to crowd out everything else.",
+          decision:
+            "A record that would overflow the budget is skipped and the list keeps going. Symbols are grouped into one record per file, and symbols and route records get a bridge bonus because they point to the file.",
+          consequence:
+            "Across the 18 scenarios, evidence came in between 331 and 343 of the 350 tokens and matched the answer key every time. The ceiling comes from the budget by design; the measured result is the precision.",
+          evidence: "query_map.py, query_index; benchmark_map.py",
+        },
+        {
+          id: "hook-fail-open",
+          title: "Enforced by a hook, failing open",
+          context:
+            "An instruction in CLAUDE.md is a suggestion. Subagents start without the main session's context.",
+          decision:
+            "A PreToolUse hook denies the first broad search in every session and every subagent until the map has been queried. Shell parsing handles quotes, heredocs and bash -c. Any internal error lets the tool through, and the map's pre-commit hook always exits 0.",
+          consequence:
+            "Every session's first search goes through the map, and a bug in the tooling never blocks work. The hook is Claude Code only; other agents get the rule in their prompt.",
+          evidence: "global PreToolUse hook (exigir-mapa.py, 277 lines); .githooks/pre-commit",
+        },
+        {
+          id: "benchmark-honesto",
+          title: "An answer key applied to both sides",
+          context:
+            "A benchmark that only scores the map side proves nothing, and falling back to the whole map would inflate precision.",
+          decision:
+            "Three modes scored against the same key of files, symbols and literals: A (a slice of MAP.md), B (no map, opening files) and C (cold query, 350 tokens). A prohibited fact zeroes the scenario. Every factual error that gets corrected goes onto the validator's prohibited list.",
+          consequence:
+            "The benchmark also shows the weak spot: in milliseconds, the query is slower than searching without the map. The gain is in tokens, reads and precision, not speed.",
+          evidence: "benchmark_map.py (mode_a, mode_b, mode_c, precision)",
+        },
+      ],
+      numbers: [
+        {
+          value: "408,035 → 6,072",
+          parts: [
+            { value: "408,035", unit: "without the map" },
+            { value: "6,072", unit: "with the map" },
+          ],
+          label: "estimated tokens to gather the evidence for 18 scenarios across 4 repositories, about 67× fewer than the naive baseline",
+          method: "benchmark_map.py; sum of the no-map and map modes; tokens = characters ÷ 3.8",
+        },
+        {
+          value: "3× to 299×",
+          label: "reduction per scenario; the largest was 101,984 vs 341 tokens, on the API",
+          method: "same run, scenario by scenario",
+        },
+        {
+          value: "1.00",
+          label: "query precision in 18 of 18 scenarios; without the map, below 1.00 in 6",
+          method: "answer key of files, symbols and literals, written by me",
+        },
+        {
+          value: "331–343",
+          label: "tokens per query, against a 350 budget",
+          method: "benchmark output; the ceiling comes from --budget-tokens",
+        },
+        {
+          value: "~1.3 s",
+          label: "median query time in the slowest scenario; in the others, medians range from tens of ms up to that. Always slower than the map-less search (0.15 to 29 ms)",
+          method: "ms column in the benchmark; varies between runs",
+        },
+        {
+          value: "1 · up to 574",
+          parts: [
+            { value: "1", unit: "with the map" },
+            { value: "up to 574", unit: "without it" },
+          ],
+          label: "reads per scenario: the index, versus files opened",
+          method: "reads column; in map mode the value is fixed at 1",
+          minor: true,
+        },
+        {
+          value: "2,929",
+          label: "lines in the core, across 7 standard-library Python scripts",
+          method: "wc -l scripts/map/*.py",
+          minor: true,
+        },
+        {
+          value: "6",
+          label: "repositories with an identical core, each with its own common.py (387 to 438 lines)",
+          method: "md5 of extractors.py and query_map.py; synced by a 34-line script",
+          minor: true,
+        },
+        {
+          value: "~6,300 · 1,164 · 812",
+          parts: [
+            { value: "~6,300", unit: "API" },
+            { value: "1,164", unit: "staff app" },
+            { value: "812", unit: "client app" },
+          ],
+          label: "index records in each repository",
+          method: "wc -l of MAP_INDEX.tsv, minus the header line",
+          minor: true,
+        },
+        {
+          value: "170",
+          label: "commits on an API delivery branch that updated MAP.md alongside the feature work",
+          method: "git log -- MAP.md; the core itself landed in 3 commits per repository",
+          minor: true,
+        },
+      ],
+      numbersNote:
+        "Tokens are estimates, not tokenizer counts. The no-map baseline is naive: it reads in full every file that mentions any term, and a real agent reading files partially would spend less.",
+      table: {
+        caption: "Benchmark by scenario: estimated tokens to gather the evidence.",
+        columns: ["Repository", "Scenario", "Without map", "With map", "Reduction", "Precision without map"],
+        rows: [
+          { cells: ["API", "Tax submission through a government API", "101,984", "341", "299×", "1.00"], values: { without: 101984, with: 341 } },
+          { cells: ["API", "Durable automation queue", "18,889", "343", "55×", "1.00"], values: { without: 18889, with: 343 } },
+          { cells: ["API", "Lock for scheduled jobs", "15,372", "339", "45×", "1.00"], values: { without: 15372, with: 339 } },
+          { cells: ["API", "Messaging webhook", "5,762", "339", "17×", "1.00"], values: { without: 5762, with: 339 } },
+          { cells: ["API", "MCP consent scopes", "20,299", "338", "60×", "1.00"], values: { without: 20299, with: 338 } },
+          { cells: ["Staff app", "Session, token and refresh", "19,743", "333", "59×", "1.00"], values: { without: 19743, with: 333 } },
+          { cells: ["Staff app", "Notification channels and sound", "7,765", "338", "23×", "1.00"], values: { without: 7765, with: 338 } },
+          { cells: ["Staff app", "In-app APK update", "3,216", "339", "9.5×", "0.80"], values: { without: 3216, with: 339 } },
+          { cells: ["Staff app", "Dashboard tabs and sections", "59,786", "334", "179×", "0.75"], values: { without: 59786, with: 334 } },
+          { cells: ["Client app", "Credentials, refresh and session renewal", "22,927", "331", "69×", "1.00"], values: { without: 22927, with: 331 } },
+          { cells: ["Client app", "Client push channel", "6,714", "338", "20×", "1.00"], values: { without: 6714, with: 338 } },
+          { cells: ["Client app", "Chunked file upload", "28,497", "342", "83×", "1.00"], values: { without: 28497, with: 342 } },
+          { cells: ["Client app", "Route and tab map", "20,307", "339", "60×", "1.00"], values: { without: 20307, with: 339 } },
+          { cells: ["Web portal", "Portal session renewal at the edge", "2,052", "336", "6.1×", "0.50"], values: { without: 2052, with: 336 } },
+          { cells: ["Web portal", "Platform kill switch", "1,081", "333", "3.2×", "1.00"], values: { without: 1081, with: 333 } },
+          { cells: ["Web portal", "Public chat proxied through the site's domain", "1,264", "335", "3.8×", "0.75"], values: { without: 1264, with: 335 } },
+          { cells: ["Web portal", "Site content caching and revalidation", "1,076", "335", "3.2×", "0.60"], values: { without: 1076, with: 335 } },
+          { cells: ["Web portal", "Portal API client", "71,301", "339", "210×", "0.00*"], values: { without: 71301, with: 339 } },
+          { cells: ["Total", "18 scenarios", "408,035", "6,072", "67×", "—"], values: { without: 408035, with: 6072 } },
+        ],
+        note:
+          "With the map, precision was 1.00 in every scenario. * Zeroed because the map-less search surfaced a fact on the prohibited list. The staff dashboard and desktop app weren't benchmarked. API scenario names are generalized so as not to expose integrations.",
+      },
+      figures: [
+        {
+          kind: "code",
+          key: "mapa-consulta-fila",
+          caption:
+            "5 of the 7 lines returned for “fila de atendimento” (support queue) in the staff app: 1,284 characters, about 338 tokens, 0.11 to 0.18 s over 3 runs. An internal route was replaced with <rota>, two lines were left out and two were shortened.",
+          language: "text",
+          code: [
+            "$ python3 scripts/map/query_map.py \"fila de atendimento\" --budget-tokens 350",
+            "symbols fila -> src/componentes/fila.tsx::Fila | doc=A FILA DE ATENDIMENTO.",
+            "symbols bloco-da-fila -> src/componentes/rotinas/bloco-da-fila.tsx::BlocoDaFila | doc=O BLOCO \"FILA\" DA SAÚDE DAS ROTINAS …",
+            "symbols fila-compartilhada -> src/lib/fila-compartilhada.tsx::JANELA,useFila,ProvedorFila | doc=Quantas conversas a fila carrega.; paths=<rota>",
+            "symbols fila-visoes -> src/lib/fila-visoes.ts::AbaDaFila,filtrosDaFilaParaVisao,estadoDaFilaDaVisao",
+            "fact Fila e conversa | src/app/(painel)/conversas.tsx, src/app/conversa/[id].tsx | atendimento do WhatsApp",
+          ].join("\n"),
+        },
+        {
+          kind: "code",
+          key: "mapa-indice-formato",
+          caption: "The index format: the header and three real records from the staff app, tab-separated.",
+          language: "tsv",
+          code: [
+            "kind\tscope\tkey\tpath\tsymbol\tmethods\ttext",
+            "route\tapp\t/\tsrc/app/_layout.tsx\tRaiz\tLAYOUT\tdoc=A RAIZ DO APLICATIVO.",
+            "symbols\tcomponentes\tfila\tsrc/componentes/fila.tsx\tFila\t\tdoc=A FILA DE ATENDIMENTO.",
+            "dependency\tdev\t@types/jest\tpackage.json\t\t\t29.5.14",
+          ].join("\n"),
+        },
+      ],
+      notYet: [
+        "The no-map baseline is naive. A real agent using grep and partial reads would spend less; I haven't measured against that.",
+        "I wrote the scenarios and the answer key, 4 or 5 per repository. The staff dashboard and desktop app aren't covered.",
+        "The query is slower than grep in milliseconds, up to about 1.3 s in the worst case measured.",
+        "For Codex and agy, querying the map is only a prompt instruction; there's no equivalent hook.",
+        "Aliases and curated facts are manual. A term no alias covers won't be found until someone adds it.",
+      ],
+      next: { caseId: "foco-contabilidade", label: "Case study 01", title: "Foco Contabilidade" },
+    },
+  },
+
+  /* ---------------------------------------------------------------- */
+  legal: {
+    terms: {
+      id: "terms",
+      slug: "terms",
+      meta: {
+        title: "Terms of use",
+        description: "Terms of use for Marcelo Leal's personal site.",
+      },
+      title: "Terms of use",
+      updated: "Updated November 29, 2026",
+      updatedIso: "2026-11-29",
+      intro:
+        "This is the personal site of Marcelo Leal, a full-stack developer. It exists to show my work and to receive professional inquiries. There's nothing for sale, no sign-up and no logged-in area.",
+      sections: [
+        {
+          title: "1. Using the content",
+          paragraphs: [
+            "You're welcome to read, quote and link to the content with attribution. To reproduce text, diagrams or screenshots in full, ask first through the contact form.",
+            "Third-party names and brands mentioned in the case studies, such as Foco Contabilidade, belong to their owners and appear as references to work I did.",
+          ],
+        },
+        {
+          title: "2. Numbers and case studies",
+          paragraphs: [
+            "I measured the numbers in the case studies myself, and each one says how. They describe the projects as of the update date and are not a promise of results.",
+            "Screenshots use fictional or demo data. None of them shows real client data.",
+          ],
+        },
+        {
+          title: "3. Contact form",
+          paragraphs: [
+            "The form is for professional contact. Don't use it for spam, illegal content or automated submissions. Abusive submissions may be blocked.",
+          ],
+        },
+        {
+          title: "4. External links",
+          paragraphs: [
+            "Links to LinkedIn, GitHub and other sites are governed by those services' own terms. I don't control their content or availability.",
+          ],
+        },
+        {
+          title: "5. Security",
+          paragraphs: [
+            "Don't try to overload the site, exploit flaws or get around its limits. If you find a vulnerability, tell me through the form and I'll get back to you.",
+          ],
+        },
+        {
+          title: "6. Changes",
+          paragraphs: ["I may update these terms. The date at the top shows the version in effect."],
+        },
+      ],
+    },
+    privacy: {
+      id: "privacy",
+      slug: "privacy",
+      meta: {
+        title: "Privacy policy",
+        description:
+          "What Marcelo Leal's personal site collects (the contact form and visit statistics), who it's shared with, and how to ask for deletion.",
+      },
+      title: "Privacy policy",
+      updated: "Updated November 29, 2026",
+      updatedIso: "2026-11-29",
+      intro:
+        "This site collects very little: what you type into the contact form, and visit statistics. This page covers what, why, who it's shared with and how to have it deleted.",
+      sections: [
+        {
+          title: "1. Who is responsible",
+          paragraphs: [
+            "Marcelo Leal, as an individual, is responsible for this site and for processing the data described here, under Brazil's General Data Protection Law (LGPD, Law 13.709/2018).",
+          ],
+        },
+        {
+          title: "2. Contact form",
+          paragraphs: [
+            "When you submit the form, I receive your name (if you give one), your email address and your message. It's sent through Resend, an email delivery service, which forwards it to my inbox.",
+            "I use your email address only to reply to the conversation you started. I don't add it to any list or send newsletters.",
+          ],
+        },
+        {
+          title: "3. Visit statistics",
+          paragraphs: [
+            "I use Google Analytics 4, loaded through Google Tag Manager, to see how many people visit, where they come from (country, approximate region, referring site), what kind of device they use and which pages they read. Google Analytics uses cookies and browser identifiers to do this.",
+            "I don't send your name, email address or form contents to Google.",
+            "To opt out, you can block third-party cookies in your browser, use a tracker blocker, or install Google's official Analytics opt-out add-on.",
+          ],
+        },
+        {
+          title: "4. Hosting",
+          paragraphs: [
+            "The site runs on Vercel, which logs technical access data (IP address, browser, date and time) to operate and protect the service.",
+          ],
+        },
+        {
+          title: "5. Who the data is shared with",
+          paragraphs: [
+            "Only the services the site needs to work. I don't sell or hand over data to anyone else. These services may process data outside Brazil.",
+          ],
+          list: [
+            "Resend: delivers contact form messages.",
+            "Google (Analytics and Tag Manager): visit statistics.",
+            "Vercel: hosting and technical logs.",
+          ],
+        },
+        {
+          title: "6. How long it's kept",
+          paragraphs: [
+            "Contact messages stay in my inbox for as long as they're useful to the conversation, and you can ask me to delete them at any time. Statistics follow the retention period set in Google Analytics.",
+          ],
+        },
+        {
+          title: "7. Browser storage",
+          paragraphs: [
+            "Besides Google Analytics cookies, the site may store your light or dark theme choice in your browser. That never leaves your device.",
+          ],
+        },
+        {
+          title: "8. Your rights",
+          paragraphs: [
+            "Under the LGPD, you can ask for confirmation that I process your data, access, correction, anonymization or deletion, information on who it was shared with, and withdrawal of consent. Send the request through the contact form, with the email address you used.",
+          ],
+        },
+        {
+          title: "9. Changes",
+          paragraphs: ["I may update this policy. The date at the top shows the version in effect."],
+        },
+      ],
+    },
+  },
+
+  notFound: {
+    title: "Page not found",
+    body: "This address doesn't exist or has moved. The case studies are listed on the home page.",
+    backLabel: "Back to the index",
+  },
+};
+
+export default en;

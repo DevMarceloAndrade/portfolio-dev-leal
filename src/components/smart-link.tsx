@@ -1,0 +1,58 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import type { LinkItem } from "@/content/types";
+import { isSingleSegmentPtPath } from "@/lib/i18n";
+
+type SmartLinkProps = {
+  link: LinkItem;
+  className?: string;
+  children?: ReactNode;
+  "aria-label"?: string;
+};
+
+/**
+ * Link do dicionário: rotas internas via next/link, âncoras e arquivos como <a>,
+ * externos em nova aba com rel="noopener noreferrer".
+ */
+export function SmartLink({ link, className, children, ...rest }: SmartLinkProps) {
+  const body = children ?? link.label;
+
+  if (link.external) {
+    return (
+      <a href={link.href} className={className} target="_blank" rel="noopener noreferrer" {...rest}>
+        {body}
+      </a>
+    );
+  }
+
+  const isRoute = link.href.startsWith("/") && !/\.[a-z0-9]+$/i.test(link.href.split("#")[0] ?? "");
+  if (isRoute) {
+    return (
+      <Link
+        href={link.href}
+        className={className}
+        prefetch={isSingleSegmentPtPath(link.href) ? false : undefined}
+        {...rest}
+      >
+        {body}
+      </Link>
+    );
+  }
+
+  return (
+    <a href={link.href} className={className} {...rest}>
+      {body}
+    </a>
+  );
+}
+
+/** Texto do dicionário com `código` entre crases renderizado como <code>. */
+export function Rich({ text }: { text: string }) {
+  const parts = text.split("`");
+  if (parts.length < 3) return <>{text}</>;
+  return (
+    <>
+      {parts.map((part, i) => (i % 2 === 1 ? <code key={i}>{part}</code> : <span key={i}>{part}</span>))}
+    </>
+  );
+}
