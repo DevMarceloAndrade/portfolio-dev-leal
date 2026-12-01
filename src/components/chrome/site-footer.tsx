@@ -30,7 +30,7 @@ export function SiteFooter({ lang }: { lang: Locale }) {
               <li key={item.id}>
                 <a
                   href={sectionHref(lang, anchors[item.id] ?? item.id)}
-                  className="link-underline inline-flex min-h-6 items-center text-text-2 hover:text-text"
+                  className="link-underline inline-flex min-h-6 items-center pointer-coarse:min-h-11 text-text-2 hover:text-text"
                 >
                   {item.label}
                 </a>
@@ -40,10 +40,11 @@ export function SiteFooter({ lang }: { lang: Locale }) {
         </nav>
       </div>
 
-      {/* Assinatura em largura total. */}
+      {/* Assinatura alinhada à margem do container (o -0.04em compensa o respiro lateral do "M"). */}
+      <div className="container-page">
       <p
         aria-hidden="true"
-        className="pointer-events-none mt-6 select-none whitespace-nowrap text-center font-display text-[15vw] font-bold leading-[0.85] tracking-[-0.06em] text-transparent [-webkit-text-stroke:1.5px_rgb(148_163_255/0.35)]"
+        className="pointer-events-none mt-6 ml-[-0.04em] select-none whitespace-nowrap text-left font-display text-[min(15vw,14rem)] font-bold leading-[0.85] tracking-[-0.06em] text-transparent [-webkit-text-stroke:1.5px_rgb(148_163_255/0.35)]"
         style={{
           backgroundImage: "linear-gradient(120deg, rgb(124 92 255 / 0.35), rgb(44 229 255 / 0.18) 55%, rgb(198 255 61 / 0.25))",
           WebkitBackgroundClip: "text",
@@ -54,8 +55,11 @@ export function SiteFooter({ lang }: { lang: Locale }) {
       >
         {c.site.name}
       </p>
+      </div>
 
-      <div className="container-page grid gap-6 border-t border-border py-8 text-small text-text-2 md:grid-cols-[auto_1fr_auto] md:items-start md:gap-10">
+      {/* O fio fica dentro do container, na largura do conteúdo. */}
+      <div className="container-page">
+      <div className="grid gap-6 border-t border-border py-8 text-small text-text-2 md:grid-cols-[auto_1fr_auto] md:items-start md:gap-10">
         <p className="font-mono text-label tracking-[0.08em] text-text-3 uppercase">
           <span className="text-lime" aria-hidden="true">
             ●{" "}
@@ -69,17 +73,18 @@ export function SiteFooter({ lang }: { lang: Locale }) {
           <ul className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-label tracking-[0.04em]">
             {f.legalLinks.map((link) => (
               <li key={link.href}>
-                <SmartLink link={link} className="link-underline inline-flex min-h-6 items-center" />
+                <SmartLink link={link} className="link-underline inline-flex min-h-6 items-center pointer-coarse:min-h-11" />
               </li>
             ))}
             {f.sourceLink ? (
               <li>
-                <SmartLink link={f.sourceLink} className="link-underline inline-flex min-h-6 items-center" />
+                <SmartLink link={f.sourceLink} className="link-underline inline-flex min-h-6 items-center pointer-coarse:min-h-11" />
               </li>
             ) : null}
           </ul>
         </div>
         <p className="font-mono text-label text-text-3 md:text-right">{f.copyright}</p>
+      </div>
       </div>
     </footer>
   );

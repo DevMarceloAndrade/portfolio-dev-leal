@@ -209,8 +209,9 @@ export const focoShowcase: ShowcaseTab[] = [
             },
           },
           {
-            x: 0.255,
-            y: 0.601,
+            // Na faixa vazia à direita do título "Guias e próximos prazos", sem cobrir texto.
+            x: 0.45,
+            y: 0.596,
             tx: 0.2,
             ty: 0.62,
             title: { pt: "Guias e prazos", en: "Payments and deadlines" },
@@ -220,7 +221,8 @@ export const focoShowcase: ShowcaseTab[] = [
             },
           },
           {
-            x: 0.3,
+            // No vão entre "Apuração fiscal…" e o status da nota.
+            x: 0.405,
             y: 0.811,
             tx: 0.3,
             ty: 0.83,
@@ -621,6 +623,10 @@ export type ShowcaseUi = {
   theme: { label: string; light: string; dark: string };
   zoom: string;
   close: string;
+  /** Lightbox: volta ao topo da captura alta. */
+  toTop: string;
+  /** Lightbox: rótulo da posição na captura (leitor de tela). */
+  position: string;
   prev: string;
   next: string;
   play: string;
@@ -643,8 +649,11 @@ export type ShowcaseUi = {
   noteNoneTouch: string;
   armIdle: string;
   armOn: string;
+  armEdge: string;
   phoneScroll: string;
   phoneScrollExit: string;
+  /** Rótulos curtos da barra do aparelho (telas estreitas). */
+  short: { play: string; phoneScroll: string; phoneScrollExit: string };
   phoneScrollHint: string;
   goTo: string;
   phoneLightOnly: string;
@@ -664,6 +673,8 @@ export const showcaseUi: Record<Locale, ShowcaseUi> = {
     theme: { label: "Tema da captura", light: "Claro", dark: "Escuro" },
     zoom: "Ampliar",
     close: "Fechar",
+    toTop: "Topo",
+    position: "Posição na captura",
     prev: "Tela anterior",
     next: "Próxima tela",
     play: "Percorrer a página",
@@ -679,13 +690,15 @@ export const showcaseUi: Record<Locale, ShowcaseUi> = {
     dragHint: "arraste ou use a régua",
     wheelHint: "Role, arraste ou use as setas dentro da tela",
     phoneHint: "Role dentro do celular",
-    noteNone: "Clique num número para ler a anotação daquele ponto da tela.",
-    noteNoneTouch: "Toque num número para ler a anotação daquele ponto da tela.",
+    noteNone: "Escolha um número para ler a anotação daquele ponto da tela.",
+    noteNoneTouch: "Escolha um número para ler a anotação daquele ponto da tela.",
     armIdle: "Pare o ponteiro ou clique para rolar a captura",
     armOn: "Roda rola a captura · Esc solta",
+    armEdge: "Fim da tela · role de novo para sair",
     phoneScroll: "Rolar a captura",
     phoneScrollExit: "Soltar a página",
-    phoneScrollHint: "Arraste para rolar · toque fora para sair",
+    short: { play: "Percorrer", phoneScroll: "Rolar", phoneScrollExit: "Soltar" },
+    phoneScrollHint: "Arraste · toque fora p/ sair",
     goTo: "Ir para",
     phoneLightOnly: "No celular, só o tema claro foi capturado",
     clickable: "{n} áreas clicáveis nesta tela",
@@ -704,6 +717,8 @@ export const showcaseUi: Record<Locale, ShowcaseUi> = {
     theme: { label: "Capture theme", light: "Light", dark: "Dark" },
     zoom: "Enlarge",
     close: "Close",
+    toTop: "Top",
+    position: "Position in the capture",
     prev: "Previous screen",
     next: "Next screen",
     play: "Scroll through the page",
@@ -719,13 +734,15 @@ export const showcaseUi: Record<Locale, ShowcaseUi> = {
     dragHint: "drag or use the rail",
     wheelHint: "Scroll, drag or use the arrow keys inside the screen",
     phoneHint: "Scroll inside the phone",
-    noteNone: "Click a number to read the note for that spot on the screen.",
-    noteNoneTouch: "Tap a number to read the note for that spot on the screen.",
+    noteNone: "Pick a number to read the note for that spot on the screen.",
+    noteNoneTouch: "Pick a number to read the note for that spot on the screen.",
     armIdle: "Rest the pointer or click to scroll the capture",
     armOn: "Wheel scrolls the capture · Esc releases",
+    armEdge: "End of screen · scroll again to leave",
     phoneScroll: "Scroll the capture",
     phoneScrollExit: "Release the page",
-    phoneScrollHint: "Drag to scroll · tap outside to exit",
+    short: { play: "Play", phoneScroll: "Scroll", phoneScrollExit: "Release" },
+    phoneScrollHint: "Drag · tap outside to exit",
     goTo: "Go to",
     phoneLightOnly: "Only the light theme was captured on mobile",
     clickable: "{n} clickable areas on this screen",

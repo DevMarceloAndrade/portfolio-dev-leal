@@ -55,12 +55,18 @@ export function MetricBlock({
   howLabel,
   size = "lg",
   accentClass = "text-text",
+  reserveSub,
 }: {
   metric: Metric;
   lang: Locale;
   howLabel: string;
   size?: "lg" | "md";
   accentClass?: string;
+  /**
+   * Classes de uma linha vazia do tamanho do "vs. …": quando uma vizinha na mesma
+   * linha tem o "antes", as outras reservam a altura e as descrições começam juntas.
+   */
+  reserveSub?: string;
 }) {
   const numClass =
     size === "lg"
@@ -68,7 +74,18 @@ export function MetricBlock({
       : `font-display text-h2 font-bold leading-none ${accentClass}`;
   return (
     <div className="min-w-0">
-      {metric.parts?.length ? (
+      {metric.parts?.length === 2 ? (
+        // Antes → depois: um número só na linha de base (como os vizinhos); o "antes" vem logo abaixo, pequeno.
+        <>
+          <p className="inline-flex items-baseline gap-1.5">
+            <MetricNumber value={metric.parts[1].value} lang={lang} className={numClass} />
+            <span className="font-mono text-label uppercase text-text-3">{metric.parts[1].unit}</span>
+          </p>
+          <p className="mt-1.5 font-mono text-label uppercase text-text-3">
+            vs. <span className="tabular">{metric.parts[0].value}</span> {metric.parts[0].unit}
+          </p>
+        </>
+      ) : metric.parts?.length ? (
         <p className="flex flex-wrap items-end gap-x-4 gap-y-2">
           {metric.parts.map((part) => (
             <span key={part.unit} className="inline-flex items-baseline gap-1.5">
@@ -78,9 +95,16 @@ export function MetricBlock({
           ))}
         </p>
       ) : (
-        <p>
-          <MetricNumber value={metric.value} lang={lang} className={numClass} />
-        </p>
+        <>
+          <p>
+            <MetricNumber value={metric.value} lang={lang} className={numClass} />
+          </p>
+          {reserveSub ? (
+            <p aria-hidden="true" className={`mt-1.5 font-mono text-label ${reserveSub}`}>
+              &nbsp;
+            </p>
+          ) : null}
+        </>
       )}
       <p className="mt-2 text-small text-text-2">{metric.label}</p>
       <p className="mt-1.5 font-mono text-[0.75rem] leading-snug text-text-2 md:text-[0.72rem] md:text-text-3">

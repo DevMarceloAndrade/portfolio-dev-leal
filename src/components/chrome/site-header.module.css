@@ -352,27 +352,11 @@
   --btn-slot: 1.5rem;
   display: none;
   margin-left: 0.25rem;
-  color: var(--text);
-  background: rgb(148 163 255 / 0.06);
-  border-color: var(--border-strong);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
 }
 
-.cta:hover {
-  border-color: rgb(198 255 61 / 0.5);
-  background: rgb(198 255 61 / 0.07);
-}
-
-.cta :global(.btn-glyph) {
-  background: rgb(198 255 61 / 0.14);
-  color: var(--lime);
-}
-
+/* Mesmo papel do menu móvel: a única ação de conversão é o primário claro. */
 .cta[data-active] {
-  border-color: rgb(198 255 61 / 0.6);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 0 0 3px rgb(198 255 61 / 0.14);
+  box-shadow: 0 0 0 3px rgb(198 255 61 / 0.22);
 }
 
 /* Botão do menu: duas linhas que viram um X. */

@@ -23,6 +23,18 @@ import { Glyph } from "@/components/icons";
  */
 const RULER_START = 2023;
 const RULER_YEARS = 4;
+/**
+ * Escala com quebra: 2023–2025 (36 meses) em 40% da largura e 2026 (o ano
+ * com Community Memory, Foco e Mapa) em 60%; em escala única essas três
+ * viravam tracinhos espremidos na borda.
+ */
+const PAST_MONTHS = 36;
+const PAST_W = 40;
+const xAt = (m: number) => (m <= PAST_MONTHS ? (m / PAST_MONTHS) * PAST_W : PAST_W + ((m - PAST_MONTHS) / 12) * (100 - PAST_W));
+const AXIS: { label: string; at: number }[] = [
+  ...Array.from({ length: RULER_YEARS }, (_, k) => ({ label: String(RULER_START + k), at: xAt(k * 12) })),
+  { label: "jul", at: xAt(PAST_MONTHS + 6) },
+];
 const RANGES: Record<string, [number, number | null]> = {
   estudo: [0, 36],
   sga: [36, null],
@@ -30,6 +42,18 @@ const RANGES: Record<string, [number, number | null]> = {
   foco: [44, 47],
   mapa: [46, 47],
 };
+
+/**
+ * Período sem o ano do grupo (o ano grande já o diz): "set–nov 2026" vira
+ * "set–nov"; "2026" e "2026–" somem. Intervalos entre anos ficam inteiros.
+ */
+function shortPeriod(period: string, year: number): string {
+  const p = period.trim();
+  const y = String(year);
+  if (p === y || p === `${y}–`) return "";
+  if (p.endsWith(` ${y}`)) return p.slice(0, -(y.length + 1));
+  return p;
+}
 
 export function TrajectorySection({ lang }: { lang: Locale }) {
   const c = content[lang];
@@ -51,7 +75,40 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
         <SectionHead heading={t.heading} titleId={titleId} variant="scale" numeral={false} />
         <TrajectorySpy sectionId={anchor} />
 
-        <TimelineTrack className="mt-12 md:mt-16" lineClassName={styles.line}>
+        {/* Régua de duração, uma só para a seção: todas as etapas na mesma escala; a em leitura acende. */}
+        <figure className={styles.ruler}>
+          <figcaption className={styles.rulerCap}>{ui.ruler}</figcaption>
+          <ol className={styles.rulerRows}>
+            {t.items.map((item) => {
+              const r = RANGES[item.id];
+              if (!r) return null;
+              const end = r[1] ?? RULER_YEARS * 12;
+              return (
+                <li key={item.id} className={styles.rulerRow} data-open={r[1] === null || undefined} data-step={`etapa-${item.id}`}>
+                  <span className={styles.rulerLabel}>
+                    <span className="sr-only">{item.period}: </span>
+                    {item.role}
+                  </span>
+                  <span className={styles.rulerTrack} aria-hidden="true">
+                    <span
+                      className={styles.rulerBar}
+                      style={{ left: `${xAt(r[0])}%`, width: `${Math.max(1.2, xAt(end) - xAt(r[0]))}%` }}
+                    />
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <p className={styles.rulerAxis} aria-hidden="true">
+            {AXIS.map((a) => (
+              <span key={a.label} style={{ left: `${a.at}%` }} data-break={a.at === PAST_W || undefined}>
+                {a.label}
+              </span>
+            ))}
+          </p>
+        </figure>
+
+        <TimelineTrack className="mt-12 md:mt-14" lineClassName={styles.line}>
           <ol className={styles.groups}>
             {groups.map((g) => (
               <li
@@ -71,14 +128,35 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                   {(() => {
                     const nowItem = g.items.find((it) => it.period.trim().endsWith("–"));
                     const nested = !!nowItem && g.items.length > 1;
-                    const link = (item: (typeof g.items)[number]) => {
+                    const link = (item: (typeof g.items)[number], mark?: number) => {
                       const now = item.period.trim().endsWith("–");
+                      if (mark !== undefined) {
+                        // Marco dentro do ano corrente: o título já está ao lado, aqui só
+                        // número e período (o nome fica para leitor de tela e no title).
+                        return (
+                          <a href={`#etapa-${item.id}`} className={styles.yearLink} data-mark="" title={item.role}>
+                            <span className={styles.yearLinkPeriod}>
+                              <span className={styles.yearLinkNum}>{String(mark).padStart(2, "0")}</span>
+                              <span className={styles.yearLinkName}>{ui.short[item.id] ?? item.role}</span>
+                              <span className={styles.yearLinkWhen}>
+                                {shortPeriod(item.period, g.year) || item.period.replace(/–$/, "")}
+                              </span>
+                              <span aria-hidden="true" className={styles.yearLinkArrow}>
+                                ↓
+                              </span>
+                            </span>
+                            <span className="sr-only">{item.role}</span>
+                          </a>
+                        );
+                      }
                       return (
                         <a href={`#etapa-${item.id}`} className={styles.yearLink}>
-                          <span className={styles.yearLinkPeriod}>
-                            {item.period}
-                            {now ? <span className={styles.yearLinkNow}>{ui.now}</span> : null}
-                          </span>
+                          {shortPeriod(item.period, g.year) || now ? (
+                            <span className={styles.yearLinkPeriod}>
+                              {shortPeriod(item.period, g.year)}
+                              {now ? <span className={styles.yearLinkNow}>{ui.now}</span> : null}
+                            </span>
+                          ) : null}
                           <span className={styles.yearLinkRole}>
                             {item.role}
                             {item.org ? <span className={styles.yearLinkOrg}> · {item.org}</span> : null}
@@ -94,8 +172,8 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                           <ol className={styles.yearSub}>
                             {g.items
                               .filter((it) => it !== nowItem)
-                              .map((item) => (
-                                <li key={item.id}>{link(item)}</li>
+                              .map((item, k) => (
+                                <li key={item.id}>{link(item, k + 1)}</li>
                               ))}
                           </ol>
                         </li>
@@ -108,44 +186,6 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                       </ol>
                     );
                   })()}
-                  {/* Régua de duração: todas as etapas na mesma escala; as deste ano em destaque. */}
-                  <figure className={styles.ruler}>
-                    <figcaption className={styles.rulerCap}>{ui.ruler}</figcaption>
-                    <ol className={styles.rulerRows}>
-                      {t.items.map((item) => {
-                        const r = RANGES[item.id];
-                        if (!r) return null;
-                        const total = RULER_YEARS * 12;
-                        const end = r[1] ?? total;
-                        const mine = g.items.includes(item);
-                        return (
-                          <li
-                            key={item.id}
-                            className={styles.rulerRow}
-                            data-mine={mine || undefined}
-                            data-open={r[1] === null || undefined}
-                            data-step={`etapa-${item.id}`}
-                          >
-                            <span className="sr-only">
-                              {item.role}: {item.period}
-                            </span>
-                            <span
-                              aria-hidden="true"
-                              className={styles.rulerBar}
-                              style={{ left: `${(r[0] / total) * 100}%`, width: `${Math.max(1.5, ((end - r[0]) / total) * 100)}%` }}
-                            />
-                          </li>
-                        );
-                      })}
-                    </ol>
-                    <p className={styles.rulerAxis} aria-hidden="true">
-                      {Array.from({ length: RULER_YEARS }, (_, k) => (
-                        <span key={k} data-mine={RULER_START + k === g.year || undefined}>
-                          {RULER_START + k}
-                        </span>
-                      ))}
-                    </p>
-                  </figure>
                 </div>
                 <ol className={styles.items}>
                   {g.items.map((item) => {
@@ -154,10 +194,17 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                       <li key={item.id} id={`etapa-${item.id}`} className={styles.item} data-now={now || undefined}>
                         <span aria-hidden="true" className={styles.dot} />
                         <Reveal variant="up" amount={0.2} duration={0.6} className="min-w-0">
-                          <p className={styles.period}>
-                            <span className="tabular">{item.period}</span>
-                            {now ? <span className={styles.now}>{ui.now}</span> : null}
-                          </p>
+                          {shortPeriod(item.period, g.year) || now || ui.when[item.id] ? (
+                            <p className={styles.period}>
+                              <span className="tabular">
+                                <span className="sr-only">{item.period} · </span>
+                                <span aria-hidden="true">{shortPeriod(item.period, g.year) || ui.when[item.id]}</span>
+                              </span>
+                              {now ? <span className={styles.now}>{ui.now}</span> : null}
+                            </p>
+                          ) : (
+                            <p className="sr-only">{item.period}</p>
+                          )}
                           <h3 className="mt-2 text-h2 font-bold">
                             {item.role}
                             {item.org ? (

@@ -70,17 +70,15 @@ export function MetricValue({
       </>
     );
   }
+  // Em linha (lista "Outros números"): um par valor + rótulo por linha, alinhados à esquerda, sem bullet pendurado.
   return (
-    <>
+    <span className="grid gap-y-0.5">
       {metric.parts.map((p, i) => (
-        <Fragment key={i}>
-          {i > 0 ? <span className="text-text-3"> · </span> : null}
-          <span className="whitespace-nowrap">
-            <span className="tabular">{p.value}</span> <span className="font-mono text-label text-text-3">{p.unit}</span>
-          </span>
-        </Fragment>
+        <span key={i} className="whitespace-nowrap">
+          <span className="tabular">{p.value}</span> <span className="font-mono text-label text-text-3">{p.unit}</span>
+        </span>
       ))}
-    </>
+    </span>
   );
 }
 
@@ -106,20 +104,24 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
   return (
     <div>
       <dl className="grid gap-4 md:grid-cols-2">
-        {main.map((m, i) => (
+        {main.map((m, i) => {
+          // Card ímpar no fim da grade de 2 colunas: ocupa a linha toda, número ao lado do texto.
+          const wide = main.length % 2 === 1 && i === main.length - 1 && main.length > 1;
+          return (
           <SpotlightCard
             key={`${m.value}-${m.label}`}
             color={accents[i % accents.length]}
-            className="group relative overflow-hidden rounded-card border border-border bg-surface/80 p-6 transition-colors duration-300 hover:border-border-strong md:p-7"
+            className={`group relative overflow-hidden rounded-card border border-border bg-surface/80 p-6 transition-colors duration-300 hover:border-border-strong md:p-7 ${wide ? "md:col-span-2 md:grid md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:items-start md:gap-x-8" : ""}`}
           >
             <span
               aria-hidden="true"
               className="absolute inset-x-0 top-0 h-px bg-border-strong transition-colors duration-300 group-hover:bg-lime/60"
             />
             <dt className="font-display text-[clamp(2.25rem,1.6rem+2.4vw,3.25rem)] leading-none font-semibold tracking-[-0.03em] break-words">
-              <MetricValue metric={m} lang={lang} />
+              {/* Só o número grande: o que cada parte conta vai na descrição, como nos outros cards. */}
+              <Count value={m.value} lang={lang} />
             </dt>
-            <dd className="mt-4">
+            <dd className={wide ? "mt-4 md:mt-0" : "mt-4"}>
               <p className="text-text">
                 <Rich text={m.label} />
               </p>
@@ -128,7 +130,8 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
               </p>
             </dd>
           </SpotlightCard>
-        ))}
+          );
+        })}
       </dl>
 
       {minor.length ? (

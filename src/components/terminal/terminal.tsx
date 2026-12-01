@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/i18n";
-import { TerminalClient } from "./terminal-client";
+import { TerminalLazy } from "./terminal-lazy";
 import { buildTerminalData } from "./terminal-data";
 
 /*
@@ -17,5 +17,5 @@ export type TerminalProps = {
 };
 
 export function Terminal({ lang, variant, className }: TerminalProps) {
-  return <TerminalClient data={buildTerminalData(lang)} variant={variant} className={className} />;
+  return <TerminalLazy data={buildTerminalData(lang)} variant={variant} className={className} />;
 }

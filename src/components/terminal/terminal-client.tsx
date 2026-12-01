@@ -115,7 +115,7 @@ function normalizePath(pathname: string): string {
   return p === "" ? "/" : p;
 }
 
-function initialEntries(data: TerminalData): Entry[] {
+function initialEntries(data: TerminalData, inline: boolean): Entry[] {
   const s = data.strings;
   const banner: Line[] = [
     [
@@ -128,6 +128,16 @@ function initialEntries(data: TerminalData): Entry[] {
     ],
     ...s.banner.map((b) => [{ t: b, tone: "muted" as Tone }]),
   ];
+  if (inline) {
+    // Inline (seção Consulta): a primeira consulta já nasce respondida, sem digitação.
+    // O ranking é calculado quando a caixa chega perto da vista (não pesa no carregamento).
+    const q = data.query.initial;
+    return [
+      // Só a linha de identidade: a dica "digite help" já está acima da caixa; o espaço fica para o ranking.
+      { id: nextId(), lines: banner.slice(0, 1), static: true },
+      { id: nextId(), cmd: `${data.strings.aliases.query[0]} ${q}`, lines: [], query: { status: "loading", q }, static: true },
+    ];
+  }
   const help = run(data, "help", { pathname: "/", history: [], overlay: false });
   return [
     { id: nextId(), lines: banner, static: true },
@@ -388,7 +398,14 @@ function QueryView({
         ) : (
           <>
             <span className="text-text-3">{s.queryGraphOff}</span>
-            <button type="button" className={`${styles.cmdLink} text-cyan`} onClick={onGraph}>
+            <button
+              type="button"
+              className={`${styles.cmdLink} text-cyan`}
+              onClick={() => {
+                restore();
+                onGraph();
+              }}
+            >
               <Arrow className="mr-1 inline-block align-[-0.15em]" size={12} />
               {s.queryGraphGo}
             </button>
@@ -432,10 +449,12 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   const reduced = useReducedMotion();
   const uid = useId();
 
-  const [entries, setEntries] = useState<Entry[]>(() => initialEntries(data));
+  const [entries, setEntries] = useState<Entry[]>(() => initialEntries(data, variant === "inline"));
   const [value, setValue] = useState("");
   const [sel, setSel] = useState(0);
   const [focused, setFocused] = useState(false);
+  // A saída passou da caixa e há conteúdo abaixo (no celular, o orçamento e os últimos registros).
+  const [more, setMore] = useState(false);
   const [live, setLive] = useState("");
   const historyRef = useRef<string[]>([]);
   const histPos = useRef<number>(-1);
@@ -454,6 +473,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   const consumed = useRef<number | null>(null);
 
   const overlay = variant === "overlay";
+  const ran = entries.some((e) => !e.static);
   const active = overlay ? isOpen : true;
   // Com o grafo à vista, o overlay vira gaveta (sem véu): a consulta acende os nós na frente do usuário.
   const graphOn = useSyncExternalStore(onGraphVisibility, isGraphVisible, () => false);
@@ -525,6 +545,49 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
       setLive(s.queryError);
     }
   }, [s.queryError]);
+
+  /* ---- consulta inicial (inline): resolvida em silêncio quando a caixa se aproxima da vista */
+  useEffect(() => {
+    if (overlay) return;
+    const first = entries.find((e) => e.static && e.query?.status === "loading");
+    const box = scrollRef.current;
+    if (!first || !box) return;
+    const q = first.query!.q;
+    let cancelled = false;
+    const solve = async () => {
+      try {
+        const [index, mod] = await Promise.all([loadIndex(), loadQuery()]);
+        if (cancelled) return;
+        const result = mod.query(index, q, { budgetTokens: 350 });
+        const ids = result.lines.map((l) => nodeId(l));
+        const top = Math.max(...result.lines.map((l) => l.score), 1);
+        const weights = result.lines.map((l) => Math.max(0.15, l.score / top));
+        const labels = result.lines.map((l, i) => `#${i + 1} ${l.key} · ${l.score}`);
+        setEntries((list) =>
+          list.map((e) =>
+            e.id === first.id ? { ...e, query: { status: "done", q, result, ids, weights, labels, graph: false } } : e,
+          ),
+        );
+      } catch {
+        if (!cancelled) setEntries((list) => list.map((e) => (e.id === first.id ? { ...e, query: { status: "error", q } } : e)));
+      }
+    };
+    const io = new IntersectionObserver(
+      (items) => {
+        if (!items.some((it) => it.isIntersecting)) return;
+        io.disconnect();
+        void solve();
+      },
+      { rootMargin: "800px 0px" },
+    );
+    io.observe(box);
+    return () => {
+      cancelled = true;
+      io.disconnect();
+    };
+    // Só na montagem: a entrada inicial é única.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overlay]);
 
   /* ---- execução */
   const execute = useCallback(
@@ -601,8 +664,10 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
     const box = scrollRef.current;
     const inner = contentRef.current;
     if (!box || !inner) return;
+    const checkMore = () => setMore(box.scrollHeight - box.scrollTop - box.clientHeight > 24);
     const onScroll = () => {
       stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+      checkMore();
     };
     // Rola até o início do bloco novo (eco do comando), não até o fim: o topo do
     // ranking nunca fica cortado. Blocos curtos continuam colados no fim.
@@ -618,6 +683,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
     alignRef.current = align;
     const ro = new ResizeObserver(() => {
       if (stick.current) align();
+      checkMore();
     });
     box.addEventListener("scroll", onScroll, { passive: true });
     ro.observe(inner);
@@ -792,14 +858,21 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
               type="button"
               onClick={closeTerminal}
               aria-label={s.close}
-              className="rounded-md border border-border px-2 py-0.5 text-label text-text-2 transition-colors hover:border-magenta hover:text-magenta"
+              className={`${styles.closeBtn} rounded-md border border-border px-2 py-0.5 text-label text-text-2 transition-colors hover:border-magenta hover:text-magenta`}
             >
-              {s.closeHint}
+              {/* Mouse/teclado: a tecla "esc". Toque: um ✕ com alvo de 44 px. */}
+              <span className={styles.closeKey} aria-hidden="true">
+                {s.closeHint}
+              </span>
+              <span className={styles.closeX} aria-hidden="true">
+                ✕
+              </span>
             </button>
           ) : null}
         </div>
 
         {/* saída */}
+        <div className="relative">
         <div
           ref={scrollRef}
           id={outputId}
@@ -808,7 +881,8 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
           aria-label={s.outputLabel}
           tabIndex={0}
           onClick={focusInput}
-          className={`${styles.output} relative z-[1] overflow-y-auto px-4 pt-3 ${drawer ? "h-[30dvh] lg:h-[calc(100dvh-var(--header-h)-17rem)]" : overlay ? "h-[min(50dvh,30rem)]" : "h-[24rem] sm:h-[27rem]"}`}
+          data-more={more || undefined}
+          className={`${styles.output} relative z-[1] overflow-y-auto px-4 pt-3 ${drawer ? "h-[42dvh] sm:h-[30dvh] lg:h-[calc(100dvh-var(--header-h)-17rem)]" : overlay ? "h-[min(50dvh,30rem)]" : "h-[24rem] sm:h-[27rem] lg:h-[47rem]"}`}
         >
           <div ref={contentRef} className="space-y-3 pb-2">
             {entries.map((e) => {
@@ -835,6 +909,19 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
               );
             })}
           </div>
+        </div>
+          {more ? (
+            <button
+              type="button"
+              className={styles.more}
+              onClick={() => {
+                const box = scrollRef.current;
+                if (box) box.scrollTo({ top: box.scrollHeight, behavior: reduced ? "auto" : "smooth" });
+              }}
+            >
+              <span aria-hidden="true">↓</span> {s.moreBelow}
+            </button>
+          ) : null}
         </div>
 
         {/* prompt */}
@@ -876,15 +963,18 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
         </div>
 
         {/* sugestões clicáveis */}
+        {/* No celular, depois do primeiro comando, as sugestões viram uma linha rolável: sobra altura para a saída. */}
         <div className="relative z-[1] border-t border-border px-4 py-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            className={`flex items-center gap-1.5 ${ran ? `flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible ${styles.chipsRow}` : "flex-wrap"}`}
+          >
             <span className="label-mono mr-1">{s.suggestionsLabel}</span>
             {s.suggested.map((cmd) => (
               <button
                 key={cmd}
                 type="button"
                 onClick={() => handlers.onCmd(cmd)}
-                className={`${styles.chip} rounded-md border border-border bg-bg-2/60 px-2 py-1 text-[12px] text-text-2`}
+                className={`${styles.chip} shrink-0 rounded-md border border-border bg-bg-2/60 px-2 py-1 text-[12px] text-text-2`}
               >
                 {cmd}
               </button>

@@ -34,14 +34,16 @@ export type HomeUiStrings = {
     stepOf: string;
     rolesTitle: string;
     gateFile: string;
+    /** Rótulo do esqueleto do artefato ao lado dos passos sem números. */
+    outlineLabel: string;
     gateRunning: string;
     gatePassed: string;
     gateReplay: string;
     autoplayPause: string;
     autoplayPlay: string;
   };
-  stack: { marqueeLabel: string; context: string };
-  trajectory: { now: string; milestone: [string, string]; marks: string; ruler: string };
+  stack: { marqueeLabel: string; context: string; pause: string; resume: string };
+  trajectory: { now: string; milestone: [string, string]; marks: string; ruler: string; /** Rótulo de quando, para etapas cujo período é só o ano do grupo. */ when: Record<string, string>; /** Nome curto de cada etapa (chips de marcos). */ short: Record<string, string> };
   contact: { consoleTitle: string; directTitle: string };
 };
 
@@ -74,14 +76,15 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       stepOf: "etapa {n} de {total}",
       rolesTitle: "Quem faz o quê",
       gateFile: "verificar-develop.sh",
+      outlineLabel: "Forma do artefato",
       gateRunning: "rodando",
       gatePassed: "ok",
       gateReplay: "Rodar de novo",
       autoplayPause: "Pausar a troca automática",
       autoplayPlay: "Retomar a troca automática",
     },
-    stack: { marqueeLabel: "Tecnologias citadas abaixo", context: "Onde usei" },
-    trajectory: { now: "atual", milestone: ["etapa", "etapas"], marks: "marcos", ruler: "Duração de cada etapa, de 2023 a 2026" },
+    stack: { marqueeLabel: "Tecnologias citadas abaixo", context: "Onde usei", pause: "Pausar faixa", resume: "Retomar faixa" },
+    trajectory: { now: "atual", milestone: ["etapa", "etapas"], marks: "marcos", ruler: "Duração de cada etapa, de 2023 a 2026 (2026 em escala ampliada)", when: { memoria: "desde o 2º mês" }, short: { sga: "SGA", memoria: "Memory", foco: "Foco", mapa: "Mapa" } },
     contact: { consoleTitle: "~/contato · nova mensagem", directTitle: "Direto" },
   },
   en: {
@@ -112,14 +115,15 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       stepOf: "step {n} of {total}",
       rolesTitle: "Who does what",
       gateFile: "verificar-develop.sh",
+      outlineLabel: "Artifact shape",
       gateRunning: "running",
       gatePassed: "ok",
       gateReplay: "Run again",
       autoplayPause: "Pause auto-advance",
       autoplayPlay: "Resume auto-advance",
     },
-    stack: { marqueeLabel: "Technologies mentioned below", context: "Where I used it" },
-    trajectory: { now: "now", milestone: ["role", "roles"], marks: "milestones", ruler: "How long each stage ran, 2023 to 2026" },
+    stack: { marqueeLabel: "Technologies mentioned below", context: "Where I used it", pause: "Pause ticker", resume: "Resume ticker" },
+    trajectory: { now: "now", milestone: ["role", "roles"], marks: "milestones", ruler: "How long each stage ran, 2023 to 2026 (2026 zoomed in)", when: { memoria: "from month two" }, short: { sga: "SGA", memoria: "Memory", foco: "Foco", mapa: "Map" } },
     contact: { consoleTitle: "~/contact · new message", directTitle: "Direct" },
   },
 };

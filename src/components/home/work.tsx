@@ -101,7 +101,8 @@ function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; in
           <Reveal
             variant={flip ? "right" : "left"}
             stagger={0.08}
-            className={`min-w-0 ${wide ? "lg:col-span-12 lg:max-w-[52rem]" : "lg:col-span-5"} ${flip ? "lg:order-2" : ""}`}
+            // Ao lado do visual, o texto centraliza na altura dele (sem vão no fim de uma das colunas).
+            className={`min-w-0 ${wide ? "lg:order-1 lg:col-span-7" : "lg:col-span-5 lg:self-center"} ${flip ? "lg:order-2" : ""}`}
           >
             <RevealItem>
               <span
@@ -153,7 +154,7 @@ function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; in
           <Reveal
             variant={index === 1 ? "blur" : "scale"}
             delay={0.12}
-            className={`min-w-0 ${wide ? "lg:col-span-12" : "lg:col-span-7"} ${flip ? "lg:order-1" : ""}`}
+            className={`min-w-0 ${wide ? "lg:order-3 lg:col-span-12" : "lg:col-span-7 lg:self-center"} ${flip ? "lg:order-1" : ""}`}
           >
             <Visual lang={lang} />
           </Reveal>
@@ -161,11 +162,25 @@ function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; in
           <Reveal
             variant="up"
             stagger={0.1}
-            className="grid gap-8 border-t border-border pt-8 sm:grid-cols-3 lg:order-3 lg:col-span-12"
+            // Estudo largo (Foco): os números sobem para a direita do texto, no
+            // lugar do vão acima da vitrine; nos outros, faixa no pé do cartão.
+            className={
+              wide
+                ? "grid gap-8 border-t border-border pt-8 sm:grid-cols-3 lg:order-2 lg:col-span-5 lg:grid-cols-1 lg:content-center lg:gap-7 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0"
+                : "grid gap-8 border-t border-border pt-8 sm:grid-cols-3 lg:order-3 lg:col-span-12"
+            }
           >
             {metrics.map((m) => (
               <RevealItem key={m.label}>
-                <MetricBlock metric={m} lang={lang} howLabel={ui.howMeasured} size="md" />
+                <MetricBlock
+                  metric={m}
+                  lang={lang}
+                  howLabel={ui.howMeasured}
+                  size="md"
+                  reserveSub={
+                    metrics.some((x) => x.parts?.length === 2) ? (wide ? "hidden sm:block lg:hidden" : "hidden sm:block") : undefined
+                  }
+                />
               </RevealItem>
             ))}
           </Reveal>
@@ -181,7 +196,7 @@ export function WorkSection({ lang }: { lang: Locale }) {
   const anchor = c.sectionAnchors.trabalho;
   const titleId = `${anchor}-titulo`;
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative pb-20 pt-16 md:pb-28 md:pt-20" style={{ "--cv-h": "4200px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative pb-16 pt-16 md:pb-20 md:pt-20" style={{ "--cv-h": "4200px" } as CSSProperties}>
       <div className="container-page">
         <SectionHead
           heading={w.heading}

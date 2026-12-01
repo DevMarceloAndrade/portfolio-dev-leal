@@ -30,7 +30,7 @@ export function QuerySection({ lang }: { lang: Locale }) {
   const maxWeight = Math.max(...q.algorithm.weights.map((w) => w.weight));
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip py-16 md:py-24" style={{ "--cv-h": "1200px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip border-t border-border py-16 md:py-24" style={{ "--cv-h": "1200px" } as CSSProperties}>
       {/* teto em perspectiva já no topo da seção + glow ciano atrás do terminal */}
       <div
         aria-hidden="true"

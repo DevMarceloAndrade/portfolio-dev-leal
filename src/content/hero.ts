@@ -38,6 +38,9 @@ export type HeroStrings = {
   graphCaption: string;
   graphHint: string;
   graphHintTouch: string;
+  /** Versão curta da dica, para larguras médias (tablet, janela estreita). */
+  graphHintShort: string;
+  graphHintTouchShort: string;
   legendLabel: string;
   /** "{kind}" é substituído. */
   legendAction: string;
@@ -60,6 +63,8 @@ export type HeroStrings = {
     close: string;
     zoomIn: string;
     zoomOut: string;
+    /** Botão de pausa do movimento automático (WCAG 2.2.2). */
+    pauseMotion: string;
     reset: string;
     zoomLevel: string;
     searchLabel: string;
@@ -104,8 +109,10 @@ export const heroStrings: Record<Locale, HeroStrings> = {
     ctaContact: "Contato",
     scroll: "Role para os estudos",
     graphCaption: "Grafo real do código do Foco.",
-    graphHint: "Arraste para girar · clique num nó para consultar · pare o ponteiro e role para dar zoom",
-    graphHintTouch: "Arraste para girar · toque num nó para consultar",
+    graphHint: "Arraste para girar · clique num nó para consultar · role sobre o grafo para aproximar",
+    graphHintTouch: "Arraste para girar · toque num nó · pinça para aproximar",
+    graphHintShort: "Arraste · clique num nó · role para aproximar",
+    graphHintTouchShort: "Pinça: zoom · toque num nó",
     legendLabel: "Tipos de registro",
     legendAction: "Acender os nós do tipo {kind}",
     kinds: {
@@ -134,6 +141,7 @@ export const heroStrings: Record<Locale, HeroStrings> = {
       close: "Fechar",
       zoomIn: "Aproximar",
       zoomOut: "Afastar",
+      pauseMotion: "Pausar o movimento do grafo",
       reset: "Enquadrar de novo",
       zoomLevel: "Nível de zoom",
       searchLabel: "Buscar nós pelo nome ou caminho",
@@ -177,8 +185,10 @@ export const heroStrings: Record<Locale, HeroStrings> = {
     ctaContact: "Contact",
     scroll: "Scroll to the case studies",
     graphCaption: "A real graph of Foco's code.",
-    graphHint: "Drag to rotate · click a node to query it · rest the pointer and scroll to zoom",
-    graphHintTouch: "Drag to rotate · tap a node to query it",
+    graphHint: "Drag to rotate · click a node to query it · scroll over the graph to zoom in",
+    graphHintTouch: "Drag to rotate · tap a node · pinch to zoom",
+    graphHintShort: "Drag · click a node · scroll to zoom",
+    graphHintTouchShort: "Pinch: zoom · tap a node",
     legendLabel: "Record types",
     legendAction: "Light up the {kind} nodes",
     kinds: {
@@ -207,6 +217,7 @@ export const heroStrings: Record<Locale, HeroStrings> = {
       close: "Close",
       zoomIn: "Zoom in",
       zoomOut: "Zoom out",
+      pauseMotion: "Pause the graph's motion",
       reset: "Reset the view",
       zoomLevel: "Zoom level",
       searchLabel: "Search nodes by name or path",

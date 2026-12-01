@@ -42,6 +42,7 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   let width = 1;
   let height = 1;
   let running = true;
+  let motion = true;
   let raf = 0;
   let last = performance.now();
   let hovered = -1;
@@ -154,7 +155,7 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     if (!reduced) {
       if (!drag.active) {
         vyaw *= 0.94;
-        yaw += vyaw + dt * 0.08;
+        yaw += vyaw + (motion ? dt * 0.08 : 0);
       }
       dirty = true;
     }
@@ -314,6 +315,10 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     setRunning(r) {
       running = r;
       last = performance.now();
+      dirty = true;
+    },
+    setMotion(on) {
+      motion = on;
       dirty = true;
     },
     dispose() {

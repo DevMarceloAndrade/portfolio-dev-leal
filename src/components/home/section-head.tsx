@@ -69,7 +69,7 @@ export function SectionHead({
       : "mt-5 text-h1 font-bold text-text md:text-display";
 
   return (
-    <header className={["relative isolate max-w-4xl", className].filter(Boolean).join(" ")}>
+    <header className={["relative isolate", className].filter(Boolean).join(" ")}>
       {numeral && n && !compact ? (
         <span
           aria-hidden="true"
@@ -92,7 +92,7 @@ export function SectionHead({
           {heading.title}
         </h2>
       ) : (
-        <Reveal variant={variant} delay={0.06}>
+        <Reveal variant={variant} delay={0.06} className="max-w-4xl">
           <h2 id={titleId} className={titleClass}>
             <Title text={heading.title} highlight={highlight} />
           </h2>

@@ -309,7 +309,12 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
               <g key={n.id} className={nodeClass[n.variant ?? "default"]}>
                 <rect x={nx(n)} y={ny(n)} width={NW} height={NH} rx={10} className={styles.box} />
                 <circle cx={nx(n) + NW - 14} cy={ny(n) + 14} r={3} className={styles.dot} />
-                <text x={nx(n) + 14} y={ny(n) + (n.sub ? 26 : 35)} className={styles.label}>
+                <text
+                  x={nx(n) + 14}
+                  y={ny(n) + (n.sub ? 26 : 35)}
+                  // Rótulo longo ("Gateway do WhatsApp") encostava no ponto de status: corpo menor.
+                  className={n.label.length >= 19 ? `${styles.label} ${styles.labelTight}` : styles.label}
+                >
                   {n.label}
                 </text>
                 {n.sub ? (

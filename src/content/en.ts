@@ -79,6 +79,7 @@ export const en: SiteContent = {
       role: "Full-stack developer",
       positioning:
         "I build APIs, web, mobile and desktop apps with AI coding agents, plus the tooling that makes that work checkable: a versioned technical memory for agents, and a code map that hands an agent the evidence for a task within a 350-token budget.",
+      positioningShort: "I build APIs, web, mobile and desktop apps with AI coding agents, plus the tooling that makes that work checkable.",
       current: "Developer at SGA since 2026.",
       meta: [
         ["TypeScript", "NestJS", "Next.js", "Expo", "Electron"],
@@ -285,6 +286,7 @@ export const en: SiteContent = {
           body:
             "Master plans set milestones, architecture decisions and acceptance criteria. The five main ones add up to 2,902 lines.",
           artifact: "PLANO-*.md",
+          outline: ["# PLANO-<milestone>.md", "## Milestones", "## Architecture decisions", "## Acceptance criteria"],
         },
         {
           number: "2",
@@ -292,6 +294,7 @@ export const en: SiteContent = {
           body:
             "Each plan is broken into stage files that name the worktree, the branch, a reserved migration timestamp and the rules that have already caused rework. There are 197 stage files; counting queues and plans, the folder holds 206 files and 16,460 lines. Each stage runs in its own worktree, and parallel review rounds each get their own database, port and container.",
           artifact: "etapas/ETAPA-xx.md · git worktree",
+          outline: ["# ETAPA-xx.md", "worktree: its own", "branch: its own", "migration: reserved timestamp", "## Rules that already caused rework"],
         },
         {
           number: "3",
@@ -347,6 +350,7 @@ export const en: SiteContent = {
           body:
             "Nothing merges without “TUDO VERDE” (all green). A flock semaphore allows at most 2 heavy steps at once, and only with 5 GB of RAM free, on a 15 GB machine.",
           artifact: "verificar-develop.sh · pesado.sh",
+          outline: ["$ verificar-develop.sh", "pesado.sh: flock, at most 2 heavy steps", "only with 5 GB of RAM free", "→ TUDO VERDE (all green): merge"],
         },
       ],
       roles: [
@@ -766,11 +770,7 @@ export const en: SiteContent = {
         },
         {
           value: "126 · 541",
-          parts: [
-            { value: "126", unit: "rounds" },
-            { value: "541", unit: "fix commits" },
-          ],
-          label: "review rounds on the API, and the fix commits they produced",
+          label: "126 rounds and 541 fix commits reviewing the 55 API items, one at a time",
           method: "versioned round reports; git log for fix(rv-XX)",
         },
         {

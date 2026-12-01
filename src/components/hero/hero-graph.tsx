@@ -13,6 +13,8 @@ export type HeroGraphStrings = {
   caption: string;
   hint: string;
   hintTouch: string;
+  hintShort: string;
+  hintTouchShort: string;
   legendLabel: string;
   legendAction: string;
   kinds: Record<GraphKind, string>;
@@ -118,6 +120,10 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
   const [nudge, setNudge] = useState(false);
   const [engaged, setEngaged] = useState(false);
   const [isMac, setIsMac] = useState(false);
+  // Pausa do movimento automático (giro e pulsos); com movimento reduzido o grafo já é estático.
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [search, setSearch] = useState("");
   /** Primeiros resultados da busca do explorar (lista navegável) e o total. */
   const [hits, setHits] = useState<{ id: string; key: string; path: string; kind: GraphKind }[]>([]);
@@ -162,6 +168,7 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
     const mobile = coarse || matchMedia("(max-width: 767px)").matches;
     queueMicrotask(() => {
       setTouch(coarse);
+      setReducedMotion(reduced);
       setIsMac(/Mac|iPhone|iPad/.test(navigator.userAgent));
     });
 
@@ -200,6 +207,7 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
       engineRef.current = engine;
       applyInsets(engine, openRef.current);
       engine.setExplore(exploreRef.current);
+      engine.setMotion(!pausedRef.current);
       sync();
       const lastEvent = getLastHighlight();
       if (lastEvent) apply(lastEvent);
@@ -543,6 +551,7 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
           <p className={styles.caption}>
             <span className={styles.captionLead}>{strings.caption}</span>{" "}
             <span className={styles.captionHint}>{touch ? strings.hintTouch : strings.hint}</span>
+            <span className={styles.captionHintShort}>{touch ? strings.hintTouchShort : strings.hintShort}</span>
           </p>
         )}
         <div className={styles.hudRight}>
@@ -575,6 +584,31 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
             )}
           </div>
           <div className={styles.toolbar}>
+            {reducedMotion ? null : (
+              <button
+                type="button"
+                className={`btn btn-ghost btn-sm btn-icon ${styles.zoomBtn} ${styles.pauseBtn}`}
+                aria-label={ex.pauseMotion}
+                title={ex.pauseMotion}
+                aria-pressed={paused}
+                onClick={() => {
+                  const next = !paused;
+                  pausedRef.current = next;
+                  setPaused(next);
+                  engineRef.current?.setMotion(!next);
+                }}
+              >
+                {paused ? (
+                  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                    <path d="M5 3.2v9.6L12.6 8z" fill="currentColor" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                    <path d="M5 3.5v9M11 3.5v9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                )}
+              </button>
+            )}
             <div className={styles.zoom} role="group" aria-label={ex.zoomLevel}>
               <button
                 type="button"

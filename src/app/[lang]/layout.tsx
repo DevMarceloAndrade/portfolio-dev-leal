@@ -11,6 +11,10 @@ import "../globals.css";
 // usa, e o navegador avisava no console. São ~9 KB sem compressão.
 import "@/components/diagram.module.css";
 import "@/components/figure-zoom.module.css";
+// Mesmo motivo: os divisores só existem na home, e o chunk próprio (3 KB) era
+// pré-carregado nos estudos e virava um CSS a mais bloqueando a renderização.
+import "@/components/home/divider.module.css";
+import "@/components/home/method.module.css";
 
 // Só "pt" e "en": qualquer outro primeiro segmento (ex.: /foo.png) fica sem
 // rota e cai no global-not-found, renderizado no servidor.

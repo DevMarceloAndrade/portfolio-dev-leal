@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   images: {
     // 480: o celular da vitrine (≈14rem em 2×) não precisa baixar a versão de 640.
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 480],
+    // Next 16 só aceita 75 por padrão (o resto é arredondado): 85 deixa o texto
+    // miúdo das capturas da vitrine nítido; 70, as fatias longas do celular.
+    qualities: [70, 75, 85],
   },
   // 404 de caminho sem rota renderizado no servidor (src/app/global-not-found.tsx).
   experimental: {

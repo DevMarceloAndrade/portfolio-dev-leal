@@ -100,6 +100,8 @@ export interface HeroContent {
   role: string;
   /** Uma frase de posicionamento, específica e verificável. */
   positioning: string;
+  /** Versão curta (celular): cabe em 3 linhas e deixa os dois CTAs na primeira dobra. */
+  positioningShort: string;
   /** Situação atual, ex.: "Desenvolvedor full stack na SGA, desde 2026." */
   current: string;
   /** Linhas curtas de metadados (mono); cada linha é uma lista de itens que não quebram por dentro. */
@@ -215,6 +217,8 @@ export interface MethodStep {
   body: string;
   /** Artefato concreto do passo (arquivo, comando). Mono. */
   artifact?: string;
+  /** Esqueleto do artefato (só a forma, tirada do texto do passo), quando o passo não tem números. */
+  outline?: string[];
   /** Números medidos deste passo, mostrados na margem ao lado dele. */
   notes?: Metric[];
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { animate, useInView } from "motion/react";
+import { useInView } from "motion/react";
 import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "./use-reduced";
 
@@ -56,19 +56,21 @@ export function Counter({
     if (!el || !inView || reduced) return;
     // Começa perto do fim (80%), não do zero: nenhum print pega um número muito errado.
     const start = from ?? to * 0.8;
-    const controls = animate(0, 1, {
-      duration,
-      ease: [0.22, 1, 0.36, 1],
-      onUpdate: (p) => {
-        // Nos últimos 10% do tempo já mostra o valor exato.
-        el.textContent = p >= 0.9 ? finalText : `${prefix}${format(start + (to - start) * p, decimals, locale)}${suffix}`;
-      },
-      onComplete: () => {
-        el.textContent = finalText;
-      },
-    });
+    // rAF próprio (sem o animate do motion, que pesava no JS inicial). Curva out-expo-ish.
+    const ms = duration * 1000;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - t0) / ms);
+      const p = 1 - Math.pow(1 - t, 4);
+      // Nos últimos 10% já mostra o valor exato.
+      el.textContent = p >= 0.9 ? finalText : `${prefix}${format(start + (to - start) * p, decimals, locale)}${suffix}`;
+      if (t < 1) raf = requestAnimationFrame(tick);
+      else el.textContent = finalText;
+    };
+    raf = requestAnimationFrame(tick);
     return () => {
-      controls.stop();
+      cancelAnimationFrame(raf);
       el.textContent = finalText;
     };
   }, [inView, reduced, from, to, decimals, prefix, suffix, locale, duration, finalText]);

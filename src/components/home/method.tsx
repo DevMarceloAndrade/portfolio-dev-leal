@@ -47,6 +47,39 @@ export function MethodSection({ lang }: { lang: Locale }) {
             ))}
           </div>
         </div>
+      ) : step.outline?.length ? (
+        // Passo sem números: o esqueleto do artefato ocupa a coluna da direita (sem metade vazia).
+        <div className="min-w-0 lg:col-span-5">
+          <p className="label-mono mb-4 text-text-2">{ui.method.outlineLabel}</p>
+          <div className="overflow-hidden rounded-card border border-border bg-bg/70">
+            <p className="flex items-center gap-2 border-b border-border px-4 py-2.5 font-mono text-[0.75rem] text-text-3">
+              <span aria-hidden="true" className="flex gap-1.5">
+                <span className="size-2 rounded-full bg-border-strong" />
+                <span className="size-2 rounded-full bg-border-strong" />
+                <span className="size-2 rounded-full bg-border-strong" />
+              </span>
+              <span className="min-w-0 truncate">{step.artifact}</span>
+            </p>
+            <ol className="space-y-1.5 px-4 py-4 font-mono text-[0.8125rem] leading-relaxed">
+              {step.outline.map((line, i) => (
+                <li
+                  key={line}
+                  className={
+                    i === 0
+                      ? "text-text"
+                      : line.startsWith("#")
+                        ? "text-cyan"
+                        : line.startsWith("→")
+                          ? "text-lime"
+                          : "text-text-2"
+                  }
+                >
+                  {line}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
       ) : null}
     </div>
   ));

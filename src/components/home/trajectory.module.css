@@ -319,12 +319,81 @@
 }
 
 .yearSub {
-  display: grid;
-  gap: 0.1rem;
-  margin-left: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0.2rem 0.85rem;
 }
 
-/* Régua de duração: só no desktop, na coluna presa do ano. */
+/* Marcos do ano corrente: chips compactos (número e período), sem repetir títulos. */
+.yearLink[data-mark] {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+}
+
+/* Toque (iPad em 768+): alvo de ~44 px sem mudar o desenho. */
+@media (pointer: coarse) {
+  .yearLink[data-mark] {
+    position: relative;
+  }
+  .yearLink[data-mark]::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem -0.15rem;
+  }
+}
+
+.yearLink[data-mark][aria-current="step"] {
+  border-color: rgb(198 255 61 / 0.55);
+}
+
+.yearLinkNum {
+  margin-right: 0.4rem;
+  color: var(--text-3);
+}
+
+/* Chip de marco: nome curto da etapa + período, com cara de link (seta e sublinhado no hover/foco). */
+.yearLinkName {
+  color: var(--text);
+}
+.yearLinkWhen {
+  margin-left: 0.4rem;
+  color: var(--text-3);
+}
+.yearLinkArrow {
+  display: inline-block;
+  margin-left: 0.35rem;
+  color: var(--text-3);
+  transition:
+    transform 0.2s var(--curve-out-expo),
+    color 0.2s;
+}
+.yearLink[data-mark]:hover,
+.yearLink[data-mark]:focus-visible {
+  border-color: var(--text-2);
+}
+.yearLink[data-mark]:hover .yearLinkName,
+.yearLink[data-mark]:focus-visible .yearLinkName {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.yearLink[data-mark]:hover .yearLinkArrow,
+.yearLink[data-mark]:focus-visible .yearLinkArrow {
+  transform: translateY(2px);
+  color: var(--text);
+}
+
+/* Com um marco em leitura, o cargo do ano recua: o painel acompanha o marco ativo
+   (o selo ATUAL continua só no cargo). */
+.yearIndex:has(.yearSub [aria-current="step"]) > li > .yearLink:not([data-mark]) {
+  border-color: var(--border);
+}
+.yearIndex:has(.yearSub [aria-current="step"]) > li > .yearLink:not([data-mark]) .yearLinkRole {
+  color: var(--text-3);
+}
+
+/* Régua de duração: uma só, larga, acima da linha (só no desktop). */
 .ruler {
   display: none;
 }
@@ -332,44 +401,72 @@
 @media (min-width: 768px) {
   .ruler {
     display: block;
-    max-width: 17rem;
-    margin: 2rem 0 0;
-    padding-top: 1rem;
+    margin: 2.5rem 0 0;
+    padding: 1.25rem 0 0;
     border-top: 1px solid var(--border);
   }
 }
 
 .rulerRows {
   display: grid;
-  gap: 5px;
-  background-image: linear-gradient(90deg, var(--border) 1px, transparent 1px);
-  background-size: 25% 100%;
-  background-position: 0 0;
+  gap: 0.55rem;
 }
 
 .rulerRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+}
+
+.rulerLabel {
+  overflow: hidden;
+  padding-right: 2rem;
+  font-size: 0.875rem;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 0.35s;
+}
+
+.rulerTrack {
   position: relative;
-  height: 6px;
+  height: 8px;
+  /* Linhas contínuas e discretas nos anos (e em jul/2026), na escala com quebra. */
+  --tick: linear-gradient(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.14));
+  background-image: var(--tick), var(--tick), var(--tick), var(--tick), var(--tick);
+  background-position:
+    0 0,
+    13.333% 0,
+    26.667% 0,
+    40% 0,
+    70% 0;
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
 }
 
 .rulerBar {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: 3px;
-  background: rgb(148 163 255 / 0.16);
-  transition: background-color 0.35s;
+  min-width: 8px;
+  border-radius: 4px;
+  background: var(--text-3);
+  opacity: 0.6;
+  transition:
+    background-color 0.35s,
+    opacity 0.35s;
 }
 
-.rulerRow[data-mine] .rulerBar {
-  background: var(--text-3);
+.rulerRow[data-active] .rulerLabel {
+  color: var(--text);
 }
 
 .rulerRow[data-active] .rulerBar {
   background: var(--text);
+  opacity: 1;
 }
 
-.rulerRow[data-open][data-mine] .rulerBar {
+.rulerRow[data-open] .rulerBar {
   background: linear-gradient(90deg, var(--text-3), rgb(198 255 61 / 0.85));
 }
 
@@ -378,23 +475,42 @@
 }
 
 .rulerAxis {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-top: 0.5rem;
+  position: relative;
+  height: 1rem;
+  margin: 0.6rem 0 0 33.333%;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  color: var(--text-3);
+  font-size: 0.75rem;
+  color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 
-.rulerAxis [data-mine] {
-  color: var(--text);
+.rulerAxis span {
+  position: absolute;
+  top: 0;
+}
+
+/* A quebra de escala: 2026 abre mais espaço, com um sinal discreto antes. */
+.rulerAxis span[data-break] {
+  color: var(--text-2);
+}
+
+.rulerAxis span[data-break]::before {
+  content: "//";
+  position: absolute;
+  right: calc(100% + 0.35rem);
+  color: var(--text-3);
+  opacity: 0.6;
 }
 
 .rulerCap {
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.9rem;
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   letter-spacing: 0.04em;
   color: var(--text-3);
+}
+
+/* Período omitido (o ano grande já o diz): o selo "atual" encosta à esquerda. */
+.yearLinkNow:first-child {
+  margin-left: 0;
 }

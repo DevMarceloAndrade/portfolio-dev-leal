@@ -30,6 +30,8 @@ export type TerminalStrings = {
   outputLabel: string;
   close: string;
   closeHint: string;
+  /** Pílula quando a saída continua abaixo da caixa. */
+  moreBelow: string;
   title: string;
   status: string;
   suggestionsLabel: string;
@@ -111,6 +113,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     outputLabel: "Saída do terminal",
     close: "Fechar o terminal",
     closeHint: "esc",
+    moreBelow: "continua abaixo",
     title: "marcelo@leal — zsh",
     status: "conectado",
     suggestionsLabel: "Experimente",
@@ -153,7 +156,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     },
     suggested: ["help", "whoami", "projetos", "consulta nfse", "open foco-contabilidade", "stack", "lang en"],
     helpTitle: "Comandos disponíveis",
-    helpFooter: "Clique num comando para rodar. Tab completa, ↑/↓ percorre o histórico, Esc fecha o overlay.",
+    helpFooter: "Clique num comando para rodar · Tab completa · ↑/↓ histórico · Esc fecha",
     notFound: "zsh: comando não encontrado: {cmd}",
     notFoundHint: "Digite help para ver a lista.",
     openUsage: "uso: open <slug>",
@@ -201,6 +204,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     outputLabel: "Terminal output",
     close: "Close the terminal",
     closeHint: "esc",
+    moreBelow: "more below",
     title: "marcelo@leal — zsh",
     status: "connected",
     suggestionsLabel: "Try",
@@ -243,7 +247,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     },
     suggested: ["help", "whoami", "projects", "query nfse", "open foco-contabilidade", "stack", "lang pt"],
     helpTitle: "Available commands",
-    helpFooter: "Click a command to run it. Tab completes, ↑/↓ walks the history, Esc closes the overlay.",
+    helpFooter: "Click a command to run it · Tab completes · ↑/↓ history · Esc closes",
     notFound: "zsh: command not found: {cmd}",
     notFoundHint: "Type help for the list.",
     openUsage: "usage: open <slug>",

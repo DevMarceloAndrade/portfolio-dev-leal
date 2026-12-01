@@ -1,5 +1,10 @@
-.track:hover {
+.track:hover,
+.band[data-paused] .track {
   animation-play-state: paused;
+}
+
+.pause {
+  color: var(--text-3);
 }
 
 .word {
@@ -14,26 +19,42 @@
 }
 
 .track:hover .word:hover {
-  color: var(--c);
-  text-shadow: 0 0 28px color-mix(in srgb, var(--c) 70%, transparent);
+  color: var(--text);
+  text-shadow: 0 0 28px color-mix(in srgb, var(--cyan) 45%, transparent);
+}
+
+/* Cards neutros: o acento (ciano) só aparece no hover/foco, igual para os seis. */
+.card {
+  transition: border-color 0.25s;
+}
+.card:hover,
+.card:focus-within {
+  border-color: color-mix(in srgb, var(--cyan) 45%, transparent);
+}
+.num {
+  transition: color 0.25s;
+}
+.card:hover .num,
+.card:focus-within .num {
+  color: var(--cyan);
 }
 
 .chip {
   padding: 0.3rem 0.7rem;
-  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--c) 8%, transparent);
+  background: rgb(238 240 255 / 0.03);
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  color: var(--text);
+  color: var(--text-2);
   transition:
     box-shadow 0.2s,
     border-color 0.2s;
 }
 
 .chip:hover {
-  border-color: var(--c);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--c) 55%, transparent);
+  border-color: color-mix(in srgb, var(--cyan) 60%, transparent);
+  color: var(--text);
 }
 
 .details summary {
@@ -49,4 +70,11 @@
 }
 .details[open] .chev {
   transform: rotate(90deg);
+}
+
+/* Movimento reduzido: a faixa já está parada; o botão não tem função. */
+@media (prefers-reduced-motion: reduce) {
+  .pause {
+    display: none;
+  }
 }

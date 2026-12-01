@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useInView } from "motion/react";
+import { AnimatePresence, m, useInView } from "motion/react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { usePrefersReducedMotion } from "@/components/fx";
 import styles from "./method.module.css";
@@ -127,14 +127,14 @@ export function Pipeline({ steps, panels, label, stepOf, pauseLabel, playLabel }
           >
             <AnimatePresence mode="wait" initial={false}>
               {i === active ? (
-                <motion.div
+                <m.div
                   key={i}
                   initial={reduced ? false : { opacity: 0, y: 16, filter: "blur(6px)" }}
                   animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                   transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                 >
                   {panel}
-                </motion.div>
+                </m.div>
               ) : (
                 <div>{panel}</div>
               )}

@@ -78,6 +78,8 @@ export const pt: SiteContent = {
       role: "Desenvolvedor full stack",
       positioning:
         "Construo API, web, mobile e desktop trabalhando com agentes de IA, e as ferramentas que deixam esse trabalho verificável: uma memória técnica versionada para agentes e um mapa de código que entrega a evidência de uma tarefa dentro de um orçamento de 350 tokens.",
+      positioningShort:
+        "Construo API, web, mobile e desktop com agentes de IA, e as ferramentas que tornam esse trabalho verificável.",
       current: "Desenvolvedor na SGA desde 2026.",
       meta: [
         ["TypeScript", "NestJS", "Next.js", "Expo", "Electron"],
@@ -282,6 +284,7 @@ export const pt: SiteContent = {
           body:
             "Planos-mãe fixam marcos, decisões de arquitetura e critérios de aceite. Os cinco principais somam 2.902 linhas.",
           artifact: "PLANO-*.md",
+          outline: ["# PLANO-<marco>.md", "## Marcos", "## Decisões de arquitetura", "## Critérios de aceite"],
         },
         {
           number: "2",
@@ -289,6 +292,7 @@ export const pt: SiteContent = {
           body:
             "Cada plano vira arquivos de etapa com worktree, branch, horário de migração reservado e as regras que já custaram retrabalho. São 197 arquivos de etapa; contando filas e planos, a pasta tem 206 arquivos e 16.460 linhas. Cada etapa roda numa worktree própria, e as rodadas paralelas usam banco, porta e contêiner próprios.",
           artifact: "etapas/ETAPA-xx.md · git worktree",
+          outline: ["# ETAPA-xx.md", "worktree: própria", "branch: própria", "migração: horário reservado", "## Regras que já custaram retrabalho"],
         },
         {
           number: "3",
@@ -344,6 +348,7 @@ export const pt: SiteContent = {
           body:
             "Só mescla com “TUDO VERDE”. Um semáforo com flock deixa no máximo 2 passos pesados rodarem ao mesmo tempo, e só com 5 GB de RAM livres, numa máquina de 15 GB.",
           artifact: "verificar-develop.sh · pesado.sh",
+          outline: ["$ verificar-develop.sh", "pesado.sh: flock, no máximo 2 passos pesados", "só com 5 GB de RAM livres", "→ TUDO VERDE: mescla"],
         },
       ],
       roles: [
@@ -763,11 +768,7 @@ export const pt: SiteContent = {
         },
         {
           value: "126 · 541",
-          parts: [
-            { value: "126", unit: "rodadas" },
-            { value: "541", unit: "commits de correção" },
-          ],
-          label: "rodadas de revisão na API e os commits de correção que saíram delas",
+          label: "126 rodadas e 541 commits de correção na revisão dos 55 itens da API, item a item",
           method: "relatórios de rodada versionados; git log por fix(rv-XX)",
         },
         {

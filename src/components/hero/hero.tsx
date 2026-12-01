@@ -38,6 +38,8 @@ export function Hero({ lang, dict }: HeroProps) {
     caption: s.graphCaption,
     hint: s.graphHint,
     hintTouch: s.graphHintTouch,
+    hintShort: s.graphHintShort,
+    hintTouchShort: s.graphHintTouchShort,
     legendLabel: s.legendLabel,
     legendAction: s.legendAction,
     kinds: s.kinds,
@@ -66,23 +68,26 @@ export function Hero({ lang, dict }: HeroProps) {
           {s.eyebrow}
         </p>
 
-        <h1 id="hero-titulo" className={`${styles.name} font-display text-mega font-bold gradient-text animate-gradient-pan`}>
+        <h1 id="hero-titulo" data-graph-avoid-text="" className={`${styles.name} font-display text-mega font-bold gradient-text animate-gradient-pan`}>
           <span className="sr-only">{h.name}</span>
           <span aria-hidden="true" className={styles.interactive}>
             <ScrambleName text={h.name} />
           </span>
         </h1>
 
-        <p className={styles.tagline}>
+        <p className={styles.tagline} data-graph-avoid-text="">
           <span className="text-cyan" aria-hidden="true">
             {"// "}
           </span>
           {s.tagline}
         </p>
 
-        <p className={styles.positioning}>{h.positioning}</p>
+        <p className={styles.positioning} data-graph-avoid-text="">
+          <span className={styles.posLong}>{h.positioning}</span>
+          <span className={styles.posShort}>{h.positioningShort}</span>
+        </p>
 
-        <ul className={styles.proof}>
+        <ul className={styles.proof} data-graph-avoid-text="">
           {s.proof.map((item) => (
             <li key={item.label}>
               <span className={styles.proofValue}>{item.value}</span> {item.label}

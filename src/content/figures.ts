@@ -128,6 +128,8 @@ export const figureImages: Record<string, FigureImage> = {
    * ---------------------------------------------------------------- */
   "foco-landing-full": {
     src: "/work/foco/landing-full.webp",
+    // No lightbox: oito fatias de 1860 px, carregadas conforme a rolagem.
+    parts: Array.from({ length: 8 }, (_, i) => `/work/foco/landing-d-${String(i + 1).padStart(2, "0")}.webp`),
     width: 2880,
     height: 14876,
     display: "wide",
@@ -141,8 +143,9 @@ export const figureImages: Record<string, FigureImage> = {
     },
   },
   "foco-landing-full-m": {
-    src: "/work/foco/landing-full-m-1.webp",
-    parts: ["/work/foco/landing-full-m-1.webp", "/work/foco/landing-full-m-2.webp"],
+    src: "/work/foco/landing-m-01.webp",
+    // Dez fatias de 2693 px: cada uma decodifica pouco e só baixa quando chega perto da vista.
+    parts: Array.from({ length: 10 }, (_, i) => `/work/foco/landing-m-${String(i + 1).padStart(2, "0")}.webp`),
     width: 780,
     height: 26930,
     display: "phone",
@@ -198,8 +201,8 @@ export const figureImages: Record<string, FigureImage> = {
       en: "Portal overview for the fictitious user Ana Cliente: a monthly financial summary (billed, receivable, withholdings, estimated tax and suggested reserve), upcoming tax payments, recent simulated invoices and shortcuts to set up the company.",
     },
     caption: {
-      pt: "Visão geral da empresa: resumo financeiro do mês, guias a vencer, notas recentes e atalhos. Dados fictícios; os valores do resumo foram preenchidos à mão para a captura, porque a fixture de desenvolvimento não calcula esse relatório.",
-      en: "Company overview: the month's financial summary, upcoming tax payments, recent invoices and shortcuts. Fictitious data; the summary values were filled in by hand for the capture, because the development fixture doesn't compute that report.",
+      pt: "Visão geral da empresa: resumo financeiro do mês, guias a vencer, notas recentes e atalhos. Dados fictícios. Os valores do resumo foram preenchidos à mão para esta captura (o ambiente de teste não gera esse relatório).",
+      en: "Company overview: the month's financial summary, upcoming tax payments, recent invoices and shortcuts. Fictitious data. The summary values were filled in by hand for this capture (the test environment doesn't generate that report).",
     },
   },
   "foco-portal-inicio-escuro": {

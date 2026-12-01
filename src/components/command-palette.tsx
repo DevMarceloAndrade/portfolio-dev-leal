@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/i18n";
-import { CommandPaletteClient } from "./terminal/command-palette-client";
+import { CommandPaletteLazy } from "./terminal/command-palette-lazy";
 import { buildPaletteData } from "./terminal/terminal-data";
 
 /*
@@ -11,5 +11,5 @@ import { buildPaletteData } from "./terminal/terminal-data";
 export type CommandPaletteProps = { lang: Locale };
 
 export function CommandPalette({ lang }: CommandPaletteProps) {
-  return <CommandPaletteClient data={buildPaletteData(lang)} />;
+  return <CommandPaletteLazy data={buildPaletteData(lang)} />;
 }

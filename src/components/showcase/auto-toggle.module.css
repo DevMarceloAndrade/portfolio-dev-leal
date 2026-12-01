@@ -1,0 +1,27 @@
+.toggle {
+  flex: none;
+  font-family: var(--font-sans);
+}
+
+.icon {
+  flex: none;
+  opacity: 0.85;
+}
+
+/* Telas estreitas: só o ícone, alvo quadrado de 40 px. */
+@media (max-width: 479px) {
+  .toggle {
+    width: 2.5rem;
+    --btn-h: 2.5rem;
+    padding-inline: 0;
+    justify-content: center;
+  }
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

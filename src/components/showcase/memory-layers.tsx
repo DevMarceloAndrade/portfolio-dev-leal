@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { DiagramEdge, DiagramNode } from "@/content/types";
 import { usePrefersReducedMotion } from "@/components/fx";
+import { AutoToggle } from "./auto-toggle";
 import styles from "./memory-layers.module.css";
 
 export type MemoryLayersStrings = {
@@ -120,9 +121,7 @@ export function MemoryLayers({
             {strings.title}
           </p>
           {canTour ? (
-            <button type="button" className="btn btn-ghost btn-sm" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-              {paused ? strings.play : strings.pause}
-            </button>
+            <AutoToggle paused={paused} pauseLabel={strings.pause} playLabel={strings.play} onClick={() => setPaused((p) => !p)} />
           ) : null}
         </div>
 

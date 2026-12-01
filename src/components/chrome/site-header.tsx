@@ -101,20 +101,26 @@ export function SiteHeader(props: SiteHeaderProps) {
       .map((item) => document.getElementById(item.anchor))
       .filter((el): el is HTMLElement => el !== null);
     if (targets.length === 0) return;
-    // Ativa a última seção cujo topo já passou de 35% da altura da janela
-    // (o título dela está no terço de cima). Acima da primeira, nada.
+    // Ativa a última seção cujo título (h2, não o topo com padding) já passou
+    // da metade da janela: o que está no meio da tela é o que se lê. Acima da
+    // primeira, nada.
+    const heads = targets.map((t) => t.querySelector<HTMLElement>("h2") ?? t);
     let raf = 0;
     const update = () => {
       raf = 0;
-      const line = window.innerHeight * 0.35;
+      const line = window.innerHeight * 0.5;
       let id: string | null = null;
-      for (const t of targets) if (t.getBoundingClientRect().top <= line) id = t.id;
+      heads.forEach((h, i) => {
+        if (h.getBoundingClientRect().top <= line) id = targets[i].id;
+      });
       setActive(id);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
-    update();
+    // Primeira leitura no próximo quadro, nunca na hidratação: ler layout
+    // ali forçava um reflow da página inteira no caminho do primeiro paint.
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
@@ -277,7 +283,7 @@ export function SiteHeader(props: SiteHeaderProps) {
 
           <a
             href={contact.href}
-            className={`btn btn-sm ${styles.cta}`}
+            className={`btn btn-primary btn-sm ${styles.cta}`}
             data-active={contactActive || undefined}
             aria-current={contactActive ? "true" : undefined}
           >

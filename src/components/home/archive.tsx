@@ -4,7 +4,7 @@ import type { Locale } from "@/lib/i18n";
 import { Reveal, RevealItem } from "@/components/fx";
 import { SmartLink } from "@/components/smart-link";
 import { SectionHead } from "./section-head";
-import { Arrow } from "@/components/icons";
+import { Glyph } from "@/components/icons";
 
 export function ArchiveSection({ lang }: { lang: Locale }) {
   const c = content[lang];
@@ -29,13 +29,20 @@ export function ArchiveSection({ lang }: { lang: Locale }) {
                 <h3 className="font-sans text-body-lg font-semibold tracking-normal text-text">{item.title}</h3>
                 <p className="mt-1 text-small text-text-2">{item.line}</p>
               </div>
-              <p className="font-mono text-[0.75rem] text-text-3 md:col-span-2">{item.stack.join(" · ")}</p>
+              {/* Stack como lista: um item por linha na coluna estreita, sem separadores soltos. */}
+              <ul className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[0.75rem] leading-relaxed text-text-3 md:col-span-2 md:flex-col">
+                {item.stack.map((t) => (
+                  <li key={t} className="whitespace-nowrap">
+                    {t}
+                  </li>
+                ))}
+              </ul>
               <ul className="md:col-span-2 md:text-right">
                 {item.links.map((link) => (
                   <li key={link.href}>
-                    <SmartLink link={link} className="link-underline inline-flex min-h-6 items-center gap-1.5 font-mono text-small text-cyan">
+                    <SmartLink link={link} className="btn-link text-small">
                       {link.label}
-                      <Arrow dir="out" size={12} />
+                      <Glyph dir="out" />
                     </SmartLink>
                   </li>
                 ))}

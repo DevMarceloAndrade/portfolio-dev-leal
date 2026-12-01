@@ -66,6 +66,13 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /** Capturas em 2× (largura ≥ 2000 px) têm metade da largura em px de CSS. */
 const cssWidth = (i: ShowImg) => (i.width >= 2000 ? i.width / 2 : i.width);
+/** Miniatura estática gerada ao lado da captura (320 px, sem passar pelo otimizador). */
+const thumbOf = (src: string) => src.replace(/\/([^/]+)$/, "/thumbs/$1");
+/** Altura da fatia k de n (todas iguais, menos a última, que leva o resto). */
+const tileH = (i: ShowImg, k: number, n: number) => {
+  const h = Math.ceil(i.height / n);
+  return k < n - 1 ? h : i.height - h * (n - 1);
+};
 /** Mídia em 16:10 preenche a moldura sem respiro. */
 const fills = (i: ShowImg) => Math.abs(i.width / i.height - 1.6) < 0.02;
 
@@ -73,6 +80,20 @@ const fills = (i: ShowImg) => Math.abs(i.width / i.height - 1.6) < 0.02;
 const DWELL_MS = 650;
 /** Sem roda por este tempo, a moldura armada por pausa solta a página. */
 const IDLE_MS = 1500;
+/** Pausa da roda que separa um gesto do seguinte (fim da captura). */
+const EDGE_GAP_MS = 650;
+/**
+ * Lightbox: capturas de página (2x) mais altas que isto (altura/largura) abrem pela largura e
+ * rolam; as mais baixas cabem inteiras. Com 1,2 o portal (2880x3000) encolhia
+ * para caber na altura e ficava menor que no quadro.
+ */
+const LB_TALL = 0.72;
+
+/**
+ * Sem percurso automático: a landing só anda quando a pessoa pede ("Percorrer"),
+ * em qualquer largura (rodada 8: movimento que ninguém pediu ao chegar).
+ */
+const AUTOPLAY = false as boolean;
 
 function useMedia(query: string): boolean {
   return useSyncExternalStore(
@@ -123,6 +144,18 @@ function IconClose() {
   );
 }
 
+/** Rótulo com versão curta para telas estreitas (o leitor de tela ouve o longo). */
+function Lbl({ long, short }: { long: string; short: string }) {
+  return (
+    <>
+      <span className={styles.lblLong}>{long}</span>
+      <span className={styles.lblShort} aria-hidden="true">
+        {short}
+      </span>
+    </>
+  );
+}
+
 function IconExpand() {
   return (
     <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
@@ -162,7 +195,8 @@ export function ShowcaseClient({
   const single = useMedia("(max-width: 1023px)");
   /** Abaixo de 640 px a captura de desktop não cabe de forma útil: só o celular. */
   const xs = useMedia("(max-width: 639px)");
-  const fine = useMedia("(pointer: fine)");
+  // hover + pointer fino: telas de toque (inclusive emuladas) nunca leem "Clique".
+  const fine = useMedia("(hover: hover) and (pointer: fine)");
   const [tabIdx, setTabIdx] = useState(0);
   const [screenIdx, setScreenIdx] = useState<number[]>(() => tabs.map(() => 0));
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -171,16 +205,23 @@ export function ShowcaseClient({
   const [playing, setPlaying] = useState(false);
   const [chapter, setChapter] = useState(0);
   const [lightbox, setLightbox] = useState(false);
+  /** Posição (0–1) da rolagem numa captura alta do lightbox; -1 quando não rola. */
+  const [lbPos, setLbPos] = useState(-1);
   /** "auto": celular estreito vê o aparelho; tela larga vê os dois. */
   const [device, setDevice] = useState<"auto" | "desktop" | "phone">("auto");
   const [loaded, setLoaded] = useState<Record<string, true>>({});
   const [videoOn, setVideoOn] = useState(true);
   const [armed, setArmedState] = useState(false);
   const [phoneScroll, setPhoneScroll] = useState(false);
+  /** A captura do celular passa da altura do aparelho (há o que rolar)? */
+  const [phoneTall, setPhoneTall] = useState(true);
+  /** Roda chegou ao fim da captura com a moldura armada: o gesto seguinte rola a página. */
+  const [edge, setEdgeState] = useState(false);
   const [deep, setDeepState] = useState(false);
   /** A dica de rolagem aparece só até a primeira vez que a moldura arma. */
   const [hinted, setHinted] = useState(false);
   const [openUp, setOpenUp] = useState(false);
+  const [thumbFail, setThumbFail] = useState<Record<string, true>>({});
 
   const tab = tabs[tabIdx];
   const sIdx = screenIdx[tabIdx] ?? 0;
@@ -241,6 +282,8 @@ export function ShowcaseClient({
     inside: false,
     deep: false,
     back: 0 as ReturnType<typeof setTimeout> | 0,
+    edgeT: 0,
+    lastWheel: 0,
   });
 
   /** Abre (ou fecha) uma anotação; o texto aparece na faixa sob a moldura. */
@@ -255,6 +298,10 @@ export function ShowcaseClient({
     st.current.armed = on;
     setArmedState(on);
     if (on) setHinted(true);
+    else {
+      st.current.edgeT = 0;
+      setEdgeState(false);
+    }
   }, []);
 
   const goDeep = useCallback(() => {
@@ -279,6 +326,10 @@ export function ShowcaseClient({
     if (pvp && m) {
       s.pvpH = Math.max(1, pvp.clientHeight);
       s.ppageH = (pvp.clientWidth * m.height) / m.width;
+      // Telas do portal no celular têm uma dobra só: sem "Percorrer"/"Rolar" mortos.
+      const tall = s.ppageH - s.pvpH > 8;
+      setPhoneTall(tall);
+      if (!tall) setPhoneScroll(false);
     }
     s.target = clamp(s.target, 0, s.max);
     s.off = clamp(s.off, 0, s.max);
@@ -511,7 +562,31 @@ export function ShowcaseClient({
       disarmLater();
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? s.vpH : 1;
       const dy = e.deltaY * unit * scale;
-      if ((dy < 0 && s.target <= 0.5) || (dy > 0 && s.target >= s.max - 0.5)) return;
+      const now = performance.now();
+      const gap = now - s.lastWheel;
+      s.lastWheel = now;
+      if ((dy < 0 && s.target <= 0.5) || (dy > 0 && s.target >= s.max - 0.5)) {
+        // Fim da captura: segura o resto deste gesto (a página não "foge");
+        // só um gesto novo, depois de uma pausa, solta a moldura e rola a página.
+        if (!s.edgeT || gap < EDGE_GAP_MS) {
+          if (!s.edgeT) {
+            s.edgeT = now;
+            setEdgeState(true);
+          }
+          e.preventDefault();
+          return;
+        }
+        s.edgeT = 0;
+        setEdgeState(false);
+        clearTimeout(idle);
+        byClick = false;
+        setArmed(false);
+        return;
+      }
+      if (s.edgeT) {
+        s.edgeT = 0;
+        setEdgeState(false);
+      }
       e.preventDefault();
       s.playing = false;
       setPlaying(false);
@@ -569,11 +644,9 @@ export function ShowcaseClient({
     };
   }, [tabIdx, device, narrow, single, kick, setArmed, setOpen]);
 
-  // Telas largas: depois de 2 s inteira à vista, percorre a landing sozinha,
-  // a partir do topo. No celular, só com toque em "Percorrer".
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || reduced || narrow) return;
+    if (!AUTOPLAY || !root || reduced || narrow) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const io = new IntersectionObserver(
       ([e]) => {
@@ -614,6 +687,12 @@ export function ShowcaseClient({
     return () => io.disconnect();
   }, [screen, reduced, videoOn]);
 
+  // Régua de posição do lightbox: zera a cada abertura e troca de tela; o
+  // evento de rolagem da captura (inclusive o do trecho herdado) a atualiza.
+  useEffect(() => {
+    queueMicrotask(() => setLbPos(-1));
+  }, [lightbox, screen.id]);
+
   // Lightbox: o foco volta para quem abriu.
   useEffect(() => {
     const d = dialogRef.current;
@@ -621,11 +700,21 @@ export function ShowcaseClient({
     if (lightbox && !d.open) {
       zoomBtnRef.current = document.activeElement as HTMLElement | null;
       d.showModal();
+      // Abre no mesmo trecho que a moldura mostrava (não volta ao topo da página).
+      const s = st.current;
+      const pvp = pvpRef.current;
+      const onPhone = !!pvp?.hasAttribute("data-page");
+      let frac = s.pageH > 0 ? s.off / s.pageH : 0;
+      if (onPhone && pvp) frac = nativeRef.current ? pvp.scrollTop / Math.max(1, pvp.scrollHeight) : phoneOffset(s.off) / Math.max(1, s.ppageH);
+      requestAnimationFrame(() => {
+        const stage = d.querySelector<HTMLElement>("[data-tall]");
+        if (stage && frac > 0) stage.scrollTop = frac * stage.scrollHeight;
+      });
     } else if (!lightbox && d.open) {
       d.close();
       zoomBtnRef.current?.focus({ preventScroll: true });
     }
-  }, [lightbox]);
+  }, [lightbox, phoneOffset]);
 
   // Link direto para uma aba (#vitrine-portal, vindo da paleta): abre e mostra.
   useEffect(() => {
@@ -873,11 +962,27 @@ export function ShowcaseClient({
     document.getElementById(`${id}-tab-${tabs[next].id}`)?.focus();
   }
 
+  const onStageScroll = (e: { currentTarget: HTMLElement }) => {
+    const el = e.currentTarget;
+    const max = el.scrollHeight - el.clientHeight;
+    const next = max > 4 ? Math.min(1, el.scrollTop / max) : -1;
+    setLbPos((p) => (Math.abs(p - next) < 0.005 ? p : next));
+  };
+  const stageToTop = () => {
+    const stage = dialogRef.current?.querySelector<HTMLElement>("[data-tall]");
+    stage?.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  };
+
   const markLoaded = (src: string) => setLoaded((l) => (l[src] ? l : { ...l, [src]: true }));
 
   /* ------------------------------------------------------------- render */
 
   const nScreens = tab.screens.length;
+  // Aba Equipe, tela do celular: uma janela do app desktop (estática) serve de fundo do palco.
+  const studioBehind =
+    tab.layout === "studio" && screen.frame === "phone"
+      ? tab.screens.find((sc) => sc.frame === "window" && !sc.desktop.animated)
+      : undefined;
   const phoneDim = theme === "dark" && !!screen.dark && !screen.mobileDark;
 
   const pins = hotspots.map((h, i) => {
@@ -912,6 +1017,9 @@ export function ShowcaseClient({
             className={styles.pop}
             data-side={h.x > 0.55 ? "l" : "r"}
             data-up={openUp || undefined}
+            // Alvo na mesma linha do ponto (uma fileira de cartões, por exemplo):
+            // o balão sai inteiro para cima ou para baixo e não cobre o que explica.
+            data-stack={h.ty !== undefined && Math.abs(h.ty - h.y) < 0.06 ? (openUp ? "above" : "below") : undefined}
             role="note"
             aria-live="polite"
             onPointerDown={(e) => e.stopPropagation()}
@@ -973,6 +1081,38 @@ export function ShowcaseClient({
     );
   });
 
+  /** Desktop sem capítulos: o único controle mora na barra do navegador (sem faixa vazia embaixo). */
+  const dockless = !single && !screen.chapters && !(notesInDock && hotspots.length);
+
+  const playBtn = (cls: string) => (
+    <button type="button" className={cls} aria-pressed={playing} onClick={togglePlay}>
+      <span aria-hidden="true" className={styles.playIcon} data-playing={playing || undefined} />
+      {playing ? ui.pause : ui.play}
+    </button>
+  );
+
+  const videoBtn = (cls: string) => (
+    <button
+      type="button"
+      className={cls}
+      aria-pressed={videoOn && !reduced}
+      onClick={() => {
+        const v = videoRef.current;
+        if (!v) return;
+        if (v.paused) {
+          setVideoOn(true);
+          void v.play().catch(() => {});
+        } else {
+          setVideoOn(false);
+          v.pause();
+        }
+      }}
+    >
+      <span aria-hidden="true" className={styles.playIcon} data-playing={(videoOn && !reduced) || undefined} />
+      {videoOn && !reduced ? ui.pause : ui.playVideo}
+    </button>
+  );
+
   const vpStyle = { "--ar": main.width / main.height, "--nat": `${cssWidth(main)}px` } as CSSProperties;
 
   const mobile = theme === "dark" && screen.mobileDark ? screen.mobileDark : screen.mobile;
@@ -980,8 +1120,10 @@ export function ShowcaseClient({
   const partH = mobile ? Math.round(mobile.height / (mobile.parts?.length ?? 1)) : 0;
   // Lightbox no celular: a captura de celular (legível na largura da tela).
   const lbMobile = phonePage && !!mobile;
-  /** Capturas pequenas (recortes de 1×) crescem no lightbox, para ampliar de fato. */
-  const lbMax = main.width < 1200 ? Math.round(cssWidth(main) * (screen.scale ?? 1) * 1.5) : cssWidth(main);
+  /** Nunca acima da resolução da captura (ampliar além disso só borra). */
+  const lbMax = Math.round(Math.min(main.width, cssWidth(main) * Math.max(1, screen.scale ?? 1)));
+  /** Tela de celular (em pé) no desktop: cabe inteira pela altura, sem esticar. */
+  const lbPortrait = !lbMobile && !narrow && main.width < 1200 && main.height > main.width * 1.6;
 
   return (
     <section ref={rootRef} id={id} className={styles.root} data-compact={compact || undefined} aria-label={ui.label}>
@@ -1044,6 +1186,30 @@ export function ShowcaseClient({
               aria-label={`${ui.zoom}: ${screen.label}`}
               onClick={() => setLightbox(true)}
             >
+              {screen.frame === "phone" && studioBehind ? (
+                // Palco do celular: o app desktop da mesma equipe, recuado atrás do aparelho
+                // (decorativo; a tela em foco é o celular, na frente).
+                <span className={styles.studioBehind} aria-hidden="true">
+                  <span className={styles.winBar}>
+                    <span className={styles.dots}>
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                    <span className={styles.winTitle}>{studioBehind.path}</span>
+                  </span>
+                  <Image
+                    src={studioBehind.desktop.src}
+                    alt=""
+                    width={studioBehind.desktop.width}
+                    height={studioBehind.desktop.height}
+                    sizes="30rem"
+                    quality={60}
+                    className={styles.studioImg}
+                    draggable={false}
+                  />
+                </span>
+              ) : null}
               {screen.frame === "dialog" ? (
                 // Fundo do painel (desenho, não captura): o diálogo aparece como modal sobre ele.
                 <span className={styles.studioBackdrop} aria-hidden="true">
@@ -1138,6 +1304,21 @@ export function ShowcaseClient({
                   {ui.zoom}
                 </button>
               </div>
+              <ol className={styles.fichaIndex}>
+                {tab.screens.map((sc, i) => (
+                  <li key={sc.label}>
+                    <button
+                      type="button"
+                      className={styles.fichaIndexBtn}
+                      aria-current={i === sIdx ? "true" : undefined}
+                      onClick={() => selectScreen(i)}
+                    >
+                      <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                      <span>{sc.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         ) : null}
@@ -1186,14 +1367,20 @@ export function ShowcaseClient({
                   </span>
                 ) : null}
                 <span className={styles.badge}>{ui.fictitious}</span>
+                {!single && scroll ? playBtn(`btn btn-secondary btn-sm ${styles.chromePlay}`) : null}
+                {!single && screen.video ? videoBtn(`btn btn-secondary btn-sm ${styles.chromePlay}`) : null}
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm btn-icon"
+                  className={`btn btn-ghost btn-sm ${styles.zoomBtn}`}
                   aria-label={ui.zoom}
                   title={ui.zoom}
                   onClick={() => setLightbox(true)}
                 >
                   <IconExpand />
+                  {/* Mesmo "ícone + Ampliar" da aba Equipe; em barras estreitas, só o ícone. */}
+                  <span className={styles.zoomLbl} aria-hidden="true">
+                    {ui.zoom}
+                  </span>
                 </button>
               </span>
             </div>
@@ -1228,7 +1415,8 @@ export function ShowcaseClient({
                     alt=""
                     width={screen.desktop.width}
                     height={screen.desktop.height}
-                    sizes="(min-width: 1280px) 56rem, (min-width: 768px) 72vw, 100vw"
+                    sizes="(min-width: 1280px) 62rem, (min-width: 768px) 78vw, 100vw"
+                    quality={85}
                     className={styles.shot}
                     draggable={false}
                     onLoad={() => markLoaded(screen.desktop.src)}
@@ -1240,7 +1428,8 @@ export function ShowcaseClient({
                       alt=""
                       width={screen.dark.width}
                       height={screen.dark.height}
-                      sizes="(min-width: 1280px) 56rem, (min-width: 768px) 72vw, 100vw"
+                      sizes="(min-width: 1280px) 62rem, (min-width: 768px) 78vw, 100vw"
+                    quality={85}
                       className={`${styles.shot} ${styles.shotDark}`}
                       data-on={theme === "dark" || undefined}
                       draggable={false}
@@ -1286,7 +1475,8 @@ export function ShowcaseClient({
                         alt=""
                         width={main.width}
                         height={main.height}
-                        sizes="(min-width: 1280px) 56rem, (min-width: 768px) 72vw, 100vw"
+                        sizes="(min-width: 1280px) 62rem, (min-width: 768px) 78vw, 100vw"
+                    quality={85}
                         className={styles.shot}
                         draggable={false}
                         onLoad={() => markLoaded(main.src)}
@@ -1322,9 +1512,9 @@ export function ShowcaseClient({
                     <span ref={thumbRef} className={styles.railThumb} />
                   </div>
                   {fine && (armed || !hinted) ? (
-                    <span className={styles.armHint} data-idle={!armed || undefined} aria-hidden="true">
+                    <span className={styles.armHint} data-idle={!armed || undefined} data-edge={(armed && edge) || undefined} aria-hidden="true">
                       <span className={styles.armDot} />
-                      {armed ? ui.armOn : ui.armIdle}
+                      {armed ? (edge ? ui.armEdge : ui.armOn) : ui.armIdle}
                     </span>
                   ) : null}
                 </>
@@ -1383,37 +1573,11 @@ export function ShowcaseClient({
         Uma faixa só sob a moldura: percorrer e capítulos (uma régua). Nas telas
         estreitas, também as anotações e as ferramentas do aparelho.
       */}
-      {tab.layout !== "studio" && (scroll || screen.video || (notesInDock && hotspots.length) || single) ? (
+      {tab.layout !== "studio" && !dockless && (scroll || screen.video || (notesInDock && hotspots.length) || single) ? (
         <div className={styles.dock}>
-          {scroll || screen.video || screen.chapters ? (
+          {(single && screen.video) || screen.chapters ? (
             <div className={styles.dockRow}>
-              {scroll && !single ? (
-                <button type="button" className="btn btn-secondary btn-sm" aria-pressed={playing} onClick={togglePlay}>
-                  <span aria-hidden="true" className={styles.playIcon} data-playing={playing || undefined} />
-                  {playing ? ui.pause : ui.play}
-                </button>
-              ) : null}
-              {screen.video ? (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  aria-pressed={videoOn && !reduced}
-                  onClick={() => {
-                    const v = videoRef.current;
-                    if (!v) return;
-                    if (v.paused) {
-                      setVideoOn(true);
-                      void v.play().catch(() => {});
-                    } else {
-                      setVideoOn(false);
-                      v.pause();
-                    }
-                  }}
-                >
-                  <span aria-hidden="true" className={styles.playIcon} data-playing={(videoOn && !reduced) || undefined} />
-                  {videoOn && !reduced ? ui.pause : ui.playVideo}
-                </button>
-              ) : null}
+              {single && screen.video ? videoBtn("btn btn-secondary btn-sm") : null}
               {screen.chapters ? (
                 <nav ref={chaptersRef} className={styles.chapters} aria-label={ui.chapters}>
                   {screen.chapters.map((c, i) => (
@@ -1473,13 +1637,13 @@ export function ShowcaseClient({
           {single ? (
             // Aparelho por vez: percorrer, rolar e ampliar numa barra de colunas iguais.
             <div className={styles.dockTools}>
-              {scroll ? (
+              {scroll && (!phonePage || phoneTall) ? (
                 <button type="button" className="btn btn-secondary btn-sm" aria-pressed={playing} onClick={togglePlay}>
                   <span aria-hidden="true" className={styles.playIcon} data-playing={playing || undefined} />
-                  {playing ? ui.pause : ui.play}
+                  {playing ? ui.pause : <Lbl long={ui.play} short={ui.short.play} />}
                 </button>
               ) : null}
-              {phonePage && scroll && mobile ? (
+              {phonePage && scroll && mobile && phoneTall ? (
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
@@ -1491,7 +1655,11 @@ export function ShowcaseClient({
                     setPhoneScroll((v) => !v);
                   }}
                 >
-                  {phoneScroll ? ui.phoneScrollExit : ui.phoneScroll}
+                  {phoneScroll ? (
+                    <Lbl long={ui.phoneScrollExit} short={ui.short.phoneScrollExit} />
+                  ) : (
+                    <Lbl long={ui.phoneScroll} short={ui.short.phoneScroll} />
+                  )}
                 </button>
               ) : null}
               <button
@@ -1530,14 +1698,24 @@ export function ShowcaseClient({
               aria-pressed={i === sIdx}
               onClick={() => selectScreen(i)}
             >
-              <span className={styles.thumbImg}>
-                <Image
-                  src={phonePage && sc.mobile ? sc.mobile.src : sc.desktop.src}
-                  alt=""
-                  fill
-                  sizes="10rem"
-                  className={styles.thumbPic}
-                />
+              <span className={styles.thumbImg} data-failed={thumbFail[sc.id] || undefined}>
+                {thumbFail[sc.id] ? (
+                  <span className={styles.thumbFallback} aria-hidden="true">
+                    {sc.path}
+                  </span>
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element -- miniatura estática de 320 px, já otimizada */
+                  <img
+                    src={thumbOf(phonePage && sc.mobile ? sc.mobile.src : sc.desktop.src)}
+                    alt=""
+                    width={320}
+                    height={200}
+                    loading="lazy"
+                    decoding="async"
+                    className={styles.thumbPic}
+                    onError={() => setThumbFail((f) => ({ ...f, [sc.id]: true }))}
+                  />
+                )}
               </span>
               <span className={styles.thumbLabel}>{sc.label}</span>
             </button>
@@ -1572,6 +1750,12 @@ export function ShowcaseClient({
                 <span className={styles.dFict}> · {ui.fictitious}</span>
               </span>
               <span className={styles.dTools}>
+                {lbPos > 0.02 ? (
+                  <button type="button" className={`btn btn-ghost btn-sm ${styles.dTop}`} onClick={stageToTop}>
+                    <Arrow dir="up" />
+                    {ui.toTop}
+                  </button>
+                ) : null}
                 {nScreens > 1 ? (
                   <>
                     <button
@@ -1604,19 +1788,37 @@ export function ShowcaseClient({
                 </button>
               </span>
             </div>
+            {/* Onde a captura alta está: abre no mesmo trecho da moldura, não no topo. */}
+            {lbPos >= 0 ? (
+              <span
+                className={styles.dPos}
+                role="progressbar"
+                aria-label={ui.position}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(lbPos * 100)}
+              >
+                <span style={{ transform: `scaleX(${Math.max(0.02, lbPos)})` }} />
+              </span>
+            ) : null}
             {lbMobile && mobile ? (
-              <div className={styles.dStage} data-tall="" data-phone="">
+              <div className={styles.dStage} data-tall="" data-phone="" onScroll={onStageScroll}>
                 <div className={styles.dPhone}>
-                  {(mobile.parts ?? [mobile.src]).map((src, k) => (
+                  {/*
+                    Fatias de ~2700 px, cada uma só baixa e decodifica perto da vista
+                    (lazy): a landing inteira empilhada de uma vez travava celulares.
+                  */}
+                  {(mobile.parts ?? [mobile.src]).map((src, k, all) => (
                     <Image
                       key={src}
                       src={src}
                       alt={k === 0 ? mobile.alt : ""}
                       width={mobile.width}
-                      height={partH}
+                      height={tileH(mobile, k, all.length)}
                       sizes="(max-width: 480px) 100vw, 26rem"
                       quality={70}
-                      priority={k === 0}
+                      loading={k === 0 ? "eager" : "lazy"}
+                      decoding="async"
                     />
                   ))}
                 </div>
@@ -1624,12 +1826,32 @@ export function ShowcaseClient({
             ) : (
               <div
                 className={styles.dStage}
-                data-tall={main.height / main.width > 1.2 || undefined}
+                onScroll={onStageScroll}
+                data-tall={(!lbPortrait && main.height / main.width > (main.width >= 2000 ? LB_TALL : 1.2)) || undefined}
+                data-portrait={lbPortrait || undefined}
                 data-pan={(narrow && main.width >= 2000) || undefined}
+                style={lbPortrait ? ({ "--nat-h": `${main.height / (main.width >= 2000 ? 2 : 1)}px` } as CSSProperties) : undefined}
               >
                 {main.animated ? (
                   /* eslint-disable-next-line @next/next/no-img-element -- WebP animado, servido como está */
                   <img src={reduced && main.poster ? main.poster : main.src} alt={main.alt} width={main.width} height={main.height} style={{ maxWidth: lbMax }} />
+                ) : main.parts && !narrow ? (
+                  // Captura muito alta: fatias empilhadas, cada uma só baixa perto da vista.
+                  <div className={styles.dTiles} style={{ maxWidth: lbMax }} role="img" aria-label={main.alt}>
+                    {main.parts.map((src, k, all) => (
+                      <Image
+                        key={src}
+                        src={src}
+                        alt=""
+                        width={main.width}
+                        height={tileH(main, k, all.length)}
+                        sizes={`min(100vw, ${cssWidth(main)}px)`}
+                        quality={85}
+                        loading={k === 0 ? "eager" : "lazy"}
+                        decoding="async"
+                      />
+                    ))}
+                  </div>
                 ) : (
                   // Versão redimensionada pelo next/image: no celular não baixa o original de 2880 px.
                   <Image
@@ -1639,7 +1861,7 @@ export function ShowcaseClient({
                     width={main.width}
                     height={main.height}
                     sizes={narrow && main.width >= 2000 ? "1000px" : `min(100vw, ${cssWidth(main)}px)`}
-                    quality={80}
+                    quality={85}
                     priority
                     style={{ maxWidth: lbMax }}
                   />

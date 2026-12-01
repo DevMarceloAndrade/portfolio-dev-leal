@@ -115,6 +115,10 @@
   font-weight: 600;
   letter-spacing: -0.01em;
 }
+.labelTight {
+  font-size: 14.5px;
+  letter-spacing: -0.02em;
+}
 .sub {
   fill: var(--text-3);
   font-family: var(--font-mono);

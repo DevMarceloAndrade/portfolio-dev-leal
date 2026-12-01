@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, type Variants } from "motion/react";
+import { m, type Variants } from "motion/react";
 import type { ReactNode } from "react";
 import { usePrefersReducedMotion } from "./use-reduced";
 
@@ -46,7 +46,11 @@ export interface RevealProps {
   duration?: number;
   className?: string;
   as?: Tag;
-  /** Fração visível para disparar (0–1). */
+  /**
+   * Fração visível para disparar (0–1). Baixa por padrão: em blocos altos
+   * (vitrine, demo do Mapa, gate do Método) 15% eram centenas de px em branco
+   * antes de a entrada começar.
+   */
   amount?: number;
   /** Se true, os filhos diretos `<Reveal.Item>`/motion recebem stagger. */
   stagger?: number;
@@ -65,12 +69,12 @@ export function Reveal({
   duration = 0.8,
   className,
   as = "div",
-  amount = 0.15,
+  amount = 0.04,
   stagger,
   id,
 }: RevealProps) {
   const reduced = usePrefersReducedMotion();
-  const Comp = motion[as] as typeof motion.div;
+  const Comp = m[as] as typeof m.div;
   const base = VARIANTS[variant];
   // Blur é para texto corrido: curto e quase sem espera, para não parecer bug de renderização.
   const isBlur = variant === "blur";
@@ -90,16 +94,16 @@ export function Reveal({
     // O Chrome conta o clip-path na interseção: um elemento todo recortado
     // nunca "entra" na tela. Quem observa é um invólucro sem recorte.
     return (
-      <motion.div
+      <m.div
         id={id}
         initial={reduced ? false : "hidden"}
         whileInView="shown"
-        viewport={{ once: true, amount, margin: "0px 0px 8% 0px" }}
+        viewport={{ once: true, amount, margin: "0px 0px 25% 0px" }}
       >
         <Comp className={className} variants={variants} data-reveal="">
           {children}
         </Comp>
-      </motion.div>
+      </m.div>
     );
   }
   return (
@@ -110,7 +114,7 @@ export function Reveal({
       data-reveal=""
       initial={reduced ? false : "hidden"}
       whileInView="shown"
-      viewport={{ once: true, amount, margin: "0px 0px 8% 0px" }}
+      viewport={{ once: true, amount, margin: "0px 0px 25% 0px" }}
     >
       {children}
     </Comp>
@@ -130,7 +134,7 @@ export function RevealItem({
   as?: Tag;
 }) {
   const reduced = usePrefersReducedMotion();
-  const Comp = motion[as] as typeof motion.div;
+  const Comp = m[as] as typeof m.div;
   const base = VARIANTS[variant];
   return (
     <Comp

@@ -81,6 +81,13 @@
   overscroll-behavior: contain;
 }
 
+/* Com mais saída abaixo, as últimas linhas visíveis somem num degradê em vez
+ * de ficarem legíveis por baixo da pílula "continua abaixo". */
+.output[data-more] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3.25rem), rgb(0 0 0 / 0.08) calc(100% - 0.5rem));
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3.25rem), rgb(0 0 0 / 0.08) calc(100% - 0.5rem));
+}
+
 .entryIn {
   animation: entry-in 260ms var(--curve-out-expo) both;
 }
@@ -383,5 +390,68 @@
   from {
     opacity: 0;
     transform: translateX(32px);
+  }
+}
+
+/* Saída maior que a caixa: esmaecido embaixo + pílula que rola até o fim. */
+.more {
+  position: absolute;
+  left: 50%;
+  bottom: 0.4rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid rgb(198 255 61 / 0.45);
+  border-radius: 999px;
+  background: rgb(5 6 11 / 0.92);
+  font-size: 0.75rem;
+  color: var(--text);
+  transform: translateX(-50%);
+  cursor: pointer;
+  animation: more-in 0.3s var(--curve-out-expo);
+}
+.more:hover {
+  border-color: var(--lime);
+}
+@keyframes more-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+.closeX {
+  display: none;
+}
+@media (pointer: coarse) {
+  .closeBtn {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin: -0.5rem -0.5rem -0.5rem 0;
+  }
+  .closeKey {
+    display: none;
+  }
+  .closeX {
+    display: inline;
+    font-size: 1rem;
+  }
+}
+
+/* Sugestões numa linha só (celular, depois do 1º comando): fade na borda indica que rola. */
+@media (max-width: 639px) {
+  .chipsRow {
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+    padding-right: 1.5rem;
+  }
+  .chipsRow::-webkit-scrollbar {
+    display: none;
   }
 }

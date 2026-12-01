@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useMotionValue, useSpring } from "motion/react";
+import { m, useMotionValue, useSpring } from "motion/react";
 import type { PointerEvent, ReactNode } from "react";
 import { useFinePointer, usePrefersReducedMotion } from "./use-reduced";
 
@@ -37,13 +37,13 @@ export function Magnetic({ children, strength = 0.3, className }: MagneticProps)
   }
 
   return (
-    <motion.span
+    <m.span
       className={["inline-block", className].filter(Boolean).join(" ")}
       style={{ x: sx, y: sy }}
       onPointerMove={move}
       onPointerLeave={leave}
     >
       {children}
-    </motion.span>
+    </m.span>
   );
 }

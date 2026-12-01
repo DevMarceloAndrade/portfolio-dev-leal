@@ -44,6 +44,8 @@ export type GraphEngine = {
   /** Fração da tela coberta por painéis (gaveta do terminal): o foco desvia para a área livre. */
   setInsets: (insets: { right: number; bottom: number }) => void;
   setRunning: (running: boolean) => void;
+  /** Pausa (false) ou retoma o movimento automático (giro, pulsos, poeira). Arrastar e zoom seguem funcionando. */
+  setMotion: (on: boolean) => void;
   dispose: () => void;
 };
 

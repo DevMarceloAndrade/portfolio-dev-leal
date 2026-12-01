@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePrefersReducedMotion } from "@/components/fx";
 import { RunCommandButton } from "@/components/home/run-command-button";
+import { AutoToggle } from "./auto-toggle";
 import styles from "./map-demo.module.css";
 
 export type MapDemoRun = {
@@ -127,14 +128,12 @@ export function MapDemo({ runs, strings, lang }: { runs: MapDemoRun[]; strings: 
           </span>
           <span className={styles.barTitle}>~/app-da-equipe</span>
           {!reduced && auto ? (
-            <button type="button" className={`btn btn-ghost btn-sm ${styles.replay}`} onClick={() => setAuto(false)}>
-              {strings.pause}
-            </button>
+            <AutoToggle paused={false} pauseLabel={strings.pause} playLabel={strings.play} onClick={() => setAuto(false)} className={styles.replay} />
           ) : null}
           {!reduced && !auto ? (
             <button
               type="button"
-              className={`btn btn-ghost btn-sm ${styles.replay}`}
+              className={`btn btn-secondary btn-sm ${styles.replay}`}
               onClick={() => {
                 setPicked(true);
                 setNonce((n) => n + 1);
@@ -201,7 +200,7 @@ export function MapDemo({ runs, strings, lang }: { runs: MapDemoRun[]; strings: 
 
       <figcaption className={styles.caption}>
         <span>{strings.caption}</span>
-        <RunCommandButton cmd={`${strings.terminalVerb} ${run.query}`} label={strings.runInTerminal} />
+        <RunCommandButton cmd={`${strings.terminalVerb} ${run.query}`} label={strings.runInTerminal} className="btn btn-terminal" />
       </figcaption>
     </figure>
   );

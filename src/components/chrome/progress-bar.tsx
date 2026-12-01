@@ -20,7 +20,8 @@ export function ProgressBar({ label }: { label: string }) {
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
     }
-    update();
+    // Fora da hidratação: a leitura de scrollHeight forçava layout síncrono.
+    schedule();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {

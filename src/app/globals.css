@@ -344,6 +344,8 @@
     border-radius: var(--btn-r);
     font-family: var(--font-sans);
     font-size: 0.9375rem;
+    /* Em 1x, "no terminal" parecia "noterminal" (o "t" quase sem respiro à esquerda). */
+    word-spacing: 0.04em;
     font-weight: 550;
     line-height: 1;
     letter-spacing: -0.005em;
@@ -756,6 +758,16 @@
   }
   /* <Reveal> sai do servidor no estado inicial (opacity 0, deslocado). Com
      movimento reduzido o conteúdo aparece já no HTML, antes da hidratação. */
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+  }
+}
+
+/* Sem JS (chunk que falhou, bloqueador, leitura offline): nada fica escondido atrás do <Reveal>. */
+@media (scripting: none) {
   [data-reveal] {
     opacity: 1 !important;
     transform: none !important;

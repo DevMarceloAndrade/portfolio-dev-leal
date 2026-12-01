@@ -13,6 +13,7 @@ import { BootSequence } from "../boot-sequence";
 import { CommandPalette } from "../command-palette";
 import { Terminal } from "../terminal/terminal";
 import { TerminalProvider } from "../terminal/terminal-provider";
+import { MotionProvider } from "../fx/motion-provider";
 import { CursorGlow } from "./cursor-glow";
 import { ProgressBar } from "./progress-bar";
 import { SiteFooter } from "./site-footer";
@@ -39,6 +40,7 @@ export function SiteChrome({ lang, children, boot = true }: { lang: Locale; chil
 
   return (
     <TerminalProvider lang={lang}>
+      <MotionProvider>
       <a className="skip-link" href="#conteudo">
         {c.nav.skipToContent}
       </a>
@@ -71,6 +73,7 @@ export function SiteChrome({ lang, children, boot = true }: { lang: Locale; chil
       <Terminal lang={lang} variant="overlay" />
       <CommandPalette lang={lang} />
       {boot ? <BootSequence lang={lang} /> : null}
+      </MotionProvider>
     </TerminalProvider>
   );
 }

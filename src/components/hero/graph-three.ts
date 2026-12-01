@@ -497,17 +497,26 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
    * nunca no quadro (sem leitura de layout por frame).
    */
   const avoid: number[] = [];
+  /**
+   * Blocos de texto do hero (título, tagline, parágrafo): sem rótulos por
+   * cima fora do modo explorar. No desktop a coluna já é bloqueada inteira;
+   * abaixo de 1024 px o grafo ocupa a largura toda e precisa destes recortes.
+   */
+  const avoidText: number[] = [];
   const measureAvoid = () => {
     avoid.length = 0;
+    avoidText.length = 0;
     const c = canvas.getBoundingClientRect();
     const els = [...document.querySelectorAll<HTMLElement>("[data-graph-avoid]")];
     const head = document.querySelector<HTMLElement>("header [data-graph-avoid-bar], header");
     if (head) els.push(head);
-    for (const el of els) {
+    const push = (list: number[], el: HTMLElement) => {
       const r = el.getBoundingClientRect();
-      if (!r.width) continue;
-      avoid.push(r.left - c.left - 8, r.top - c.top - 8, r.right - c.left + 8, r.bottom - c.top + 8);
-    }
+      if (!r.width) return;
+      list.push(r.left - c.left - 8, r.top - c.top - 8, r.right - c.left + 8, r.bottom - c.top + 8);
+    };
+    for (const el of els) push(avoid, el);
+    if (width < 1024) for (const el of document.querySelectorAll<HTMLElement>("[data-graph-avoid-text]")) push(avoidText, el);
   };
   let avoidRaf = 0;
   const onAvoid = () => {
@@ -523,6 +532,10 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   const hitsAvoid = (x1: number, y1: number, x2: number, y2: number) => {
     for (let b = 0; b < avoid.length; b += 4) {
       if (x1 < avoid[b + 2] && x2 > avoid[b] && y1 < avoid[b + 3] && y2 > avoid[b + 1]) return true;
+    }
+    if (explore) return false;
+    for (let b = 0; b < avoidText.length; b += 4) {
+      if (x1 < avoidText[b + 2] && x2 > avoidText[b] && y1 < avoidText[b + 3] && y2 > avoidText[b + 1]) return true;
     }
     return false;
   };
@@ -587,6 +600,10 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   let raf = 0;
   let last = performance.now();
   const start = last;
+  /** Movimento automático ligado (o botão de pausa do hero desliga). */
+  let motion = true;
+  /** Relógio das animações perpétuas: só anda com o movimento ligado. */
+  let tAnim = 0;
   let width = 1;
   let height = 1;
 
@@ -829,7 +846,11 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       // Sobre um CTA ou o header: tenta o outro lado do nó; se ainda colidir, some.
       const w = Math.min(352, el.textContent.length * 6.8 + 16);
       let x = sx[i] + 14;
+      // Passou da borda direita da tela (celular): vai para o lado esquerdo do nó.
+      if (x + w > width - 16) x = sx[i] - 14 - w;
       if (hitsAvoid(x, sy[i] - 10, x + w, sy[i] + 10)) x = sx[i] - 14 - w;
+      // Ainda sem espaço: preso dentro da tela.
+      x = Math.min(x, width - 16 - w);
       const hidden = labelBlocked(x, sy[i], false) || x < 4 || hitsAvoid(x, sy[i] - 10, x + w, sy[i] + 10);
       el.style.opacity = hidden ? "0" : Math.min(1, lit[i] * 1.3).toFixed(3);
       el.style.transform = `translate(${Math.round(x)}px, ${Math.round(sy[i] - 10)}px)`;
@@ -1061,19 +1082,20 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     let changed = dirty;
 
     if (!reduced) {
-      shared.uTime.value = t;
+      if (motion) tAnim += dt;
+      shared.uTime.value = tAnim;
       if (shared.uIntro.value < 1) shared.uIntro.value = Math.min(1, t / 2.2);
       if (focusing) {
         q.slerp(qTarget, easeK(dt, 2.2));
       } else if (!drag.active) {
-        // Inércia do arrasto + rotação automática lenta.
+        // Inércia do arrasto + rotação automática lenta (desligada na pausa).
         drag.vx *= 0.94;
         drag.vy *= 0.94;
-        rotateBy(drag.vx + dt * 0.07, drag.vy);
+        rotateBy(drag.vx + (motion ? dt * 0.07 : 0), drag.vy);
       }
       parallax.x += (parallax.tx - parallax.x) * easeK(dt, 3);
       parallax.y += (parallax.ty - parallax.y) * easeK(dt, 3);
-      dust.rotation.y = t * 0.008;
+      dust.rotation.y = tAnim * 0.008;
       changed = true;
     } else {
       parallax.x = 0;
@@ -1239,6 +1261,10 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     setRunning(r: boolean) {
       if (r && !running) last = performance.now();
       running = r;
+      dirty = true;
+    },
+    setMotion(on: boolean) {
+      motion = on;
       dirty = true;
     },
     dispose() {

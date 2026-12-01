@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useScroll, useSpring } from "motion/react";
+import { m, useScroll, useSpring } from "motion/react";
 import { useRef, type ReactNode } from "react";
 import { usePrefersReducedMotion } from "@/components/fx";
 
@@ -25,7 +25,7 @@ export function TimelineTrack({
   return (
     <div ref={ref} className={["relative", className].filter(Boolean).join(" ")}>
       <div aria-hidden="true" className={`${lineClassName} bg-border`} />
-      <motion.div
+      <m.div
         aria-hidden="true"
         className={`${lineClassName} origin-top`}
         style={{

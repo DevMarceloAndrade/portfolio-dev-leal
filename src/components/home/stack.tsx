@@ -4,6 +4,7 @@ import { homeUi } from "@/content/home-ui";
 import type { Locale } from "@/lib/i18n";
 import { Reveal, RevealItem, SpotlightCard } from "@/components/fx";
 import { SectionHead } from "./section-head";
+import { MarqueePause } from "./marquee-pause";
 import styles from "./stack.module.css";
 
 /** Tecnologias entre crases nos textos, sem repetição. */
@@ -36,19 +37,19 @@ function StackText({ text }: { text: string }) {
 
 // Grade assimétrica (12 colunas no desktop).
 const SPANS = ["lg:col-span-7", "lg:col-span-5", "lg:col-span-5", "lg:col-span-7", "lg:col-span-7", "lg:col-span-5"];
-const COLORS = ["rgb(124 92 255)", "rgb(44 229 255)", "rgb(198 255 61)", "rgb(255 61 154)", "rgb(124 92 255)", "rgb(44 229 255)"];
-const CSS = ["var(--violet)", "var(--cyan)", "var(--lime)", "var(--magenta)", "var(--violet)", "var(--cyan)"];
-const TEXT = ["text-violet-text", "text-cyan", "text-lime", "text-magenta", "text-violet-text", "text-cyan"];
+// Um acento só (ciano, no hover) para todos os grupos: a seção vem logo depois
+// da Trajetória dessaturada e não pode virar arco-íris (mesma regra do SectionHead).
+const SPOT = "rgb(44 229 255)";
 
 function Marquee({ items, reverse, label }: { items: string[]; reverse?: boolean; label?: string }) {
   const row = (hidden: boolean) => (
     <ul className="flex shrink-0 items-center gap-10 pr-10" aria-hidden={hidden || undefined} aria-label={hidden ? undefined : label}>
-      {items.map((t, i) => (
+      {items.map((t) => (
         <li key={t} className="flex items-center gap-10 whitespace-nowrap">
-          <span className={styles.word} style={{ "--c": CSS[i % CSS.length] } as CSSProperties}>
+          <span className={styles.word}>
             {t}
           </span>
-          <span aria-hidden="true" className="text-violet">
+          <span aria-hidden="true" className="text-text-3">
             ✦
           </span>
         </li>
@@ -86,30 +87,33 @@ export function StackSection({ lang }: { lang: Locale }) {
         <SectionHead heading={s.heading} titleId={titleId} accent="cyan" hideTitle numeral={false} />
       </div>
 
-      <div className="mt-8 -rotate-2 space-y-3 border-y border-border bg-bg/70 py-6">
+      <div id={`${anchor}-faixa`} className={`${styles.band} mt-8 -rotate-2 space-y-3 border-y border-border bg-bg/70 py-6`}>
         <Marquee items={all.slice(0, half)} label={ui.stack.marqueeLabel} />
         <Marquee items={all.slice(half)} reverse />
       </div>
+      <div className="container-page relative mt-5 flex justify-end">
+        <MarqueePause pause={ui.stack.pause} resume={ui.stack.resume} controls={`${anchor}-faixa`} />
+      </div>
 
-      <div className="container-page mt-14">
+      <div className="container-page mt-8">
         <Reveal as="ul" variant="up" stagger={0.06} amount={0.1} className="grid gap-4 lg:grid-cols-12">
           {s.groups.map((g, i) => {
             const chips = terms([g.body]);
             return (
               <RevealItem as="li" key={g.id} variant={i % 2 ? "scale" : "up"} className={`min-w-0 ${SPANS[i % SPANS.length]}`}>
                 <SpotlightCard
-                  color={COLORS[i % COLORS.length]}
-                  className="group h-full rounded-panel border border-border bg-surface/60 p-6 backdrop-blur-sm transition-colors hover:border-border-strong md:p-8"
+                  color={SPOT}
+                  className={`${styles.card} group h-full rounded-panel border border-border bg-surface/60 p-6 backdrop-blur-sm md:p-8`}
                 >
                   <div className="flex items-baseline justify-between gap-4">
-                    <h3 className={`text-h3 font-bold ${TEXT[i % TEXT.length]}`}>{g.title}</h3>
-                    <span aria-hidden="true" className="font-mono text-label text-text-3 tabular">
+                    <h3 className="text-h3 font-bold text-text">{g.title}</h3>
+                    <span aria-hidden="true" className={`${styles.num} font-mono text-label text-text-3 tabular`}>
                       {String(i + 1).padStart(2, "0")}
                     </span>
                   </div>
                   <ul className="mt-4 flex flex-wrap gap-2" aria-label="Stack">
                     {chips.map((t) => (
-                      <li key={t} className={styles.chip} style={{ "--c": CSS[i % CSS.length] } as CSSProperties}>
+                      <li key={t} className={styles.chip}>
                         {t}
                       </li>
                     ))}
