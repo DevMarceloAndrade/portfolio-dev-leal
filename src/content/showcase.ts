@@ -16,6 +16,25 @@ import type { Locale } from "./types";
 
 type L = Record<Locale, string>;
 
+/**
+ * Homologação da landing e do portal do cliente, mantida no ar para este
+ * portfólio. Não manda X-Frame-Options nem frame-ancestors (conferido em
+ * 1/dez/2026), então pode ser embutida. O painel da equipe bloqueia iframe.
+ */
+export const FOCO_LIVE_URL = "https://foco-contabilidade.vercel.app";
+
+/**
+ * O Tino chegando ao hero, gravado da homologação em 2,5x só na área dele
+ * (setas e legendas da etapa ocultas): pulo, "Vamos conversar?" e o balão de
+ * apresentação. O pôster é o último quadro, usado com movimento reduzido.
+ */
+export const tinoLoop = {
+  src: "/work/foco/v3-tino-loop.webm",
+  poster: "/work/foco/v3-tino-loop-poster.webp",
+  width: 466,
+  height: 670,
+};
+
 /** x/y: onde o marcador fica (num espaço vazio ao lado); tx/ty: o ponto que ele explica (realçado ao abrir). */
 export type ShowcaseHotspot = { x: number; y: number; tx?: number; ty?: number; title: L; text: L };
 export type ShowcaseChapter = { y: number; my: number; label: L };
@@ -39,6 +58,17 @@ export type ShowcaseScreen = {
   /** Captura com a barra lateral do portal: os ícones dela viram atalhos. */
   sidebar?: boolean;
   video?: { src: string; poster: string };
+  /** Segundo da gravação em que a tela "acontece" (atalhos que levam a ela pulam para lá). */
+  videoAt?: number;
+  /** Miniatura própria (recorte do momento que define a tela), em vez da redução da captura. */
+  thumb?: string;
+  /** Vídeo do aparelho (celular), no lugar da captura; o pôster serve de quadro parado. */
+  mobileVideo?: { src: string; poster: string };
+  /**
+   * Tela com versão ao vivo: a moldura pode trocar a gravação por um iframe do
+   * site publicado (só por ação do visitante, nunca no carregamento).
+   */
+  live?: { url: string; title: L };
   /** "scroll": a captura rola dentro da moldura; "contain": cabe inteira. */
   fit?: "scroll" | "contain";
   chapters?: ShowcaseChapter[];
@@ -76,72 +106,78 @@ export const focoShowcase: ShowcaseTab[] = [
     label: { pt: "Landing", en: "Landing" },
     short: { pt: "Landing", en: "Landing" },
     blurb: {
-      pt: "Site comercial para médicos PJ. Uma página longa, com explicações fiscais desenhadas como peças de papel.",
-      en: "Marketing site for doctors who run their own company. One long page, with tax explanations drawn as paper pieces.",
+      pt: "Site comercial para médicos PJ, no ar em homologação. Animações de abertura e de rolagem, simuladores que se mexem sozinhos e o Tino, o assistente da Foco, em 3D.",
+      en: "Marketing site for doctors who run their own company, live in a staging deployment. Load and scroll animations, simulators that move on their own, and Tino, the firm's assistant, in 3D.",
     },
     layout: "browser+phone",
     screens: [
       {
-        id: "landing-full",
-        label: { pt: "Página inteira", en: "Whole page" },
-        desktop: "foco-landing-full",
-        mobile: "foco-landing-full-m",
-        mobileCover: "/work/foco/landing-hero-m.webp",
-        path: "foco / landing",
-        fit: "scroll",
-        chapters: [
-          { y: 0, my: 0, label: { pt: "Abertura", en: "Hero" } },
-          { y: 0.125, my: 0.148, label: { pt: "Fator R", en: "Factor R" } },
-          { y: 0.231, my: 0.26, label: { pt: "Equiparação", en: "Hospital regime" } },
-          { y: 0.375, my: 0.374, label: { pt: "Como funciona", en: "How it works" } },
-          { y: 0.558, my: 0.568, label: { pt: "Planos", en: "Plans" } },
-          { y: 0.73, my: 0.763, label: { pt: "Dúvidas", en: "FAQ" } },
-          { y: 0.836, my: 0.847, label: { pt: "Contato", en: "Contact" } },
-        ],
+        id: "abertura",
+        label: { pt: "Abertura", en: "Opening" },
+        desktop: "foco-landing-hero",
+        mobile: "foco-landing-mobile",
+        path: "foco-contabilidade.vercel.app",
+        fit: "contain",
+        video: { src: "/work/foco/v2-landing-hero.webm", poster: "/work/foco/v2-landing-hero-poster.webp" },
+        mobileVideo: { src: "/work/foco/v2-landing-mobile.webm", poster: "/work/foco/v2-landing-mobile-poster.webp" },
+        live: {
+          url: FOCO_LIVE_URL,
+          title: {
+            pt: "Landing da Foco Contabilidade, ao vivo (homologação)",
+            en: "Foco Contabilidade landing page, live (staging)",
+          },
+        },
+      },
+      {
+        id: "rolagem",
+        label: { pt: "Rolagem animada", en: "Scroll animations" },
+        desktop: "foco-landing-fator-r",
+        mobile: "foco-landing-mobile",
+        path: "foco-contabilidade.vercel.app",
+        fit: "contain",
+        video: { src: "/work/foco/v2-landing-rolagem.webm", poster: "/work/foco/v2-landing-rolagem-poster.webp" },
+        thumb: "/work/foco/thumbs/v2-thumb-rolagem.webp",
+        mobileVideo: { src: "/work/foco/v2-landing-mobile.webm", poster: "/work/foco/v2-landing-mobile-poster.webp" },
+      },
+      {
+        id: "tino",
+        label: { pt: "Tino no chat", en: "Tino in the chat" },
+        desktop: "foco-tino-chat",
+        mobile: "foco-tino-chat-m",
+        path: "foco-contabilidade.vercel.app",
+        fit: "contain",
+        video: { src: "/work/foco/v2-tino-chat.webm", poster: "/work/foco/v2-tino-chat-poster.webp" },
+        videoAt: 5,
+        thumb: "/work/foco/thumbs/v3-thumb-tino-chat.webp",
+      },
+      {
+        id: "tino-pedido",
+        label: { pt: "Pedido ao Tino", en: "Asking Tino" },
+        desktop: "foco-tino-faz",
+        thumb: "/work/foco/thumbs/v3-thumb-tino-pedido.webp",
+        path: "foco-contabilidade.vercel.app",
+        fit: "contain",
         hotspots: [
           {
-            x: 0.03,
-            y: 0.03,
-            title: { pt: "Mensagem → lançamento → NFS-e", en: "Message → entry → invoice" },
+            x: 0.355,
+            y: 0.43,
+            tx: 0.18,
+            ty: 0.53,
+            title: { pt: "Você pede, ele prepara, você confirma", en: "You ask, he prepares, you confirm" },
             text: {
-              pt: "A abertura conta o serviço como um fluxo: a mensagem do cliente vira lançamento contábil e depois nota fiscal, com revisão humana no meio.",
-              en: "The hero tells the service as a flow: the client's message becomes a bookkeeping entry and then an invoice, with human review in between.",
+              pt: "Os três passos da seção. O último é o que importa: nada muda sem um “sim” escrito do cliente.",
+              en: "The section's three steps. The last one is the point: nothing changes without the client's written “yes”.",
             },
           },
           {
-            x: 0.03,
-            y: 0.155,
-            title: { pt: "Fator R com um caso simulado", en: "Factor R with a simulated case" },
+            x: 0.83,
+            y: 0.3,
+            tx: 0.6,
+            ty: 0.66,
+            title: { pt: "Chat de exemplo, que se digita sozinho", en: "A sample chat that types itself" },
             text: {
-              pt: "O mesmo faturamento no Anexo III e no Anexo V, lado a lado, com alíquota efetiva e DAS do mês. A seção avisa que é uma simulação.",
-              en: "The same revenue under Annex III and Annex V, side by side, with the effective rate and the monthly tax. The section says it is a simulation.",
-            },
-          },
-          {
-            x: 0.03,
-            y: 0.259,
-            title: { pt: "Equiparação hospitalar", en: "Hospital-equivalence regime" },
-            text: {
-              pt: "Tabela de IRPJ, CSLL, PIS e COFINS com e sem o benefício, com a base legal e os requisitos logo abaixo.",
-              en: "A table of the four federal taxes with and without the benefit, with the legal basis and requirements right below.",
-            },
-          },
-          {
-            x: 0.03,
-            y: 0.596,
-            title: { pt: "Planos como fichas impressas", en: "Plans as printed cards" },
-            text: {
-              pt: "MEI, Essencial e Empresa como cartões de papel, com uma régua de porte que marca “você aqui”.",
-              en: "Three plans as paper cards, with a company-size scale that marks “you are here”.",
-            },
-          },
-          {
-            x: 0.03,
-            y: 0.861,
-            title: { pt: "Contato mascarado", en: "Masked contact details" },
-            text: {
-              pt: "Nesta captura, telefone e e-mail reais foram trocados por exemplos e os links, desativados.",
-              en: "In this capture, the real phone and e-mail were replaced with placeholders and the links disabled.",
+              pt: "Ao entrar na tela, a conversa roda sozinha: o pedido, “Guias consultadas”, “Preparando o chamado…”. Tem botão Pausar. A seção se apresenta como exemplo ilustrativo com dados fictícios.",
+              en: "When it scrolls into view, the conversation plays by itself: the request, “Guias consultadas”, “Preparando o chamado…”. It has a Pause button. The section labels itself an illustrative example with fictitious data.",
             },
           },
         ],
@@ -662,6 +698,64 @@ export type ShowcaseUi = {
   closeNote: string;
   prevNote: string;
   nextNote: string;
+  /** Modo ao vivo (homologação em iframe) e o bloco do Tino. */
+  live: LiveUi;
+  tino: TinoUi;
+};
+
+export type LiveUi = {
+  /** Selo da barra do navegador com o iframe carregado. */
+  badgeLive: string;
+  /** Selo enquanto o iframe ainda carrega. */
+  badgeConnecting: string;
+  /** Selo de uma gravação (vídeo) ou captura da homologação. */
+  badgeRec: string;
+  badgeShot: string;
+  /** Faixa sobre a moldura, sempre visível na aba. */
+  tag: string;
+  /** Selo neutro da faixa depois de uma tentativa que não carregou (não afirma queda). */
+  tagFailed: string;
+  bar: string;
+  newTab: string;
+  newTabShort: string;
+  /** Botão da faixa que abre o site na moldura (só desktop com ponteiro fino). */
+  open: string;
+  loading: string;
+  slow: string;
+  failed: string;
+  retry: string;
+  interact: string;
+  interactLabel: string;
+  /** Pílula sobre o site ao passar o ponteiro: o primeiro clique só engata. */
+  shieldHint: string;
+  /** A mesma pílula quando o visitante veio de "Ver o Tino ao vivo". */
+  shieldHintTino: string;
+  /** Engatado com o foco do lado de cá (no "Sair do site"): o Esc funciona. */
+  release: string;
+  /** Engatado com o foco dentro do site (outra origem): o Esc fica com o site. */
+  releaseFrame: string;
+  releaseBtn: string;
+  back: string;
+  /** Dica do selo "ao vivo" (passar o ponteiro): é um ambiente de teste. */
+  badgeNote: string;
+  /** Selo do celular enquanto a moldura mostra o site ao vivo. */
+  phoneRec: string;
+  /** Selo "vídeo" nas miniaturas de telas gravadas. */
+  videoTag: string;
+  mobileNote: string;
+};
+
+export type TinoUi = {
+  kicker: string;
+  title: string;
+  body: string;
+  facts: string[];
+  portrait: string;
+  /** Tocar/pausar o loop do Tino. */
+  play: string;
+  pause: string;
+  seeChat: string;
+  seeLive: string;
 };
 
 export const showcaseUi: Record<Locale, ShowcaseUi> = {
@@ -708,6 +802,49 @@ export const showcaseUi: Record<Locale, ShowcaseUi> = {
     desktop: "Desktop",
     mobile: "Celular",
     playVideo: "Tocar",
+    live: {
+      badgeLive: "ao vivo · homologação",
+      badgeConnecting: "conectando…",
+      badgeRec: "gravação",
+      badgeShot: "captura",
+      tag: "no ar · homologação",
+      tagFailed: "homologação",
+      bar: "No ar para este portfólio. “Ver ao vivo aqui” carrega o site nesta moldura, com o Tino em 3D; nada baixa antes do clique.",
+      newTab: "Abrir em nova aba",
+      newTabShort: "Abrir o site",
+      open: "Ver ao vivo aqui",
+      loading: "Conectando à homologação… a gravação segue tocando enquanto isso.",
+      slow: "Está demorando. A gravação segue tocando enquanto isso.",
+      failed: "Não consegui carregar o site aqui; voltamos à gravação. Tente de novo ou abra em nova aba.",
+      retry: "Tentar de novo",
+      interact: "Clique na moldura para usar o site; depois, no Tino, para abrir o chat.",
+      interactLabel: "Usar o site",
+      shieldHint: "Clique para usar o site",
+      shieldHintTino: "Clique para usar o site e falar com o Tino",
+      release: "Usando o site · Esc ou tire o ponteiro da moldura para sair.",
+      releaseFrame: "Usando o site · para sair, tire o ponteiro da moldura ou use “Sair do site”.",
+      releaseBtn: "Sair do site",
+      back: "Voltar à gravação",
+      badgeNote: "Homologação: ambiente de teste, sem dados reais.",
+      phoneRec: "celular · gravação",
+      videoTag: "vídeo",
+      mobileNote: "Aqui você vê a gravação; o site real abre melhor numa nova aba.",
+    },
+    tino: {
+      kicker: "Quem é o Tino",
+      title: "O assistente da Foco, em 3D",
+      body: "O Tino é o mascote e o assistente da Foco. Na landing, ele faz o pré-atendimento: chega ao hero quando a página carrega, acompanha a rolagem no canto e abre o chat quando alguém clica nele. A seção “É só pedir ao Tino” mostra o papel dele no portal: consulta os dados do cliente, diz o que vai fazer e só faz depois de um “sim” escrito.",
+      facts: [
+        "Chega 1–2\u00a0s depois do carregamento e diz “Vamos conversar?”.",
+        "Os olhos seguem o ponteiro. Parado por 40\u00a0s, fica sonolento.",
+        "Com movimento reduzido, aparece já no lugar, sem pulos.",
+      ],
+      portrait: "O Tino chegando ao hero da landing: pula para o lugar, pergunta “Vamos conversar?” e abre o balão “Oi, eu sou o Tino! Dúvida sobre a sua PJ médica? Me pergunta aqui.”",
+      play: "Tocar o Tino",
+      pause: "Pausar o Tino",
+      seeChat: "Ver o Tino no chat",
+      seeLive: "Ver o Tino ao vivo",
+    },
   },
   en: {
     label: "Interactive Foco showcase",
@@ -752,6 +889,49 @@ export const showcaseUi: Record<Locale, ShowcaseUi> = {
     desktop: "Desktop",
     mobile: "Mobile",
     playVideo: "Play",
+    live: {
+      badgeLive: "live · staging",
+      badgeConnecting: "connecting…",
+      badgeRec: "recording",
+      badgeShot: "capture",
+      tag: "online · staging",
+      tagFailed: "staging",
+      bar: "Kept online for this portfolio. “View it live here” loads the site in this frame, 3D Tino included; nothing downloads before you click.",
+      newTab: "Open in a new tab",
+      newTabShort: "Open the site",
+      open: "View it live here",
+      loading: "Connecting to staging… the recording keeps playing meanwhile.",
+      slow: "This is taking a while. The recording keeps playing meanwhile.",
+      failed: "Couldn't load the site here; back to the recording. Try again or open it in a new tab.",
+      retry: "Try again",
+      interact: "Click the frame to use the site, then click Tino to chat.",
+      interactLabel: "Use the site",
+      shieldHint: "Click to use the site",
+      shieldHintTino: "Click to use the site and talk to Tino",
+      release: "Using the site · Esc or move the pointer out of the frame to exit.",
+      releaseFrame: "Using the site · to exit, move the pointer out of the frame or use “Exit site”.",
+      releaseBtn: "Exit site",
+      back: "Back to the recording",
+      badgeNote: "Staging: a test environment, no real data.",
+      phoneRec: "phone · recording",
+      videoTag: "video",
+      mobileNote: "Here you get the recording; the real site works best in a new tab.",
+    },
+    tino: {
+      kicker: "Who Tino is",
+      title: "The firm's assistant, in 3D",
+      body: "Tino is Foco's mascot and assistant. On the landing page he handles first contact: he lands in the hero when the page loads, follows the scroll from the corner and opens the chat when someone clicks him. The “É só pedir ao Tino” (just ask Tino) section shows his role in the portal: he checks the client's data, says what he is about to do and only does it after a written “yes”.",
+      facts: [
+        "Arrives 1–2\u00a0s after load and asks “Vamos conversar?” (shall we talk?).",
+        "His eyes follow the pointer. Left idle for 40\u00a0s, he gets sleepy.",
+        "With reduced motion, he is already in place, no hopping.",
+      ],
+      portrait: "Tino arriving in the landing hero: he hops into place, asks “Vamos conversar?” (shall we talk?) and opens the bubble “Oi, eu sou o Tino! Dúvida sobre a sua PJ médica? Me pergunta aqui.” (Hi, I'm Tino! Questions about your medical company? Ask me here.)",
+      play: "Play Tino",
+      pause: "Pause Tino",
+      seeChat: "See Tino in the chat",
+      seeLive: "See Tino live",
+    },
   },
 };
 
@@ -761,7 +941,7 @@ export const fatorRLab = {
     locale: "pt",
     kicker: "Experimente · Fator R",
     title: "A conta da landing, com os seus números",
-    lead: "Mexa na receita e na folha: o Fator R decide o anexo, e o anexo decide quanto sai de DAS. O caso inicial é o mesmo da captura acima.",
+    lead: "Mexa na receita e na folha: o Fator R decide o anexo, e o anexo decide quanto sai de DAS. O caso inicial parte da mesma receita mensal da seção da landing, R$ 30 mil.",
     revenue: "Receita bruta por mês",
     payroll: "Folha por mês",
     payrollHint: "(pró-labore incluído)",
@@ -780,7 +960,7 @@ export const fatorRLab = {
     locale: "en",
     kicker: "Try it · Factor R",
     title: "The landing's math, with your numbers",
-    lead: "Move revenue and payroll: Factor R picks the annex, and the annex sets the monthly tax. The starting case is the same as in the capture above.",
+    lead: "Move revenue and payroll: Factor R picks the annex, and the annex sets the monthly tax. The starting case uses the same monthly revenue as the landing section, R$ 30k.",
     revenue: "Gross revenue per month",
     payroll: "Payroll per month",
     payrollHint: "(owner's salary included)",

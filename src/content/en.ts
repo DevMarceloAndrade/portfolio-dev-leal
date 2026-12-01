@@ -605,7 +605,7 @@ export const en: SiteContent = {
         kicker: "Case study 01",
         title: "Foco Contabilidade",
         dek:
-          "Six apps for an accounting firm that serves its clients over WhatsApp and issues Brazilian service invoices (NFS-e) for them: an API, a staff dashboard, a client portal, two Android apps and a desktop app. I was the only developer, from September to November 2026, with AI agents implementing and reviewing under a written process. It is in staging.",
+          "Six apps for an accounting firm that serves its clients over WhatsApp and issues Brazilian service invoices (NFS-e) for them: an API, a staff dashboard, a client portal, two Android apps and a desktop app. I was the only developer, from September to November 2026, with AI agents implementing and reviewing under a written process. It is in staging: the landing page and the client portal are deployed there, and the showcase below opens the landing page live.",
         marginalia: {
           role: "Sole developer, working with AI agents",
           period: "Sep–Nov 2026 · 85 days",
@@ -617,7 +617,10 @@ export const en: SiteContent = {
             "Electron 44",
             "Claude Code · Codex · agy",
           ],
-          links: [{ label: "Method, on the home page", href: "/en#method" }],
+          links: [
+            { label: "Live landing page, in staging", href: "https://foco-contabilidade.vercel.app", external: true },
+            { label: "Method, on the home page", href: "/en#method" },
+          ],
           linksNote: "Private repositories.",
         },
       },
@@ -825,7 +828,7 @@ export const en: SiteContent = {
         "Production usage and volume weren't measured: there are no live clients. These numbers describe code, tests and process.",
       // Mostradas na vitrine interativa (src/content/showcase.ts), na ordem das abas.
       figures: [
-        { kind: "image", key: "foco-landing-full" },
+        { kind: "image", key: "foco-landing-hero" },
         { kind: "image", key: "foco-portal-nota" },
         { kind: "image", key: "foco-portal-inicio" },
         { kind: "image", key: "foco-portal-emitir" },
@@ -842,7 +845,7 @@ export const en: SiteContent = {
         { kind: "image", key: "foco-app-equipe" },
       ],
       notYet: [
-        "No live clients: all six repositories are in staging.",
+        "No live clients: all six repositories are in staging. The public address of the landing page and portal is a staging deployment, not production.",
         "NFS-e, eSocial, EFD-Reinf and SERPRO are implemented and tested with mocks and fixtures. Real submission to the government hasn't been measured, and invoicing is off by default.",
         "In the API review, round 2 has covered 44 of 55 items and round 3, 27 of 55.",
         "Of the business-rule decisions on record, implementation started on the API; the dashboard, portal and apps are still queued.",

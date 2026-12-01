@@ -1,0 +1,235 @@
+/* Homologação ao vivo dentro da moldura do navegador da vitrine. */
+
+/* Faixa de estado no topo + área do site. Nada do portfólio fica sobre a landing. */
+.live {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  pointer-events: none;
+}
+
+.live > * {
+  pointer-events: auto;
+}
+
+/*
+ * Altura fixa (cabe até duas linhas de mensagem): trocar de estado (carregando,
+ * convite, usando o site) nunca empurra o site para baixo.
+ */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.75rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #0e1120, #0b0d17);
+}
+
+.bar:focus {
+  outline: none;
+}
+
+.bar:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--cyan);
+}
+
+.msg {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--text);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.barActions {
+  display: inline-flex;
+  flex: none;
+  gap: 0.35rem;
+}
+
+.barBtn {
+  --btn-h: 1.85rem;
+  --btn-r: 0.5rem;
+  gap: 0.45rem;
+}
+
+.kbd {
+  padding: 0 0.3rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* Área do site: transparente enquanto carrega (a gravação segue tocando por baixo). */
+.view {
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.live[data-status="ready"] .view {
+  pointer-events: auto;
+  background: #f4f1ea;
+}
+
+/* O site é desenhado a 1280 px ou mais e reduzido por escala até caber na moldura. */
+.frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  border: 0;
+  background: #f4f1ea;
+  transform-origin: 0 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.5s var(--curve-out-expo);
+}
+
+.live[data-status="ready"] .frame {
+  opacity: 1;
+  visibility: visible;
+}
+
+.spinner {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgb(198 255 61 / 0.2);
+  border-top-color: var(--lime);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Escudo: a roda segue para a página; um clique entrega o ponteiro ao site. */
+.shield {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.shield:hover {
+  box-shadow: inset 0 0 0 2px rgb(44 229 255 / 0.6);
+}
+
+.shield:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--cyan);
+}
+
+/* Pílula do escudo: diz, junto do ponteiro, que o primeiro clique entrega o site. */
+.pill {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid rgb(44 229 255 / 0.45);
+  border-radius: 999px;
+  background: rgb(8 10 18 / 0.9);
+  box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.6);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: var(--text);
+  opacity: 0;
+  transform: translate(-50%, 0.35rem);
+  transition:
+    opacity 0.2s,
+    transform 0.3s var(--curve-out-expo);
+  pointer-events: none;
+}
+
+.pillDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgb(44 229 255 / 0.8);
+}
+
+.shield:hover .pill,
+.shield:focus-visible .pill {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Vindo do bloco do Tino: a pílula já aparece, no lado direito, onde ele pousa. */
+.shield[data-tino] .pill {
+  left: auto;
+  right: 1.25rem;
+  opacity: 1;
+  transform: none;
+}
+
+.shield[data-tino]:hover .pill,
+.shield[data-tino]:focus-visible .pill {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill {
+    transition: none;
+  }
+}
+
+/* Engatado: contorno ciano por cima do site (sem pegar o ponteiro). */
+.live[data-engaged] .view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  box-shadow: inset 0 0 0 2px rgb(44 229 255 / 0.55);
+  pointer-events: none;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 8px rgb(198 255 61 / 0.8);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.live[data-engaged] .dot {
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgb(44 229 255 / 0.8);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot,
+  .spinner {
+    animation: none;
+  }
+}

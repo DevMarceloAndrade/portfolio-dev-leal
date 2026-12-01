@@ -122,53 +122,98 @@ export const figureImages: Record<string, FigureImage> = {
     },
   },
   /* ---------------------------------------------------------------- *
-   * Landing e portal do cliente (v3). Capturas locais com dados
-   * fictícios da fixture de desenvolvimento do próprio projeto; telefone,
-   * e-mail, hospital e município trocados por exemplos antes da captura.
+   * Landing (v4): gravadas da homologação no ar (foco-contabilidade.vercel.app)
+   * em 1/dez/2026, quadro a quadro, em escala 2×. Os exemplos que aparecem
+   * ("Hospital São Lucas", "DAS de setembro") são os ilustrativos da própria
+   * landing. Nenhum enquadramento mostra telefone, e-mail ou dado de cliente.
    * ---------------------------------------------------------------- */
-  "foco-landing-full": {
-    src: "/work/foco/landing-full.webp",
-    // No lightbox: oito fatias de 1860 px, carregadas conforme a rolagem.
-    parts: Array.from({ length: 8 }, (_, i) => `/work/foco/landing-d-${String(i + 1).padStart(2, "0")}.webp`),
-    width: 2880,
-    height: 14876,
-    display: "wide",
-    alt: {
-      pt: "Landing da Foco inteira: abertura com o fluxo mensagem, lançamento contábil e NFS-e; origens de receita; Fator R; equiparação hospitalar; como funciona; sobre; planos; dúvidas; contato e rodapé.",
-      en: "The whole Foco landing page: hero with the message, bookkeeping entry and invoice flow; income sources; Factor R; hospital-equivalence regime; how it works; about; plans; FAQ; contact and footer.",
-    },
-    caption: {
-      pt: "Landing completa: uma página sobre a vida fiscal da PJ médica. Telefone e e-mail foram trocados por exemplos nesta captura.",
-      en: "The full landing page, about the tax routine of a doctor's company. Phone and e-mail were replaced with placeholders in this capture.",
-    },
-  },
-  "foco-landing-full-m": {
-    src: "/work/foco/landing-m-01.webp",
-    // Dez fatias de 2693 px: cada uma decodifica pouco e só baixa quando chega perto da vista.
-    parts: Array.from({ length: 10 }, (_, i) => `/work/foco/landing-m-${String(i + 1).padStart(2, "0")}.webp`),
-    width: 780,
-    height: 26930,
-    display: "phone",
-    alt: {
-      pt: "A mesma landing no celular, em uma coluna.",
-      en: "The same landing page on a phone, in a single column.",
-    },
-    caption: { pt: "Landing completa no celular.", en: "Full landing page on mobile." },
-  },
   "foco-landing-hero": {
-    src: "/work/foco/landing-hero.webp",
+    src: "/work/foco/v2-landing-hero.webp",
     width: 2880,
     height: 1800,
     display: "wide",
     alt: {
-      pt: "Abertura da landing: título “Sua PJ médica, no anexo certo.” e o fluxo mensagem, lançamento contábil e NFS-e saindo em papel pela direita.",
-      en: "Landing hero: the headline “Sua PJ médica, no anexo certo.” and the flow from message to bookkeeping entry to a paper invoice sliding out on the right.",
+      pt: "Abertura da landing da Foco: título “A agilidade da IA. A segurança de ter um contador por perto.”, o fluxo mensagem do cliente, lançamento contábil conferido por dois olhos de IA e NFS-e emitida, o Tino com o balão “Oi, eu sou o Tino!” e a fita da NFS-e saindo da impressora à direita.",
+      en: "The Foco landing hero: the headline “A agilidade da IA. A segurança de ter um contador por perto.”, the flow from client message to a bookkeeping entry checked by two AI reviewers to an issued invoice, Tino with the bubble “Oi, eu sou o Tino!” and the invoice tape coming out of the printer on the right.",
     },
     caption: {
-      pt: "Abertura da landing: a mensagem do cliente vira lançamento contábil e depois NFS-e, com revisão humana no meio.",
-      en: "Landing hero: a client's message becomes a bookkeeping entry, then a service invoice, with human review in between.",
+      pt: "Ao carregar, a landing imprime uma NFS-e de exemplo e o Tino pula para o hero. Da mensagem do cliente à nota, com dois olhos de IA conferindo o lançamento.",
+      en: "On load, the landing prints a sample invoice and Tino hops into the hero. From the client's message to the invoice, with two AI reviewers checking the entry.",
     },
   },
+  "foco-landing-hero-m": {
+    src: "/work/foco/v2-landing-hero-m.webp",
+    width: 780,
+    height: 1688,
+    display: "phone",
+    alt: { pt: "A abertura da landing no celular, em uma coluna.", en: "The landing hero on a phone, in a single column." },
+    caption: { pt: "Abertura no celular.", en: "Hero on mobile." },
+  },
+  "foco-landing-fator-r": {
+    src: "/work/foco/v2-fator-r.webp",
+    width: 2880,
+    height: 1800,
+    display: "wide",
+    alt: {
+      pt: "Seção do Fator R na landing: Anexo III e Anexo V lado a lado, com alíquota efetiva e DAS do mês, os controles de receita e folha e o Tino no canto inferior direito com o balão “Vamos conversar?”.",
+      en: "The Factor R section of the landing: Annex III and Annex V side by side, with the effective rate and the monthly tax, the revenue and payroll sliders, and Tino in the bottom-right corner saying “Vamos conversar?”.",
+    },
+    caption: {
+      pt: "Rolando a página, cada seção anima sozinha: o chat de exemplo se digita, os controles do Fator R se mexem e os números recalculam. O Tino desce para o canto.",
+      en: "As the page scrolls, each section plays its own demo: the sample chat types itself, the Factor R sliders move and the numbers recalculate. Tino settles in the corner.",
+    },
+  },
+  "foco-landing-mobile": {
+    src: "/work/foco/v2-landing-mobile-poster.webp",
+    width: 540,
+    height: 1168,
+    display: "phone",
+    alt: { pt: "A landing no celular, com o Tino acompanhando a rolagem.", en: "The landing on a phone, with Tino following the scroll." },
+    caption: {
+      pt: "No celular, o mesmo fluxo em coluna, com o Tino acompanhando a rolagem.",
+      en: "On mobile, the same flow in a single column, with Tino following the scroll.",
+    },
+  },
+  "foco-tino-chat": {
+    src: "/work/foco/v2-tino-chat.webp",
+    width: 2880,
+    height: 1800,
+    display: "wide",
+    alt: {
+      pt: "Chat de pré-atendimento aberto na landing: painel “Tino, da Foco” com a pergunta “Como podemos ajudar?”, campo de mensagem e o botão Fechar.",
+      en: "The pre-sales chat open on the landing: a “Tino, da Foco” panel asking “Como podemos ajudar?” (how can we help?), a message field and a Close button.",
+    },
+    caption: {
+      pt: "Clique no Tino: ele pula para dentro do chat de pré-atendimento. Feche, e ele volta ao canto com “Oi! Bora conversar?”. Nenhuma mensagem foi enviada na gravação.",
+      en: "Click Tino and he jumps into the pre-sales chat. Close it and he goes back to the corner saying “Oi! Bora conversar?”. No message was sent in the recording.",
+    },
+  },
+  "foco-tino-chat-m": {
+    src: "/work/foco/v2-tino-chat-m.webp",
+    width: 780,
+    height: 1688,
+    display: "phone",
+    alt: { pt: "O chat do Tino aberto no celular.", en: "Tino's chat open on a phone." },
+    caption: { pt: "Chat do Tino no celular.", en: "Tino's chat on mobile." },
+  },
+  "foco-tino-faz": {
+    src: "/work/foco/v2-tino-faz.webp",
+    width: 2880,
+    height: 1800,
+    display: "wide",
+    alt: {
+      pt: "Seção “É só pedir ao Tino” da landing: três passos (você pede, o Tino prepara, você confirma) e um chat de exemplo em que o pedido “O DAS de setembro venceu. Consegue a segunda via pra mim?” leva o Tino a consultar as guias e preparar o chamado.",
+      en: "The “É só pedir ao Tino” (just ask Tino) section: three steps (you ask, Tino prepares, you confirm) and a sample chat where the request for a copy of an overdue tax slip makes Tino check the slips and draft a ticket.",
+    },
+    caption: {
+      pt: "Exemplo ilustrativo da própria landing: o cliente pede, o Tino consulta o portal e prepara o chamado, e nada muda sem um “sim” escrito.",
+      en: "An illustrative example from the landing itself: the client asks, Tino checks the portal and drafts the ticket, and nothing changes without a written “yes”.",
+    },
+  },
+  /* ---------------------------------------------------------------- *
+   * Portal do cliente (v3). Capturas locais com dados fictícios da
+   * fixture de desenvolvimento do próprio projeto.
+   * ---------------------------------------------------------------- */
   "foco-portal-entrar": {
     src: "/work/foco/portal-entrar.webp",
     width: 2880,

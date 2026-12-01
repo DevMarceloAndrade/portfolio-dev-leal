@@ -2,4 +2,4 @@ export { Reveal, RevealItem, type RevealVariant, type RevealProps } from "./reve
 export { Counter, type CounterProps } from "./counter";
 export { SpotlightCard, type SpotlightCardProps } from "./spotlight-card";
 export { Magnetic, type MagneticProps } from "./magnetic";
-export { usePrefersReducedMotion, useFinePointer } from "./use-reduced";
+export { usePrefersReducedMotion, useFinePointer, useLowData } from "./use-reduced";

@@ -183,6 +183,8 @@
   gap: 1.25rem;
   align-items: center;
   min-width: 0;
+  /* "Ver o Tino ao vivo" rola até aqui: a moldura inteira abaixo do cabeçalho fixo. */
+  scroll-margin-top: calc(var(--header-h) + 0.75rem);
 }
 
 .stage[data-layout="phone"] {
@@ -996,6 +998,18 @@
   aspect-ratio: 3 / 4;
 }
 
+/* Celular: miniaturas mais estreitas e fade curto; a terceira tela (o Tino no
+   chat, na aba Landing) aparece quase inteira e a quarta fica como convite. */
+@media (max-width: 479px) {
+  .strip {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent);
+  }
+  .strip .thumb {
+    width: 6.75rem;
+  }
+}
+
 .thumb {
   display: grid;
   flex: none;
@@ -1028,7 +1042,8 @@
   border: 1px solid var(--border);
   border-radius: 0.45rem;
   background: var(--bg-2);
-  opacity: 0.7;
+  /* Inativas recuam pouco (a cor fica): é nelas que o Tino e as animações se vendem. */
+  opacity: 0.86;
   transition: opacity 0.2s;
 }
 
@@ -1056,6 +1071,24 @@
   height: 100%;
   object-fit: cover;
   object-position: top;
+}
+
+/* Selo de tela gravada (vídeo): canto inferior, sem cobrir o assunto do recorte. */
+.thumbVideo {
+  position: absolute;
+  left: 0.3rem;
+  bottom: 0.3rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.35rem 0.1rem 0.3rem;
+  border-radius: 999px;
+  background: rgb(5 6 11 / 0.78);
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lime);
 }
 
 /* Miniatura que falhou: cor e rótulo da tela, nunca o ícone de imagem quebrada. */
@@ -2185,16 +2218,20 @@
 }
 
 /*
- * Celular: a faixa de telas sobe para logo abaixo do aparelho (antes das
- * anotações e do Fator R), para quem rola descobrir as outras telas.
+ * Extras da aba (Tino, Fator R): depois de palco, controles, telas e legenda,
+ * que andam sempre juntos. Um respiro maior e um fio separam os dois grupos.
  */
-@media (max-width: 767px) {
-  .root > .strip {
-    order: 1;
-  }
-  .root > :not(.head):not(.blurb):not(.stage):not(.strip) {
-    order: 2;
-  }
+.extras {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.extras > * {
+  min-width: 0;
 }
 
 /* Celular: texto informativo nunca abaixo de 12 px (índices e contagens decorativos ficam como estão). */
@@ -2207,4 +2244,211 @@
   .winTitle {
     font-size: 0.75rem;
   }
+}
+
+/* ------------------------------------------------ homologação ao vivo */
+
+/* Faixa da aba com site no ar: endereço real e o link para a nova aba. */
+.liveBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  padding: 0.55rem 0.55rem 0.55rem 0.85rem;
+  border: 1px solid rgb(198 255 61 / 0.22);
+  border-radius: 0.8rem;
+  background:
+    linear-gradient(90deg, rgb(198 255 61 / 0.06), transparent 45%),
+    rgb(10 12 20 / 0.6);
+}
+
+.liveTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lime);
+  white-space: nowrap;
+}
+
+.liveDot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 8px rgb(198 255 61 / 0.8);
+  animation: pulse-glow 2.4s ease-in-out infinite;
+}
+
+.liveHost {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.liveText {
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.liveBar[data-failed] .liveText {
+  color: var(--text);
+}
+
+/* Tentativa que não carregou: selo neutro (sem o ponto aceso de "no ar"). */
+.liveBar[data-failed] {
+  border-color: var(--border-strong);
+  background: rgb(10 12 20 / 0.6);
+}
+
+.liveBar[data-failed] .liveTag {
+  color: var(--text-2);
+}
+
+.liveBar[data-failed] .liveDot {
+  background: var(--text-3);
+  box-shadow: none;
+  animation: none;
+}
+
+.liveActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+.liveBtnDot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+/* Celular: etiqueta, endereço e texto em ordem de leitura; o link em largura toda embaixo. */
+@media (max-width: 639px) {
+  .liveText {
+    flex-basis: 100%;
+  }
+  .liveActions {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .liveActions > :global(.btn) {
+    flex: 1;
+  }
+}
+
+.badge[data-live] {
+  border-color: rgb(198 255 61 / 0.45);
+  background: rgb(198 255 61 / 0.08);
+  color: var(--lime);
+}
+
+/* Conectando: neutro (nada ao vivo ainda). */
+.badge[data-wait] {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text-2);
+}
+
+/*
+ * Moldura de desktop da landing: 16:10 inteiro (o viewport gravado, com o
+ * Tino do canto inferior), e a mesma altura com o site ao vivo aberto. Nada
+ * pula ao alternar; a faixa de estado do ao vivo mora dentro da moldura.
+ */
+@media (min-width: 1024px) {
+  .stage[data-layout="browser+phone"] .vp {
+    height: min(100cqw / 1.6, 76vh, 44rem);
+  }
+}
+
+/* Com a altura no teto, a captura 16:10 encolhe pela altura em vez de perder a base. */
+.vp[data-fill] .box {
+  width: min(100%, 100cqh * 1.6);
+}
+
+/* Ao vivo na moldura: o celular recua (é a gravação) e diz isso no selo. */
+.phoneWrap[data-rec] .phone {
+  opacity: 0.45;
+  filter: saturate(0.6);
+  transition:
+    opacity 0.4s,
+    filter 0.4s;
+}
+
+.phoneRec {
+  position: absolute;
+  top: -0.85rem;
+  left: 50%;
+  z-index: 4;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid rgb(255 61 154 / 0.4);
+  border-radius: 0.4rem;
+  background: #0b0d17;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #ff8ac8;
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phoneWrap[data-rec] .phone {
+    transition: none;
+  }
+}
+
+/* Espaço reservado dos extras até o código deles chegar (sem salto de layout). */
+/* Alturas medidas dos blocos montados, por faixa de largura. */
+.extraTino {
+  min-height: 1000px;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: rgb(10 12 20 / 0.6);
+}
+
+.extraLab {
+  min-height: 1000px;
+}
+
+@media (min-width: 640px) {
+  .extraTino {
+    min-height: 440px;
+  }
+  .extraLab {
+    min-height: 740px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .extraTino {
+    min-height: 480px;
+  }
+  .extraLab {
+    min-height: 505px;
+  }
+}
+
+/* Vídeo do aparelho: ocupa a tela do celular inteira (mesma proporção da captura). */
+.pvideo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
 }

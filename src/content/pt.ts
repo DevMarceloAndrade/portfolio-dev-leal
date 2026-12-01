@@ -603,7 +603,7 @@ export const pt: SiteContent = {
         kicker: "Estudo 01",
         title: "Foco Contabilidade",
         dek:
-          "Seis aplicações para um escritório de contabilidade que atende pelo WhatsApp e emite nota fiscal de serviço: API, painel da equipe, portal do cliente, dois apps Android e um desktop. Fui o único desenvolvedor, de setembro a novembro de 2026, com agentes de IA implementando e revisando sob um processo escrito. Está em homologação.",
+          "Seis aplicações para um escritório de contabilidade que atende pelo WhatsApp e emite nota fiscal de serviço: API, painel da equipe, portal do cliente, dois apps Android e um desktop. Fui o único desenvolvedor, de setembro a novembro de 2026, com agentes de IA implementando e revisando sob um processo escrito. Está em homologação: a landing e o portal do cliente ficam publicados nesse ambiente, e a vitrine abaixo abre a landing ao vivo.",
         marginalia: {
           role: "Único desenvolvedor, trabalhando com agentes de IA",
           period: "set–nov 2026 · 85 dias",
@@ -615,7 +615,10 @@ export const pt: SiteContent = {
             "Electron 44",
             "Claude Code · Codex · agy",
           ],
-          links: [{ label: "Método na página inicial", href: "/#metodo" }],
+          links: [
+            { label: "Landing no ar, em homologação", href: "https://foco-contabilidade.vercel.app", external: true },
+            { label: "Método na página inicial", href: "/#metodo" },
+          ],
           linksNote: "Repositórios privados.",
         },
       },
@@ -823,7 +826,7 @@ export const pt: SiteContent = {
         "Uso e volume em produção não foram medidos: não há cliente real. Os números descrevem código, testes e processo.",
       // Mostradas na vitrine interativa (src/content/showcase.ts), na ordem das abas.
       figures: [
-        { kind: "image", key: "foco-landing-full" },
+        { kind: "image", key: "foco-landing-hero" },
         { kind: "image", key: "foco-portal-nota" },
         { kind: "image", key: "foco-portal-inicio" },
         { kind: "image", key: "foco-portal-emitir" },
@@ -840,7 +843,7 @@ export const pt: SiteContent = {
         { kind: "image", key: "foco-app-equipe" },
       ],
       notYet: [
-        "Não há cliente real: os seis repositórios estão em homologação.",
+        "Não há cliente real: os seis repositórios estão em homologação. O endereço publicado da landing e do portal é de homologação, não de produção.",
         "NFS-e, eSocial, EFD-Reinf e SERPRO estão implementados e testados com mocks e fixtures. A transmissão real aos órgãos não foi medida, e a emissão fica desligada por padrão.",
         "Na revisão da API, a rodada 2 cobriu 44 de 55 itens e a rodada 3, 27 de 55.",
         "Das decisões de regra de negócio registradas, a implementação começou pela API; painel, portal e apps ainda estão na fila.",

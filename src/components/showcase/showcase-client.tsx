@@ -1,9 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -13,10 +15,29 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import type { ShowcaseUi } from "@/content/showcase";
-import { usePrefersReducedMotion } from "@/components/fx";
+import { useLowData, usePrefersReducedMotion } from "@/components/fx";
 import { Arrow } from "@/components/icons";
-import { FatorRLab, type FatorRStrings } from "./fator-r-lab";
+import type { FatorRStrings } from "./fator-r-lab";
+import { LiveLink, type LiveStatus } from "./live-link";
 import styles from "./showcase.module.css";
+
+/*
+ * Fora do chunk inicial da vitrine (caminho do LCP na home): o modo ao vivo só
+ * monta depois do clique; o bloco do Tino e o simulador, quando a vitrine se
+ * aproxima da tela (o espaço deles fica reservado até lá).
+ */
+const LiveFrame = dynamic(
+  () => import("./live-frame").then((m) => m.LiveFrame),
+  { ssr: false },
+);
+const TinoNote = dynamic(
+  () => import("./tino-note").then((m) => m.TinoNote),
+  { ssr: false, loading: () => <div className={styles.extraTino} /> },
+);
+const FatorRLab = dynamic(
+  () => import("./fator-r-lab").then((m) => m.FatorRLab),
+  { ssr: false, loading: () => <div className={styles.extraLab} /> },
+);
 
 export type ShowImg = {
   src: string;
@@ -30,7 +51,14 @@ export type ShowImg = {
   parts?: string[];
 };
 
-export type ShowLink = { x: number; y: number; w: number; h: number; to: string; label: string };
+export type ShowLink = {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  to: string;
+  label: string;
+};
 
 export type ShowScreen = {
   id: string;
@@ -45,8 +73,22 @@ export type ShowScreen = {
   mobileCover?: string;
   links?: ShowLink[];
   video?: { src: string; poster: string };
+  /** Segundo em que a gravação "acontece" (atalhos que levam à tela pulam para lá). */
+  videoAt?: number;
+  /** Miniatura própria (recorte do momento da tela). */
+  thumb?: string;
+  mobileVideo?: { src: string; poster: string };
+  /** Versão ao vivo (iframe do site publicado), só por ação do visitante. */
+  live?: { url: string; title: string };
   chapters?: { y: number; my: number; label: string }[];
-  hotspots?: { x: number; y: number; tx?: number; ty?: number; title: string; text: string }[];
+  hotspots?: {
+    x: number;
+    y: number;
+    tx?: number;
+    ty?: number;
+    title: string;
+    text: string;
+  }[];
   frame?: "phone" | "window" | "dialog";
   scale?: number;
   points?: string[];
@@ -95,6 +137,17 @@ const LB_TALL = 0.72;
  */
 const AUTOPLAY = false as boolean;
 
+/** WebM (VP9) primeiro; MP4 (H.264) para Safari/iOS sem VP9. */
+function videoSources(src: string) {
+  const mp4 = src.replace(/\.webm$/, ".mp4");
+  return (
+    <>
+      <source src={src} type='video/webm; codecs="vp9"' />
+      {mp4 !== src ? <source src={mp4} type="video/mp4" /> : null}
+    </>
+  );
+}
+
 function useMedia(query: string): boolean {
   return useSyncExternalStore(
     (cb) => {
@@ -138,7 +191,15 @@ function useEdgeFade(ref: RefObject<HTMLElement | null>, deps: unknown[]) {
 
 function IconClose() {
   return (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      aria-hidden="true"
+    >
       <path d="m4 4 8 8M12 4l-8 8" strokeLinecap="round" />
     </svg>
   );
@@ -158,8 +219,20 @@ function Lbl({ long, short }: { long: string; short: string }) {
 
 function IconExpand() {
   return (
-    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-      <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      viewBox="0 0 16 16"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
+    >
+      <path
+        d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -190,6 +263,10 @@ export function ShowcaseClient({
   lab?: FatorRStrings;
 }) {
   const reduced = usePrefersReducedMotion();
+  /** Economia de dados ou rede lenta: os vídeos ficam no pôster até o "Tocar". */
+  const lowData = useLowData();
+  /** O visitante pediu os vídeos (ou não há por que segurar). */
+  const [dataOk, setDataOk] = useState(false);
   const narrow = useMedia("(max-width: 767px)");
   /** Até 1023 px: um aparelho por vez (lado a lado, os dois ficariam ilegíveis). */
   const single = useMedia("(max-width: 1023px)");
@@ -211,6 +288,8 @@ export function ShowcaseClient({
   const [device, setDevice] = useState<"auto" | "desktop" | "phone">("auto");
   const [loaded, setLoaded] = useState<Record<string, true>>({});
   const [videoOn, setVideoOn] = useState(true);
+  /** Fontes dos vídeos: perto da vista e, com pouca rede, só depois do "Tocar". */
+  const holdVideo = lowData && !dataOk;
   const [armed, setArmedState] = useState(false);
   const [phoneScroll, setPhoneScroll] = useState(false);
   /** A captura do celular passa da altura do aparelho (há o que rolar)? */
@@ -222,6 +301,16 @@ export function ShowcaseClient({
   const [hinted, setHinted] = useState(false);
   const [openUp, setOpenUp] = useState(false);
   const [thumbFail, setThumbFail] = useState<Record<string, true>>({});
+  /** Tela cujo iframe ao vivo está aberto (só uma por vez; trocar de tela o desmonta). */
+  const [liveKey, setLiveKey] = useState<string | null>(null);
+  /** Estado do iframe aberto (o selo da barra só diz "ao vivo" com o site carregado). */
+  const [liveStatus, setLiveStatus] = useState<LiveStatus>("loading");
+  /** A última tentativa não respondeu: a faixa avisa e oferece outra. */
+  const [liveFailed, setLiveFailed] = useState(false);
+  /** O ao vivo foi aberto pelo bloco do Tino: a pílula do escudo aponta para ele. */
+  const [liveTino, setLiveTino] = useState(false);
+  /** A vitrine chegou perto da vista: só então pôsteres e vídeos entram na página. */
+  const [near, setNear] = useState(false);
 
   const tab = tabs[tabIdx];
   const sIdx = screenIdx[tabIdx] ?? 0;
@@ -235,13 +324,30 @@ export function ShowcaseClient({
    * Um aparelho por vez vendo o celular: a captura rola por scrollTop (sem
    * gesto). Até 767 px o padrão é o celular; de 768 a 1023, o desktop.
    */
-  const phonePage = paired && single && (xs || device === "phone" || (device === "auto" && narrow));
+  const phonePage =
+    paired &&
+    single &&
+    (xs || device === "phone" || (device === "auto" && narrow));
   /** Anotações na faixa sob a moldura (telas estreitas); nas largas, balão junto do ponto. */
   const notesInDock = narrow || phonePage;
   const nativeOn = phonePage && phoneScroll;
   /** As fatias longas do celular só baixam quando o visitante mexe na vitrine. */
   const coverOnly = !!screen.mobileCover && !deep;
-  const links = (screen.links ?? []).filter((l) => !l.to.startsWith("theme:") || screen.dark);
+  const links = (screen.links ?? []).filter(
+    (l) => !l.to.startsWith("theme:") || screen.dark,
+  );
+  /**
+   * Ao vivo só com a moldura de desktop visível (1024 px ou mais) e ponteiro
+   * fino: no toque (celular, tablet largo), o site embutido prenderia o gesto
+   * de rolagem e não há ponteiro para sair dele. No HTML do servidor fica
+   * desligado (fine = false), então o botão nunca pisca em celulares.
+   */
+  const liveAble = !single && fine;
+  const canLive = !!screen.live && liveAble;
+  const liveOn = canLive && liveKey === `${tab.id}/${screen.id}`;
+  /** Só com o site carregado ele substitui a gravação (antes, ela segue tocando). */
+  const liveShown = liveOn && liveStatus === "ready";
+  const tabLive = tab.screens.find((sc) => sc.live)?.live;
 
   const rootRef = useRef<HTMLElement>(null);
   const vpRef = useRef<HTMLDivElement>(null);
@@ -251,6 +357,7 @@ export function ShowcaseClient({
   const pvpRef = useRef<HTMLDivElement>(null);
   const ppageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const pvideoRef = useRef<HTMLVideoElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const zoomBtnRef = useRef<HTMLElement | null>(null);
   const screenRef = useRef(screen);
@@ -260,6 +367,11 @@ export function ShowcaseClient({
   const phoneWrapRef = useRef<HTMLDivElement>(null);
   const nativeRef = useRef(false);
   const didMount = useRef(false);
+  const liveOpenRef = useRef<HTMLButtonElement>(null);
+  /** Ao fechar o ao vivo, o foco volta ao botão que o abriu. */
+  const liveRefocus = useRef(false);
+  /** Segundo para onde a próxima gravação carregada pula (atalho "Ver o Tino no chat"). */
+  const seekRef = useRef<number | null>(null);
   const st = useRef({
     off: 0,
     target: 0,
@@ -274,7 +386,14 @@ export function ShowcaseClient({
     playing: false,
     open: null as number | null,
     chapter: 0,
-    drag: null as null | { id: number; y: number; off: number; t: number; v: number; rail: boolean },
+    drag: null as null | {
+      id: number;
+      y: number;
+      off: number;
+      t: number;
+      v: number;
+      rail: boolean;
+    },
     moved: false,
     pacc: 0,
     autoplayed: false,
@@ -344,7 +463,10 @@ export function ShowcaseClient({
     const chs = sc.chapters;
     if (!chs || chs.length < 2) return (off / s.max) * pmax;
     const f = off / s.pageH;
-    const anchors: [number, number][] = [...chs.map((c) => [c.y, c.my] as [number, number]), [s.max / s.pageH, pmax / s.ppageH]];
+    const anchors: [number, number][] = [
+      ...chs.map((c) => [c.y, c.my] as [number, number]),
+      [s.max / s.pageH, pmax / s.ppageH],
+    ];
     let mf = anchors[anchors.length - 1][1];
     for (let i = 0; i < anchors.length - 1; i++) {
       const [a, ma] = anchors[i];
@@ -362,9 +484,12 @@ export function ShowcaseClient({
     const s = st.current;
     const sc = screenRef.current;
     if (s.off > 4) goDeep();
-    if (pageRef.current) pageRef.current.style.transform = `translate3d(0, ${-s.off.toFixed(1)}px, 0)`;
+    if (pageRef.current)
+      pageRef.current.style.transform = `translate3d(0, ${-s.off.toFixed(1)}px, 0)`;
     if (ppageRef.current)
-      ppageRef.current.style.transform = nativeRef.current ? "none" : `translate3d(0, ${-phoneOffset(s.off).toFixed(1)}px, 0)`;
+      ppageRef.current.style.transform = nativeRef.current
+        ? "none"
+        : `translate3d(0, ${-phoneOffset(s.off).toFixed(1)}px, 0)`;
     const rail = railRef.current;
     const thumb = thumbRef.current;
     if (rail && thumb && s.max > 0) {
@@ -444,10 +569,13 @@ export function ShowcaseClient({
       s.vel *= Math.pow(0.03, dt);
     } else if (!s.drag) s.vel = 0;
     s.target = clamp(s.target, 0, s.max);
-    s.off += (s.target - s.off) * (reduced ? 1 : easeK(dt, s.drag ? 28 : s.playing ? 6 : 9));
+    s.off +=
+      (s.target - s.off) *
+      (reduced ? 1 : easeK(dt, s.drag ? 28 : s.playing ? 6 : 9));
     if (Math.abs(s.target - s.off) < 0.3) s.off = s.target;
     apply();
-    if (s.playing || s.drag || Math.abs(s.vel) > 2 || s.off !== s.target) s.raf = requestAnimationFrame(() => frameRef.current());
+    if (s.playing || s.drag || Math.abs(s.vel) > 2 || s.off !== s.target)
+      s.raf = requestAnimationFrame(() => frameRef.current());
     else s.raf = 0;
   }, [apply, reduced]);
 
@@ -523,19 +651,25 @@ export function ShowcaseClient({
     const list = tabsRef.current;
     const el = list?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (!list || !el || list.scrollWidth <= list.clientWidth) return;
-    list.scrollTo({ left: el.offsetLeft - (list.clientWidth - el.offsetWidth) / 2, behavior: reduced ? "auto" : "smooth" });
+    list.scrollTo({
+      left: el.offsetLeft - (list.clientWidth - el.offsetWidth) / 2,
+      behavior: reduced ? "auto" : "smooth",
+    });
   }, [tabIdx, reduced]);
 
   // Roda do mouse: só rola a captura com a moldura "armada" (clique, ou
   // ponteiro parado sobre ela). Desarmada, a página rola normalmente.
   useEffect(() => {
-    const els = [vpRef.current, pvpRef.current].filter((e): e is HTMLDivElement => !!e);
+    const els = [vpRef.current, pvpRef.current].filter(
+      (e): e is HTMLDivElement => !!e,
+    );
     const s = st.current;
     let dwell: ReturnType<typeof setTimeout> | undefined;
     let idle: ReturnType<typeof setTimeout> | undefined;
     /** Armada por pausa do ponteiro: solta sozinha depois de 1,5 s sem roda. Por clique, fica. */
     let byClick = false;
-    const scrollable = () => screenRef.current.fit === "scroll" && s.max > 0 && !nativeRef.current;
+    const scrollable = () =>
+      screenRef.current.fit === "scroll" && s.max > 0 && !nativeRef.current;
     const disarmLater = () => {
       clearTimeout(idle);
       if (byClick) return;
@@ -654,7 +788,8 @@ export function ShowcaseClient({
         clearTimeout(timer);
         if (!e.isIntersecting || s.autoplayed) return;
         timer = setTimeout(() => {
-          if (s.autoplayed || screenRef.current.fit !== "scroll" || s.max <= 0) return;
+          if (s.autoplayed || screenRef.current.fit !== "scroll" || s.max <= 0)
+            return;
           if (s.off > 0 || s.drag || s.armed || s.open !== null) return;
           s.autoplayed = true;
           s.playing = true;
@@ -671,21 +806,56 @@ export function ShowcaseClient({
     };
   }, [reduced, narrow, kick]);
 
-  // Vídeo: toca só em vista e sem movimento reduzido.
+  // Pôsteres e vídeos só perto da vista: fora do carregamento inicial da página.
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (reduced || !videoOn) {
-      v.pause();
+    const root = rootRef.current;
+    if (!root || near) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) setNear(true);
+      },
+      { rootMargin: "300px 0px" },
+    );
+    io.observe(root);
+    return () => io.disconnect();
+  }, [near]);
+
+  // Vídeos (moldura e aparelho): tocam só em vista, sem movimento reduzido e
+  // com o ao vivo fechado (o site real ocupa a moldura).
+  useEffect(() => {
+    const vids = [videoRef.current, pvideoRef.current].filter(
+      (v): v is HTMLVideoElement => !!v,
+    );
+    if (!vids.length) return;
+    if (reduced || !videoOn || holdVideo) {
+      vids.forEach((v) => v.pause());
       return;
     }
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) void v.play().catch(() => {});
-      else v.pause();
+    // Ao vivo: o site real ocupa a moldura e o celular (gravação, esmaecido) para no quadro atual.
+    if (liveShown) {
+      vids.forEach((v) => v.pause());
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        const v = e.target as HTMLVideoElement;
+        if (e.isIntersecting && v.offsetParent !== null)
+          void v.play().catch(() => {});
+        else v.pause();
+      });
     });
-    io.observe(v);
+    vids.forEach((v) => io.observe(v));
     return () => io.disconnect();
-  }, [screen, reduced, videoOn]);
+  }, [screen, reduced, videoOn, holdVideo, liveShown, near, phonePage]);
+
+  // Ao vivo fechou (voltar ou falha): o foco volta ao botão da faixa, se veio de lá.
+  useEffect(() => {
+    if (liveOn || !liveRefocus.current) return;
+    liveRefocus.current = false;
+    requestAnimationFrame(() =>
+      liveOpenRef.current?.focus({ preventScroll: true }),
+    );
+  }, [liveOn]);
 
   // Régua de posição do lightbox: zera a cada abertura e troca de tela; o
   // evento de rolagem da captura (inclusive o do trecho herdado) a atualiza.
@@ -705,7 +875,10 @@ export function ShowcaseClient({
       const pvp = pvpRef.current;
       const onPhone = !!pvp?.hasAttribute("data-page");
       let frac = s.pageH > 0 ? s.off / s.pageH : 0;
-      if (onPhone && pvp) frac = nativeRef.current ? pvp.scrollTop / Math.max(1, pvp.scrollHeight) : phoneOffset(s.off) / Math.max(1, s.ppageH);
+      if (onPhone && pvp)
+        frac = nativeRef.current
+          ? pvp.scrollTop / Math.max(1, pvp.scrollHeight)
+          : phoneOffset(s.off) / Math.max(1, s.ppageH);
       requestAnimationFrame(() => {
         const stage = d.querySelector<HTMLElement>("[data-tall]");
         if (stage && frac > 0) stage.scrollTop = frac * stage.scrollHeight;
@@ -724,7 +897,10 @@ export function ShowcaseClient({
       const i = tabs.findIndex((t) => t.id === m[1]);
       if (i < 0) return;
       setTabIdx(i);
-      rootRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      rootRef.current?.scrollIntoView({
+        behavior: reduced ? "auto" : "smooth",
+        block: "start",
+      });
     };
     queueMicrotask(onHash);
     window.addEventListener("hashchange", onHash);
@@ -777,7 +953,8 @@ export function ShowcaseClient({
     }
     const pvp = pvpRef.current;
     if (nativeRef.current && pvp) {
-      if (pvp.scrollTop >= pvp.scrollHeight - pvp.clientHeight - 2) pvp.scrollTop = 0;
+      if (pvp.scrollTop >= pvp.scrollHeight - pvp.clientHeight - 2)
+        pvp.scrollTop = 0;
       s.pacc = 0;
     } else if (s.off >= s.max - 2) s.off = s.target = 0;
     s.playing = true;
@@ -791,7 +968,14 @@ export function ShowcaseClient({
     const s = st.current;
     s.playing = false;
     setPlaying(false);
-    s.drag = { id: e.pointerId, y: e.clientY, off: s.target, t: performance.now(), v: 0, rail: false };
+    s.drag = {
+      id: e.pointerId,
+      y: e.clientY,
+      off: s.target,
+      t: performance.now(),
+      v: 0,
+      rail: false,
+    };
     s.moved = false;
     e.currentTarget.setPointerCapture(e.pointerId);
     kick();
@@ -824,7 +1008,8 @@ export function ShowcaseClient({
     if (!d || d.id !== e.pointerId) return;
     if (!d.rail) s.vel = clamp(d.v, -4000, 4000);
     s.drag = null;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    if (e.currentTarget.hasPointerCapture(e.pointerId))
+      e.currentTarget.releasePointerCapture(e.pointerId);
     kick();
   }
 
@@ -836,7 +1021,14 @@ export function ShowcaseClient({
     s.playing = false;
     setPlaying(false);
     s.vel = 0;
-    s.drag = { id: e.pointerId, y: e.clientY, off: s.target, t: performance.now(), v: 0, rail: true };
+    s.drag = {
+      id: e.pointerId,
+      y: e.clientY,
+      off: s.target,
+      t: performance.now(),
+      v: 0,
+      rail: true,
+    };
     vpRef.current?.setPointerCapture(e.pointerId);
     const r = e.currentTarget.getBoundingClientRect();
     s.target = clamp((e.clientY - r.top) / r.height, 0, 1) * s.max;
@@ -868,7 +1060,10 @@ export function ShowcaseClient({
     stopPlay();
     // As fatias longas podem chegar depois: espera um quadro para medir.
     requestAnimationFrame(() =>
-      pvp.scrollTo({ top: Math.max(0, frac * pvp.scrollHeight - pvp.clientHeight * 0.1), behavior: reduced ? "auto" : "smooth" }),
+      pvp.scrollTo({
+        top: Math.max(0, frac * pvp.scrollHeight - pvp.clientHeight * 0.1),
+        behavior: reduced ? "auto" : "smooth",
+      }),
     );
   }
 
@@ -941,6 +1136,57 @@ export function ShowcaseClient({
     setScreenIdx((arr) => arr.map((v, k) => (k === tabIdx ? i : v)));
   }
 
+  /** Topo da moldura antes de abrir/fechar o ao vivo: a faixa de cima some/volta sem mexer a moldura na tela. */
+  const pinTop = useRef<number | null>(null);
+  const stageTop = () =>
+    rootRef.current
+      ?.querySelector<HTMLElement>(`.${styles.stage}`)
+      ?.getBoundingClientRect().top ?? null;
+
+  useLayoutEffect(() => {
+    const before = pinTop.current;
+    pinTop.current = null;
+    if (before == null) return;
+    const now = stageTop();
+    if (now != null && Math.abs(now - before) > 1)
+      window.scrollBy({ top: now - before, behavior: "instant" });
+  }, [liveOn]);
+
+  /** Abre a homologação na moldura (na tela que tem versão ao vivo). */
+  function openLive(pin = true, tino = false) {
+    const i = tab.screens.findIndex((sc) => sc.live);
+    if (i < 0) return;
+    setLiveTino(tino);
+    if (pin) pinTop.current = stageTop();
+    selectScreen(i);
+    setLiveStatus("loading");
+    setLiveFailed(false);
+    setLiveKey(`${tab.id}/${tab.screens[i].id}`);
+  }
+
+  function closeLive(failed = false) {
+    const inside = !!rootRef.current?.contains(document.activeElement);
+    liveRefocus.current = inside || document.activeElement === document.body;
+    pinTop.current = stageTop();
+    setLiveFailed(failed);
+    setLiveKey(null);
+  }
+
+  /** Miniatura clicada com a moldura fora da vista: traz a moldura de volta. */
+  function pickScreen(i: number) {
+    selectScreen(i);
+    const stage = rootRef.current?.querySelector<HTMLElement>(
+      `.${styles.stage}`,
+    );
+    if (!stage) return;
+    const r = stage.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight)
+      stage.scrollIntoView({
+        behavior: reduced ? "auto" : "smooth",
+        block: "nearest",
+      });
+  }
+
   function followLink(to: string) {
     if (to === "theme:light" || to === "theme:dark") {
       setTheme(to === "theme:dark" ? "dark" : "light");
@@ -973,7 +1219,8 @@ export function ShowcaseClient({
     stage?.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   };
 
-  const markLoaded = (src: string) => setLoaded((l) => (l[src] ? l : { ...l, [src]: true }));
+  const markLoaded = (src: string) =>
+    setLoaded((l) => (l[src] ? l : { ...l, [src]: true }));
 
   /* ------------------------------------------------------------- render */
 
@@ -1019,7 +1266,13 @@ export function ShowcaseClient({
             data-up={openUp || undefined}
             // Alvo na mesma linha do ponto (uma fileira de cartões, por exemplo):
             // o balão sai inteiro para cima ou para baixo e não cobre o que explica.
-            data-stack={h.ty !== undefined && Math.abs(h.ty - h.y) < 0.06 ? (openUp ? "above" : "below") : undefined}
+            data-stack={
+              h.ty !== undefined && Math.abs(h.ty - h.y) < 0.06
+                ? openUp
+                  ? "above"
+                  : "below"
+                : undefined
+            }
             role="note"
             aria-live="polite"
             onPointerDown={(e) => e.stopPropagation()}
@@ -1034,16 +1287,31 @@ export function ShowcaseClient({
                     <button
                       type="button"
                       aria-label={ui.prevNote}
-                      onClick={() => showHotspot((i - 1 + hotspots.length) % hotspots.length, false)}
+                      onClick={() =>
+                        showHotspot(
+                          (i - 1 + hotspots.length) % hotspots.length,
+                          false,
+                        )
+                      }
                     >
                       <Arrow dir="left" />
                     </button>
-                    <button type="button" aria-label={ui.nextNote} onClick={() => showHotspot((i + 1) % hotspots.length, false)}>
+                    <button
+                      type="button"
+                      aria-label={ui.nextNote}
+                      onClick={() =>
+                        showHotspot((i + 1) % hotspots.length, false)
+                      }
+                    >
                       <Arrow />
                     </button>
                   </>
                 ) : null}
-                <button type="button" aria-label={ui.closeNote} onClick={() => setOpen(null)}>
+                <button
+                  type="button"
+                  aria-label={ui.closeNote}
+                  onClick={() => setOpen(null)}
+                >
                   <IconClose />
                 </button>
               </span>
@@ -1060,7 +1328,11 @@ export function ShowcaseClient({
   const openSpot = open !== null ? hotspots[open] : undefined;
   const target =
     openSpot && openSpot.tx !== undefined && openSpot.ty !== undefined ? (
-      <span aria-hidden="true" className={styles.target} style={{ left: `${openSpot.tx * 100}%`, top: `${openSpot.ty * 100}%` }} />
+      <span
+        aria-hidden="true"
+        className={styles.target}
+        style={{ left: `${openSpot.tx * 100}%`, top: `${openSpot.ty * 100}%` }}
+      />
     ) : null;
 
   const hotlinks = links.map((l, k) => {
@@ -1071,7 +1343,12 @@ export function ShowcaseClient({
         key={`${l.to}-${k}`}
         type="button"
         className={styles.hotlink}
-        style={{ left: `${l.x * 100}%`, top: `${l.y * 100}%`, width: `${l.w * 100}%`, height: `${l.h * 100}%` }}
+        style={{
+          left: `${l.x * 100}%`,
+          top: `${l.y * 100}%`,
+          width: `${l.w * 100}%`,
+          height: `${l.h * 100}%`,
+        }}
         aria-label={isTheme ? l.label : `${ui.goTo}: ${l.label}`}
         aria-pressed={isTheme ? active : undefined}
         aria-current={!isTheme && active ? "page" : undefined}
@@ -1082,54 +1359,94 @@ export function ShowcaseClient({
   });
 
   /** Desktop sem capítulos: o único controle mora na barra do navegador (sem faixa vazia embaixo). */
-  const dockless = !single && !screen.chapters && !(notesInDock && hotspots.length);
+  const dockless =
+    !single && !screen.chapters && !(notesInDock && hotspots.length);
 
   const playBtn = (cls: string) => (
-    <button type="button" className={cls} aria-pressed={playing} onClick={togglePlay}>
-      <span aria-hidden="true" className={styles.playIcon} data-playing={playing || undefined} />
+    <button
+      type="button"
+      className={cls}
+      aria-pressed={playing}
+      onClick={togglePlay}
+    >
+      <span
+        aria-hidden="true"
+        className={styles.playIcon}
+        data-playing={playing || undefined}
+      />
       {playing ? ui.pause : ui.play}
     </button>
   );
+
+  /** Moldura e aparelho juntos: pausa os dois, ou toca os que estão visíveis. */
+  function toggleVideos() {
+    const on = !(videoOn && !reduced && !holdVideo);
+    setVideoOn(on);
+    if (on) setDataOk(true);
+    for (const v of [videoRef.current, pvideoRef.current]) {
+      if (!v) continue;
+      if (!on) v.pause();
+      else if (v.offsetParent !== null) void v.play().catch(() => {});
+    }
+  }
 
   const videoBtn = (cls: string) => (
     <button
       type="button"
       className={cls}
-      aria-pressed={videoOn && !reduced}
-      onClick={() => {
-        const v = videoRef.current;
-        if (!v) return;
-        if (v.paused) {
-          setVideoOn(true);
-          void v.play().catch(() => {});
-        } else {
-          setVideoOn(false);
-          v.pause();
-        }
-      }}
+      aria-pressed={videoOn && !reduced && !holdVideo}
+      onClick={toggleVideos}
     >
-      <span aria-hidden="true" className={styles.playIcon} data-playing={(videoOn && !reduced) || undefined} />
-      {videoOn && !reduced ? ui.pause : ui.playVideo}
+      <span
+        aria-hidden="true"
+        className={styles.playIcon}
+        data-playing={(videoOn && !reduced && !holdVideo) || undefined}
+      />
+      {videoOn && !reduced && !holdVideo ? ui.pause : ui.playVideo}
     </button>
   );
 
-  const vpStyle = { "--ar": main.width / main.height, "--nat": `${cssWidth(main)}px` } as CSSProperties;
+  const vpStyle = {
+    "--ar": main.width / main.height,
+    "--nat": `${cssWidth(main)}px`,
+  } as CSSProperties;
 
-  const mobile = theme === "dark" && screen.mobileDark ? screen.mobileDark : screen.mobile;
-  const mobileSrcs = mobile ? (coverOnly && screen.mobileCover ? [screen.mobileCover] : (mobile.parts ?? [mobile.src])) : [];
-  const partH = mobile ? Math.round(mobile.height / (mobile.parts?.length ?? 1)) : 0;
+  const mobile =
+    theme === "dark" && screen.mobileDark ? screen.mobileDark : screen.mobile;
+  const mobileSrcs = mobile
+    ? coverOnly && screen.mobileCover
+      ? [screen.mobileCover]
+      : (mobile.parts ?? [mobile.src])
+    : [];
+  const partH = mobile
+    ? Math.round(mobile.height / (mobile.parts?.length ?? 1))
+    : 0;
   // Lightbox no celular: a captura de celular (legível na largura da tela).
   const lbMobile = phonePage && !!mobile;
   /** Nunca acima da resolução da captura (ampliar além disso só borra). */
-  const lbMax = Math.round(Math.min(main.width, cssWidth(main) * Math.max(1, screen.scale ?? 1)));
+  const lbMax = Math.round(
+    Math.min(main.width, cssWidth(main) * Math.max(1, screen.scale ?? 1)),
+  );
   /** Tela de celular (em pé) no desktop: cabe inteira pela altura, sem esticar. */
-  const lbPortrait = !lbMobile && !narrow && main.width < 1200 && main.height > main.width * 1.6;
+  const lbPortrait =
+    !lbMobile && !narrow && main.width < 1200 && main.height > main.width * 1.6;
 
   return (
-    <section ref={rootRef} id={id} className={styles.root} data-compact={compact || undefined} aria-label={ui.label}>
+    <section
+      ref={rootRef}
+      id={id}
+      className={styles.root}
+      data-compact={compact || undefined}
+      aria-label={ui.label}
+    >
       {/* Abas por aplicação */}
       <div className={styles.head}>
-        <div ref={tabsRef} role="tablist" aria-label={ui.tabsLabel} className={styles.tabs}>
+        <div
+          ref={tabsRef}
+          role="tablist"
+          aria-label={ui.tabsLabel}
+          className={styles.tabs}
+        >
           {tabs.map((t, i) => (
             <button
               key={t.id}
@@ -1158,16 +1475,68 @@ export function ShowcaseClient({
         </div>
         {paired ? (
           <div className={styles.device} role="group" aria-label={ui.phone}>
-            <button type="button" aria-pressed={!phonePage} onClick={() => toggleDevice("desktop")}>
+            <button
+              type="button"
+              aria-pressed={!phonePage}
+              onClick={() => toggleDevice("desktop")}
+            >
               {ui.desktop}
             </button>
-            <button type="button" aria-pressed={phonePage} onClick={() => toggleDevice("phone")}>
+            <button
+              type="button"
+              aria-pressed={phonePage}
+              onClick={() => toggleDevice("phone")}
+            >
               {ui.mobile}
             </button>
           </div>
         ) : null}
       </div>
       <p className={styles.blurb}>{tab.blurb}</p>
+      {tabLive && !liveOn ? (
+        // Um lugar só para o site real: ver aqui (desktop com ponteiro fino) ou em nova aba (sempre).
+        // Com o site aberto, a faixa sai: estado e ações (inclusive a nova aba) passam à moldura.
+        <div className={styles.liveBar} data-failed={liveFailed || undefined}>
+          <span className={styles.liveTag}>
+            <span className={styles.liveDot} aria-hidden="true" />
+            {liveFailed ? ui.live.tagFailed : ui.live.tag}
+          </span>
+          {/* Com a moldura de desktop à vista, o endereço já está na barra dela. */}
+          {liveAble ? null : (
+            <span className={styles.liveHost}>
+              {tabLive.url.replace(/^https?:\/\//, "")}
+            </span>
+          )}
+          <span
+            className={styles.liveText}
+            role={liveFailed ? "status" : undefined}
+          >
+            {liveFailed
+              ? ui.live.failed
+              : liveAble
+                ? ui.live.bar
+                : ui.live.mobileNote}
+          </span>
+          <span className={styles.liveActions}>
+            {liveAble ? (
+              <button
+                ref={liveOpenRef}
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => openLive()}
+              >
+                <span className={styles.liveBtnDot} aria-hidden="true" />
+                {liveFailed ? ui.live.retry : ui.live.open}
+              </button>
+            ) : null}
+            <LiveLink
+              url={tabLive.url}
+              ui={ui.live}
+              className="btn btn-secondary btn-sm"
+            />
+          </span>
+        </div>
+      ) : null}
 
       <div
         role="tabpanel"
@@ -1176,6 +1545,7 @@ export function ShowcaseClient({
         className={styles.stage}
         data-layout={tab.layout}
         data-device={device}
+        data-live={liveOn || undefined}
       >
         {tab.layout === "studio" ? (
           <div className={styles.studio} data-frame={screen.frame ?? "window"}>
@@ -1226,7 +1596,12 @@ export function ShowcaseClient({
               <span
                 className={styles.studioShot}
                 data-frame={screen.frame ?? "window"}
-                style={{ "--w": `${Math.round(cssWidth(main) * (screen.scale ?? 1))}px`, "--arn": (main.width / main.height).toFixed(4) } as CSSProperties}
+                style={
+                  {
+                    "--w": `${Math.round(cssWidth(main) * (screen.scale ?? 1))}px`,
+                    "--arn": (main.width / main.height).toFixed(4),
+                  } as CSSProperties
+                }
               >
                 {screen.frame === "window" ? (
                   <span className={styles.winBar} aria-hidden="true">
@@ -1238,7 +1613,9 @@ export function ShowcaseClient({
                     <span className={styles.winTitle}>{screen.path}</span>
                   </span>
                 ) : null}
-                {screen.frame === "phone" ? <span className={styles.notch} aria-hidden="true" /> : null}
+                {screen.frame === "phone" ? (
+                  <span className={styles.notch} aria-hidden="true" />
+                ) : null}
                 {main.animated ? (
                   /* eslint-disable-next-line @next/next/no-img-element -- WebP animado, servido como está */
                   <img
@@ -1267,11 +1644,14 @@ export function ShowcaseClient({
             <div className={styles.ficha}>
               <p className={styles.fichaKicker}>
                 <span>{screen.path}</span>
-                <span className={`${styles.badge} ${styles.fichaBadge}`}>{ui.fictitious}</span>
+                <span className={`${styles.badge} ${styles.fichaBadge}`}>
+                  {ui.fictitious}
+                </span>
               </p>
               <h3 className={styles.fichaTitle} aria-live="polite">
                 <span className={styles.fichaCount} aria-hidden="true">
-                  {String(sIdx + 1).padStart(2, "0")}/{String(nScreens).padStart(2, "0")}
+                  {String(sIdx + 1).padStart(2, "0")}/
+                  {String(nScreens).padStart(2, "0")}
                 </span>
                 {screen.label}
               </h3>
@@ -1299,7 +1679,11 @@ export function ShowcaseClient({
                 >
                   <Arrow />
                 </button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLightbox(true)}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setLightbox(true)}
+                >
                   <IconExpand />
                   {ui.zoom}
                 </button>
@@ -1313,7 +1697,9 @@ export function ShowcaseClient({
                       aria-current={i === sIdx ? "true" : undefined}
                       onClick={() => selectScreen(i)}
                     >
-                      <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                      <span aria-hidden="true">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
                       <span>{sc.label}</span>
                     </button>
                   </li>
@@ -1337,7 +1723,9 @@ export function ShowcaseClient({
                     type="button"
                     className="btn btn-ghost btn-sm btn-icon"
                     aria-label={ui.prev}
-                    onClick={() => selectScreen((sIdx - 1 + nScreens) % nScreens)}
+                    onClick={() =>
+                      selectScreen((sIdx - 1 + nScreens) % nScreens)
+                    }
                   >
                     <Arrow dir="left" />
                   </button>
@@ -1357,31 +1745,67 @@ export function ShowcaseClient({
               </span>
               <span className={styles.chromeRight}>
                 {screen.dark ? (
-                  <span className={styles.theme} role="group" aria-label={ui.theme.label}>
-                    <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")}>
+                  <span
+                    className={styles.theme}
+                    role="group"
+                    aria-label={ui.theme.label}
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={theme === "light"}
+                      onClick={() => setTheme("light")}
+                    >
                       {ui.theme.light}
                     </button>
-                    <button type="button" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}>
+                    <button
+                      type="button"
+                      aria-pressed={theme === "dark"}
+                      onClick={() => setTheme("dark")}
+                    >
                       {ui.theme.dark}
                     </button>
                   </span>
                 ) : null}
-                <span className={styles.badge}>{ui.fictitious}</span>
-                {!single && scroll ? playBtn(`btn btn-secondary btn-sm ${styles.chromePlay}`) : null}
-                {!single && screen.video ? videoBtn(`btn btn-secondary btn-sm ${styles.chromePlay}`) : null}
-                <button
-                  type="button"
-                  className={`btn btn-ghost btn-sm ${styles.zoomBtn}`}
-                  aria-label={ui.zoom}
-                  title={ui.zoom}
-                  onClick={() => setLightbox(true)}
-                >
-                  <IconExpand />
-                  {/* Mesmo "ícone + Ampliar" da aba Equipe; em barras estreitas, só o ícone. */}
-                  <span className={styles.zoomLbl} aria-hidden="true">
-                    {ui.zoom}
+                {tabLive ? (
+                  // Aba com homologação no ar: o selo diz o que está na moldura (site, gravação ou captura).
+                  <span
+                    className={styles.badge}
+                    data-live={liveShown || undefined}
+                    data-wait={(liveOn && !liveShown) || undefined}
+                    title={liveShown ? ui.live.badgeNote : undefined}
+                  >
+                    {liveShown
+                      ? ui.live.badgeLive
+                      : liveOn
+                        ? ui.live.badgeConnecting
+                        : screen.video
+                          ? ui.live.badgeRec
+                          : ui.live.badgeShot}
                   </span>
-                </button>
+                ) : (
+                  <span className={styles.badge}>{ui.fictitious}</span>
+                )}
+                {!single && scroll
+                  ? playBtn(`btn btn-secondary btn-sm ${styles.chromePlay}`)
+                  : null}
+                {!single && screen.video && !liveOn
+                  ? videoBtn(`btn btn-secondary btn-sm ${styles.chromePlay}`)
+                  : null}
+                {liveOn ? null : (
+                  <button
+                    type="button"
+                    className={`btn btn-ghost btn-sm ${styles.zoomBtn}`}
+                    aria-label={ui.zoom}
+                    title={ui.zoom}
+                    onClick={() => setLightbox(true)}
+                  >
+                    <IconExpand />
+                    {/* Mesmo "ícone + Ampliar" da aba Equipe; em barras estreitas, só o ícone. */}
+                    <span className={styles.zoomLbl} aria-hidden="true">
+                      {ui.zoom}
+                    </span>
+                  </button>
+                )}
               </span>
             </div>
 
@@ -1390,7 +1814,9 @@ export function ShowcaseClient({
               className={styles.vp}
               data-fit={screen.fit}
               data-fill={(!scroll && fills(main)) || undefined}
-              data-portrait={(!scroll && main.height > main.width * 1.4) || undefined}
+              data-portrait={
+                (!scroll && main.height > main.width * 1.4) || undefined
+              }
               data-armed={armed || undefined}
               style={vpStyle}
               tabIndex={scroll ? 0 : -1}
@@ -1403,12 +1829,24 @@ export function ShowcaseClient({
               onKeyDown={onVpKey}
               onClick={(e) => {
                 // Tela estreita: a captura de desktop fica miúda; um toque amplia.
-                if (!narrow || st.current.moved || (e.target as HTMLElement).closest("button, a")) return;
+                if (
+                  !narrow ||
+                  st.current.moved ||
+                  (e.target as HTMLElement).closest("button, a")
+                )
+                  return;
                 setLightbox(true);
               }}
             >
               {scroll ? (
-                <div key="page" ref={pageRef} className={styles.page} style={{ aspectRatio: `${screen.desktop.width} / ${screen.desktop.height}` }}>
+                <div
+                  key="page"
+                  ref={pageRef}
+                  className={styles.page}
+                  style={{
+                    aspectRatio: `${screen.desktop.width} / ${screen.desktop.height}`,
+                  }}
+                >
                   <Image
                     key={screen.desktop.src}
                     src={screen.desktop.src}
@@ -1421,7 +1859,8 @@ export function ShowcaseClient({
                     draggable={false}
                     onLoad={() => markLoaded(screen.desktop.src)}
                   />
-                  {screen.dark && (theme === "dark" || loaded[screen.dark.src]) ? (
+                  {screen.dark &&
+                  (theme === "dark" || loaded[screen.dark.src]) ? (
                     <Image
                       key={screen.dark.src}
                       src={screen.dark.src}
@@ -1429,7 +1868,7 @@ export function ShowcaseClient({
                       width={screen.dark.width}
                       height={screen.dark.height}
                       sizes="(min-width: 1280px) 62rem, (min-width: 768px) 78vw, 100vw"
-                    quality={85}
+                      quality={85}
                       className={`${styles.shot} ${styles.shotDark}`}
                       data-on={theme === "dark" || undefined}
                       draggable={false}
@@ -1448,15 +1887,24 @@ export function ShowcaseClient({
                         ref={videoRef}
                         key={screen.video.src}
                         className={styles.shot}
-                        src={screen.video.src}
-                        poster={screen.video.poster}
+                        poster={near ? screen.video.poster : undefined}
+                        width={main.width}
+                        height={main.height}
                         muted
                         loop
                         playsInline
                         preload="none"
                         aria-label={main.alt}
-                        onLoadedData={() => markLoaded(screen.video!.src)}
-                      />
+                        onLoadedData={(e) => {
+                          markLoaded(screen.video!.src);
+                          // Atalho pediu um ponto; senão, a tela abre no momento que dá nome a ela (o chat aberto).
+                          const at = seekRef.current ?? screen.videoAt;
+                          seekRef.current = null;
+                          if (at != null) e.currentTarget.currentTime = at;
+                        }}
+                      >
+                        {near && !holdVideo ? videoSources(screen.video.src) : null}
+                      </video>
                     ) : main.animated ? (
                       /* eslint-disable-next-line @next/next/no-img-element -- WebP animado, servido como está */
                       <img
@@ -1476,7 +1924,7 @@ export function ShowcaseClient({
                         width={main.width}
                         height={main.height}
                         sizes="(min-width: 1280px) 62rem, (min-width: 768px) 78vw, 100vw"
-                    quality={85}
+                        quality={85}
                         className={styles.shot}
                         draggable={false}
                         onLoad={() => markLoaded(main.src)}
@@ -1499,7 +1947,20 @@ export function ShowcaseClient({
                 </span>
               ) : null}
 
-              {!loaded[screen.video ? screen.video.src : main.src] && !screen.video ? (
+              {liveOn && screen.live ? (
+                <LiveFrame
+                  url={screen.live.url}
+                  title={screen.live.title}
+                  ui={ui.live}
+                  onBack={() => closeLive()}
+                  onStatus={setLiveStatus}
+                  onFail={() => closeLive(true)}
+                  tino={liveTino}
+                />
+              ) : null}
+
+              {!loaded[screen.video ? screen.video.src : main.src] &&
+              !screen.video ? (
                 <div className={styles.skeleton} aria-hidden="true">
                   <span>{ui.loading}</span>
                 </div>
@@ -1508,11 +1969,21 @@ export function ShowcaseClient({
               {scroll ? (
                 <>
                   {/* Régua: só o indicador de posição (os capítulos ficam na faixa de baixo). */}
-                  <div className={styles.rail} ref={railRef} onPointerDown={onRailDown} aria-hidden="true">
+                  <div
+                    className={styles.rail}
+                    ref={railRef}
+                    onPointerDown={onRailDown}
+                    aria-hidden="true"
+                  >
                     <span ref={thumbRef} className={styles.railThumb} />
                   </div>
                   {fine && (armed || !hinted) ? (
-                    <span className={styles.armHint} data-idle={!armed || undefined} data-edge={(armed && edge) || undefined} aria-hidden="true">
+                    <span
+                      className={styles.armHint}
+                      data-idle={!armed || undefined}
+                      data-edge={(armed && edge) || undefined}
+                      aria-hidden="true"
+                    >
                       <span className={styles.armDot} />
                       {armed ? (edge ? ui.armEdge : ui.armOn) : ui.armIdle}
                     </span>
@@ -1524,7 +1995,16 @@ export function ShowcaseClient({
         ) : null}
 
         {tab.layout !== "browser" && tab.layout !== "studio" ? (
-          <div ref={phoneWrapRef} className={styles.phoneWrap} data-dim={phoneDim || undefined}>
+          <div
+            ref={phoneWrapRef}
+            className={styles.phoneWrap}
+            data-dim={phoneDim || undefined}
+            data-rec={(liveShown && !phoneDim) || undefined}
+          >
+            {liveShown && !phoneDim ? (
+              // Ao vivo na moldura: o celular recua e diz que é a gravação.
+              <span className={styles.phoneRec}>{ui.live.phoneRec}</span>
+            ) : null}
             <div className={styles.phone}>
               <span className={styles.notch} aria-hidden="true" />
               <div
@@ -1534,11 +2014,29 @@ export function ShowcaseClient({
                 data-native={nativeOn || undefined}
                 tabIndex={nativeOn ? 0 : -1}
                 role={phonePage ? "region" : undefined}
-                aria-label={phonePage && mobile ? `${screen.label}. ${mobile.alt}` : undefined}
+                aria-label={
+                  phonePage && mobile
+                    ? `${screen.label}. ${mobile.alt}`
+                    : undefined
+                }
                 onScroll={onPhoneScroll}
                 onPointerDown={stopPlay}
               >
-                {mobile ? (
+                {screen.mobileVideo ? (
+                  <video
+                    ref={pvideoRef}
+                    key={screen.mobileVideo.src}
+                    className={styles.pvideo}
+                    poster={near ? screen.mobileVideo.poster : undefined}
+                    muted
+                    loop
+                    playsInline
+                    preload="none"
+                    aria-label={mobile?.alt}
+                  >
+                    {near && !holdVideo ? videoSources(screen.mobileVideo.src) : null}
+                  </video>
+                ) : mobile ? (
                   <div ref={ppageRef} className={styles.ppage}>
                     {mobileSrcs.map((src, k) => (
                       <Image
@@ -1559,7 +2057,9 @@ export function ShowcaseClient({
                 )}
               </div>
             </div>
-            {phoneDim ? <p className={styles.phoneNote}>{ui.phoneLightOnly}</p> : null}
+            {phoneDim ? (
+              <p className={styles.phoneNote}>{ui.phoneLightOnly}</p>
+            ) : null}
             {nativeOn ? (
               <p className={styles.phoneScrollHint} aria-hidden="true">
                 {ui.phoneScrollHint}
@@ -1573,13 +2073,18 @@ export function ShowcaseClient({
         Uma faixa só sob a moldura: percorrer e capítulos (uma régua). Nas telas
         estreitas, também as anotações e as ferramentas do aparelho.
       */}
-      {tab.layout !== "studio" && !dockless && (scroll || screen.video || (notesInDock && hotspots.length) || single) ? (
+      {tab.layout !== "studio" &&
+      !dockless &&
+      (scroll || screen.video || (notesInDock && hotspots.length) || single) ? (
         <div className={styles.dock}>
-          {(single && screen.video) || screen.chapters ? (
+          {screen.chapters ? (
             <div className={styles.dockRow}>
-              {single && screen.video ? videoBtn("btn btn-secondary btn-sm") : null}
               {screen.chapters ? (
-                <nav ref={chaptersRef} className={styles.chapters} aria-label={ui.chapters}>
+                <nav
+                  ref={chaptersRef}
+                  className={styles.chapters}
+                  aria-label={ui.chapters}
+                >
                   {screen.chapters.map((c, i) => (
                     <button
                       key={c.label}
@@ -1600,7 +2105,11 @@ export function ShowcaseClient({
           ) : null}
           {notesInDock && hotspots.length ? (
             <div className={styles.dockNote}>
-              <span className={styles.dockNums} role="group" aria-label={ui.notes}>
+              <span
+                className={styles.dockNums}
+                role="group"
+                aria-label={ui.notes}
+              >
                 <span className={styles.dockLabel} aria-hidden="true">
                   {ui.notes}
                 </span>
@@ -1622,14 +2131,20 @@ export function ShowcaseClient({
                   </button>
                 ))}
               </span>
-              <div id={`${id}-note`} className={styles.dockText} aria-live="polite">
+              <div
+                id={`${id}-note`}
+                className={styles.dockText}
+                aria-live="polite"
+              >
                 {openSpot ? (
                   <>
                     <span className={styles.noteTitle}>{openSpot.title}</span>
                     <span className={styles.noteText}>{openSpot.text}</span>
                   </>
                 ) : (
-                  <span className={styles.dockIdle}>{fine ? ui.noteNone : ui.noteNoneTouch}</span>
+                  <span className={styles.dockIdle}>
+                    {fine ? ui.noteNone : ui.noteNoneTouch}
+                  </span>
                 )}
               </div>
             </div>
@@ -1637,10 +2152,24 @@ export function ShowcaseClient({
           {single ? (
             // Aparelho por vez: percorrer, rolar e ampliar numa barra de colunas iguais.
             <div className={styles.dockTools}>
+              {screen.video ? videoBtn("btn btn-secondary btn-sm") : null}
               {scroll && (!phonePage || phoneTall) ? (
-                <button type="button" className="btn btn-secondary btn-sm" aria-pressed={playing} onClick={togglePlay}>
-                  <span aria-hidden="true" className={styles.playIcon} data-playing={playing || undefined} />
-                  {playing ? ui.pause : <Lbl long={ui.play} short={ui.short.play} />}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  aria-pressed={playing}
+                  onClick={togglePlay}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={styles.playIcon}
+                    data-playing={playing || undefined}
+                  />
+                  {playing ? (
+                    ui.pause
+                  ) : (
+                    <Lbl long={ui.play} short={ui.short.play} />
+                  )}
                 </button>
               ) : null}
               {phonePage && scroll && mobile && phoneTall ? (
@@ -1656,7 +2185,10 @@ export function ShowcaseClient({
                   }}
                 >
                   {phoneScroll ? (
-                    <Lbl long={ui.phoneScrollExit} short={ui.short.phoneScrollExit} />
+                    <Lbl
+                      long={ui.phoneScrollExit}
+                      short={ui.short.phoneScrollExit}
+                    />
                   ) : (
                     <Lbl long={ui.phoneScroll} short={ui.short.phoneScroll} />
                   )}
@@ -1678,8 +2210,6 @@ export function ShowcaseClient({
         </div>
       ) : null}
 
-      {tab.id === "landing" && lab ? <FatorRLab strings={lab} /> : null}
-
       {/* Telas da aplicação */}
       {nScreens > 1 ? (
         <div
@@ -1696,9 +2226,12 @@ export function ShowcaseClient({
               type="button"
               className={styles.thumb}
               aria-pressed={i === sIdx}
-              onClick={() => selectScreen(i)}
+              onClick={() => pickScreen(i)}
             >
-              <span className={styles.thumbImg} data-failed={thumbFail[sc.id] || undefined}>
+              <span
+                className={styles.thumbImg}
+                data-failed={thumbFail[sc.id] || undefined}
+              >
                 {thumbFail[sc.id] ? (
                   <span className={styles.thumbFallback} aria-hidden="true">
                     {sc.path}
@@ -1706,16 +2239,31 @@ export function ShowcaseClient({
                 ) : (
                   /* eslint-disable-next-line @next/next/no-img-element -- miniatura estática de 320 px, já otimizada */
                   <img
-                    src={thumbOf(phonePage && sc.mobile ? sc.mobile.src : sc.desktop.src)}
+                    src={
+                      phonePage && sc.mobile
+                        ? thumbOf(sc.mobile.src)
+                        : (sc.thumb ?? thumbOf(sc.desktop.src))
+                    }
                     alt=""
                     width={320}
                     height={200}
                     loading="lazy"
                     decoding="async"
                     className={styles.thumbPic}
-                    onError={() => setThumbFail((f) => ({ ...f, [sc.id]: true }))}
+                    onError={() =>
+                      setThumbFail((f) => ({ ...f, [sc.id]: true }))
+                    }
                   />
                 )}
+                {sc.video ? (
+                  // Tela gravada: o selo diz que ali há movimento (animação, Tino).
+                  <span className={styles.thumbVideo} aria-hidden="true">
+                    <svg viewBox="0 0 10 10" width="7" height="7">
+                      <path d="M2 1.2v7.6L8.6 5z" fill="currentColor" />
+                    </svg>
+                    {ui.live.videoTag}
+                  </span>
+                ) : null}
               </span>
               <span className={styles.thumbLabel}>{sc.label}</span>
             </button>
@@ -1728,6 +2276,58 @@ export function ShowcaseClient({
         {main.caption}
       </p>
 
+      {/* Extras da aba (depois de palco, telas e legenda, que andam juntos). */}
+      {tabLive || (tab.id === "landing" && lab) ? (
+        <div className={styles.extras}>
+          {tabLive && !near ? <div className={styles.extraTino} /> : null}
+          {tabLive && near ? (
+            <TinoNote
+              ui={ui.tino}
+              live={ui.live}
+              url={tabLive.url}
+              onSeeChat={() => {
+                const i = tab.screens.findIndex((sc) => sc.id === "tino");
+                if (i >= 0) {
+                  // A gravação pula para o chat aberto (o começo dela é o Tino chegando).
+                  const at = tab.screens[i].videoAt ?? null;
+                  const v = videoRef.current;
+                  if (i === sIdx && v && v.readyState >= 1 && at != null)
+                    v.currentTime = at;
+                  else seekRef.current = at;
+                  selectScreen(i);
+                }
+                rootRef.current?.scrollIntoView({
+                  behavior: reduced ? "auto" : "smooth",
+                  block: "start",
+                });
+              }}
+              onSeeLive={
+                liveAble
+                  ? () => {
+                      openLive(false, true);
+                      // A moldura inteira na tela (scroll-margin desconta o cabeçalho): o Tino pousa no meio, não na borda.
+                      rootRef.current
+                        ?.querySelector<HTMLElement>(`.${styles.stage}`)
+                        ?.scrollIntoView({
+                          behavior: reduced ? "auto" : "smooth",
+                          block: "start",
+                        });
+                    }
+                  : undefined
+              }
+            />
+          ) : null}
+
+          {tab.id === "landing" && lab ? (
+            near ? (
+              <FatorRLab strings={lab} />
+            ) : (
+              <div className={styles.extraLab} />
+            )
+          ) : null}
+        </div>
+      ) : null}
+
       <dialog
         ref={dialogRef}
         className={styles.dialog}
@@ -1736,7 +2336,8 @@ export function ShowcaseClient({
         onKeyDown={(e) => {
           if (nScreens < 2) return;
           if (e.key === "ArrowRight") selectScreen((sIdx + 1) % nScreens);
-          else if (e.key === "ArrowLeft") selectScreen((sIdx - 1 + nScreens) % nScreens);
+          else if (e.key === "ArrowLeft")
+            selectScreen((sIdx - 1 + nScreens) % nScreens);
         }}
         onClick={(e) => {
           if (e.target === e.currentTarget) setLightbox(false);
@@ -1751,7 +2352,11 @@ export function ShowcaseClient({
               </span>
               <span className={styles.dTools}>
                 {lbPos > 0.02 ? (
-                  <button type="button" className={`btn btn-ghost btn-sm ${styles.dTop}`} onClick={stageToTop}>
+                  <button
+                    type="button"
+                    className={`btn btn-ghost btn-sm ${styles.dTop}`}
+                    onClick={stageToTop}
+                  >
                     <Arrow dir="up" />
                     {ui.toTop}
                   </button>
@@ -1763,7 +2368,9 @@ export function ShowcaseClient({
                       className="btn btn-secondary btn-sm btn-icon"
                       aria-label={ui.prev}
                       title={`${ui.prev} (←)`}
-                      onClick={() => selectScreen((sIdx - 1 + nScreens) % nScreens)}
+                      onClick={() =>
+                        selectScreen((sIdx - 1 + nScreens) % nScreens)
+                      }
                     >
                       <Arrow dir="left" />
                     </button>
@@ -1782,7 +2389,12 @@ export function ShowcaseClient({
                     </button>
                   </>
                 ) : null}
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setLightbox(false)} autoFocus>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setLightbox(false)}
+                  autoFocus
+                >
                   {ui.close}
                   <kbd aria-hidden="true">Esc</kbd>
                 </button>
@@ -1798,11 +2410,18 @@ export function ShowcaseClient({
                 aria-valuemax={100}
                 aria-valuenow={Math.round(lbPos * 100)}
               >
-                <span style={{ transform: `scaleX(${Math.max(0.02, lbPos)})` }} />
+                <span
+                  style={{ transform: `scaleX(${Math.max(0.02, lbPos)})` }}
+                />
               </span>
             ) : null}
             {lbMobile && mobile ? (
-              <div className={styles.dStage} data-tall="" data-phone="" onScroll={onStageScroll}>
+              <div
+                className={styles.dStage}
+                data-tall=""
+                data-phone=""
+                onScroll={onStageScroll}
+              >
                 <div className={styles.dPhone}>
                   {/*
                     Fatias de ~2700 px, cada uma só baixa e decodifica perto da vista
@@ -1827,17 +2446,39 @@ export function ShowcaseClient({
               <div
                 className={styles.dStage}
                 onScroll={onStageScroll}
-                data-tall={(!lbPortrait && main.height / main.width > (main.width >= 2000 ? LB_TALL : 1.2)) || undefined}
+                data-tall={
+                  (!lbPortrait &&
+                    main.height / main.width >
+                      (main.width >= 2000 ? LB_TALL : 1.2)) ||
+                  undefined
+                }
                 data-portrait={lbPortrait || undefined}
                 data-pan={(narrow && main.width >= 2000) || undefined}
-                style={lbPortrait ? ({ "--nat-h": `${main.height / (main.width >= 2000 ? 2 : 1)}px` } as CSSProperties) : undefined}
+                style={
+                  lbPortrait
+                    ? ({
+                        "--nat-h": `${main.height / (main.width >= 2000 ? 2 : 1)}px`,
+                      } as CSSProperties)
+                    : undefined
+                }
               >
                 {main.animated ? (
                   /* eslint-disable-next-line @next/next/no-img-element -- WebP animado, servido como está */
-                  <img src={reduced && main.poster ? main.poster : main.src} alt={main.alt} width={main.width} height={main.height} style={{ maxWidth: lbMax }} />
+                  <img
+                    src={reduced && main.poster ? main.poster : main.src}
+                    alt={main.alt}
+                    width={main.width}
+                    height={main.height}
+                    style={{ maxWidth: lbMax }}
+                  />
                 ) : main.parts && !narrow ? (
                   // Captura muito alta: fatias empilhadas, cada uma só baixa perto da vista.
-                  <div className={styles.dTiles} style={{ maxWidth: lbMax }} role="img" aria-label={main.alt}>
+                  <div
+                    className={styles.dTiles}
+                    style={{ maxWidth: lbMax }}
+                    role="img"
+                    aria-label={main.alt}
+                  >
                     {main.parts.map((src, k, all) => (
                       <Image
                         key={src}
@@ -1860,7 +2501,11 @@ export function ShowcaseClient({
                     alt={main.alt}
                     width={main.width}
                     height={main.height}
-                    sizes={narrow && main.width >= 2000 ? "1000px" : `min(100vw, ${cssWidth(main)}px)`}
+                    sizes={
+                      narrow && main.width >= 2000
+                        ? "1000px"
+                        : `min(100vw, ${cssWidth(main)}px)`
+                    }
                     quality={85}
                     priority
                     style={{ maxWidth: lbMax }}

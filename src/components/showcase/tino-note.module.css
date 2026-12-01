@@ -1,0 +1,213 @@
+/* Bloco do Tino: mesmo sistema do simulador do Fator R (cartão escuro, rótulo lima). */
+
+.tino {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background:
+    radial-gradient(55% 90% at 0% 0%, rgb(255 61 154 / 0.06), transparent 70%),
+    radial-gradient(60% 80% at 100% 100%, rgb(198 255 61 / 0.04), transparent 70%),
+    rgb(10 12 20 / 0.6);
+}
+
+@media (min-width: 640px) {
+  .tino {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (min-width: 768px) {
+  .tino {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 1.75rem;
+    padding: 1.5rem 1.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .tino {
+    grid-template-columns: 18.75rem minmax(0, 1fr);
+    gap: 2.25rem;
+    align-items: center;
+  }
+}
+
+/*
+ * Recorte da landing (fundo claro dela) num cartão próprio, sem esticar.
+ * No celular, em coluna única, ele ocupa a largura do cartão (centrado): o
+ * Tino abre o bloco em destaque, não como miniatura solta num canto.
+ */
+.portrait {
+  position: relative;
+  justify-self: center;
+  width: 100%;
+  max-width: 20rem;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.8rem;
+  background: #e8efe9;
+  box-shadow: 0 24px 50px -28px rgb(255 61 154 / 0.55);
+}
+
+@media (min-width: 640px) {
+  .portrait {
+    justify-self: start;
+    max-width: none;
+    width: 9rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .portrait {
+    width: 12rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .portrait {
+    width: 18.75rem;
+  }
+}
+
+/* Pausar/tocar o loop (WCAG 2.2.2): discreto, no canto do recorte. */
+.toggle {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: rgb(8 10 18 / 0.78);
+  color: var(--text);
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+
+.toggle:hover,
+.toggle:focus-visible {
+  opacity: 1;
+}
+
+/* Toque: o desenho fica pequeno (não cobre o Tino); a área de toque chega a 44 px. */
+@media (pointer: coarse) {
+  .toggle::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
+  }
+}
+
+.img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 466 / 670;
+  object-fit: cover;
+}
+
+.text {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+
+.kickerDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 8px rgb(198 255 61 / 0.8);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.body {
+  max-width: var(--measure);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.facts {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.facts li {
+  position: relative;
+  padding-left: 1.1rem;
+}
+
+.facts li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 0.15rem;
+  width: 0.45rem;
+  height: 1px;
+  background: var(--violet-text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+/* Toque: alvos de 44 px, como no resto do site; no celular, as ações empilham em largura total. */
+@media (pointer: coarse) {
+  .actions > :global(.btn) {
+    --btn-h: 2.75rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .actions {
+    flex-direction: column;
+  }
+  .actions > :global(.btn) {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+/* Ponto do botão principal: na cor do texto dele (o mesmo do "Ver ao vivo aqui"). */
+.liveDot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
+}

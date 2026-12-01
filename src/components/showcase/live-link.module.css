@@ -1,0 +1,13 @@
+/* Rótulo do link: curto em telas estreitas. */
+.lblShort {
+  display: none;
+}
+
+@media (max-width: 479px) {
+  .lblLong {
+    display: none;
+  }
+  .lblShort {
+    display: inline;
+  }
+}
