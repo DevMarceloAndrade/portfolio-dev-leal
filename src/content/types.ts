@@ -341,6 +341,8 @@ export interface DiagramEdge {
 export interface Architecture {
   intro: string;
   caption: string;
+  /** Legenda do layout empilhado do celular, quando a de cima fala de posições do desenho. */
+  mobileCaption?: string;
   /** Descrição textual completa do diagrama, para leitores de tela. */
   summary: string;
   nodes: DiagramNode[];

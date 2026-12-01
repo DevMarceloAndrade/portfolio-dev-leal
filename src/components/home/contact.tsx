@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { content } from "@/content";
 import { homeUi } from "@/content/home-ui";
 import { getPath, type Locale } from "@/lib/i18n";
@@ -5,6 +6,7 @@ import { Magnetic, Reveal } from "@/components/fx";
 import { SmartLink } from "@/components/smart-link";
 import { ContactForm } from "@/components/contact-form";
 import { SectionHead } from "./section-head";
+import { Glyph } from "@/components/icons";
 
 export function ContactSection({ lang }: { lang: Locale }) {
   const c = content[lang];
@@ -14,7 +16,7 @@ export function ContactSection({ lang }: { lang: Locale }) {
   const titleId = `${anchor}-titulo`;
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="relative overflow-x-clip pb-16 pt-14 md:pb-24 md:pt-20">
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip pb-16 pt-14 md:pb-24 md:pt-20" style={{ "--cv-h": "900px" } as CSSProperties}>
       {/* Glow inteiro dentro da seção, esmaecendo em todas as direções: sem corte reto no fim. */}
       <div
         aria-hidden="true"
@@ -39,14 +41,9 @@ export function ContactSection({ lang }: { lang: Locale }) {
               {ct.directLinks.map((link) => (
                 <li key={link.href}>
                   <Magnetic>
-                    <SmartLink
-                      link={link}
-                      className="group inline-flex items-center gap-2 rounded-full border border-border-strong bg-bg/60 px-5 py-2.5 font-medium text-text transition-[box-shadow,border-color] duration-200 hover:border-cyan hover:glow-cyan"
-                    >
+                    <SmartLink link={link} className="btn btn-secondary">
                       {link.label}
-                      <span aria-hidden="true" className="text-cyan transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
-                        ↗
-                      </span>
+                      <Glyph dir="out" />
                     </SmartLink>
                   </Magnetic>
                 </li>
@@ -59,10 +56,10 @@ export function ContactSection({ lang }: { lang: Locale }) {
           <div className="rounded-panel gradient-border animate-gradient-pan shadow-[0_40px_100px_-40px_rgb(44_229_255/0.5)]">
             <div className="overflow-hidden rounded-[calc(1.5rem-1px)] bg-bg-2/95">
               <div className="flex items-center gap-2 border-b border-border px-4 py-3 font-mono text-[0.78rem] text-text-3">
-                <span className="size-2.5 rounded-full bg-magenta/80" aria-hidden="true" />
-                <span className="size-2.5 rounded-full bg-cyan/70" aria-hidden="true" />
-                <span className="size-2.5 rounded-full bg-lime/80" aria-hidden="true" />
-                <span className="ml-2 truncate">{ui.consoleTitle}</span>
+                <span className="text-lime" aria-hidden="true">
+                  {">_"}
+                </span>
+                <span className="truncate">{ui.consoleTitle}</span>
               </div>
               <div className="p-5 sm:p-8">
                 <ContactForm strings={ct} privacyHref={getPath("privacy", lang)} />

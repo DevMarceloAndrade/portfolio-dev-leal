@@ -32,7 +32,7 @@ export function LegalPage({ page, lang: langProp }: { page: LegalData; lang?: Lo
             {page.slug}
           </p>
           <h1 id="legal-titulo" className="mt-5 text-display font-bold">
-            <span className="gradient-text animate-gradient-pan">{page.title}</span>
+            {page.title}
           </h1>
           <p className="mt-6 max-w-measure text-body-lg text-text-2">{page.intro}</p>
           <p className="mt-8 inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3.5 py-1.5 font-mono text-label text-text-2">

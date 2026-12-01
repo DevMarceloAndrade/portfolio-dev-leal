@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { content } from "@/content";
 import { homeUi } from "@/content/home-ui";
 import type { Locale } from "@/lib/i18n";
@@ -8,6 +9,7 @@ import { MetricBlock } from "./metric";
 import { Pipeline } from "./pipeline";
 import { SectionHead } from "./section-head";
 import styles from "./method.module.css";
+import { Glyph } from "@/components/icons";
 
 const ROLE_COLORS = ["rgb(124 92 255)", "rgb(44 229 255)", "rgb(198 255 61)"];
 const ROLE_TEXT = ["text-violet-text", "text-cyan", "text-lime"];
@@ -53,7 +55,8 @@ export function MethodSection({ lang }: { lang: Locale }) {
     <section
       id={anchor}
       aria-labelledby={titleId}
-      className={`${styles.band} relative overflow-hidden border-y border-border bg-bg-2 py-16 md:py-24`}
+      className={`${styles.band} cv-auto relative overflow-hidden border-y border-border bg-bg-2 py-16 md:py-24`}
+      style={{ "--cv-h": "1500px" } as CSSProperties}
     >
       {/* Faixa full-bleed: grade, ruído e pulsos correndo pelas bordas. */}
       <div aria-hidden="true" className="grid-bg pointer-events-none absolute inset-0 opacity-70" />
@@ -115,8 +118,9 @@ export function MethodSection({ lang }: { lang: Locale }) {
             <Rich text={m.evolution} />
           </p>
           <p className="lg:col-span-4 lg:text-right">
-            <SmartLink link={m.caseLink} className="link-underline font-medium text-cyan">
-              {m.caseLink.label} →
+            <SmartLink link={m.caseLink} className="btn-link">
+              {m.caseLink.label}
+              <Glyph />
             </SmartLink>
           </p>
         </Reveal>

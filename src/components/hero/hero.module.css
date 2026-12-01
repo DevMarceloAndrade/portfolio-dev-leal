@@ -33,7 +33,7 @@
   transition:
     opacity 1.4s var(--curve-out-expo),
     transform 2.2s var(--curve-out-expo);
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 .graph[data-ready="true"] .canvas[data-on="true"] {
@@ -116,18 +116,14 @@
 
 .caption {
   display: none;
-  max-width: 30rem;
+  max-width: 34rem;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.5;
   color: var(--text-3);
 }
 
-.caption span {
-  display: block;
-}
-
-.hint {
+.captionLead {
   color: var(--text-2);
 }
 
@@ -138,24 +134,58 @@
   margin-left: auto;
 }
 
+/* Barra única de ferramentas: zoom · explorar · filtro por tipo, numa linha só. */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.85rem;
+  background: rgb(8 10 18 / 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 16px 40px -20px rgb(0 0 0 / 0.9);
+}
+
+.toolSep {
+  flex: none;
+  width: 1px;
+  height: 1.25rem;
+  margin-inline: 0.3rem;
+  background: var(--border-strong);
+}
+
+.legendTitle {
+  flex: none;
+  padding: 0 0.2rem 0 0.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
 .legend {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.35rem;
-  max-width: 30rem;
+  flex-wrap: nowrap;
+  gap: 0.15rem;
 }
 
 .legendItem {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.3rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: rgb(10 12 20 / 0.6);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  height: 2.125rem;
+  padding: 0 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  background: transparent;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   letter-spacing: 0.04em;
@@ -170,15 +200,14 @@
 
 .legendItem:hover {
   color: var(--text);
-  border-color: var(--kind);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--kind) 45%, transparent);
+  background: rgb(148 163 255 / 0.08);
+  border-color: color-mix(in srgb, var(--kind, var(--text-3)) 55%, transparent);
 }
 
 .legendItem[aria-pressed="true"] {
   color: var(--bg);
   background: var(--lime);
   border-color: var(--lime);
-  box-shadow: var(--glow-lime);
 }
 
 .legendDot {
@@ -199,9 +228,11 @@
   color: var(--text-3);
 }
 
-/* Celular: só os 3 tipos maiores, sem contagem (o grafo do celular é um recorte). */
-@media (max-width: 767px) {
-  .legendWide {
+/* Abaixo de 1024px o filtro por tipo só aparece no modo explorar. */
+@media (max-width: 1023px) {
+  .graph:not([data-explore]) .legend,
+  .graph:not([data-explore]) .legendTitle,
+  .graph:not([data-explore]) .toolSep {
     display: none;
   }
 }
@@ -222,7 +253,8 @@
 }
 
 .labels :global(.hub),
-.labels :global(.lit) {
+.labels :global(.lit),
+.labels :global(.zl) {
   position: absolute;
   left: 0;
   top: 0;
@@ -234,8 +266,10 @@
 .labels :global(.hub) {
   font-size: 0.6875rem;
   letter-spacing: 0.06em;
-  color: color-mix(in srgb, var(--kind, #fff) 55%, white);
-  text-shadow: 0 0 10px rgb(5 6 11 / 0.9);
+  color: color-mix(in srgb, var(--kind, #fff) 45%, white);
+  text-shadow:
+    0 0 10px rgb(5 6 11 / 0.95),
+    0 0 2px rgb(5 6 11);
 }
 
 .labels :global(.hub)::before {
@@ -244,6 +278,9 @@
 }
 
 .labels :global(.lit) {
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 1px 7px;
   border: 1px solid rgb(198 255 61 / 0.5);
   border-radius: 4px;
@@ -251,6 +288,27 @@
   box-shadow: 0 0 16px rgb(198 255 61 / 0.25);
   font-size: 0.6875rem;
   color: var(--lime);
+}
+
+/* Zoom semântico: nome dos nós perto do ponteiro, discreto, com fundo translúcido. */
+.labels :global(.zl) {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: rgb(5 6 11 / 0.8);
+  box-shadow: 0 0 0 1px rgb(148 163 255 / 0.16);
+  font-size: 0.6875rem;
+  color: color-mix(in srgb, var(--kind, #fff) 40%, var(--text));
+}
+
+.labels :global(.zl)::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--kind, #fff);
+  vertical-align: 1px;
 }
 
 .labels :global(.lit:empty) {
@@ -334,7 +392,7 @@
   /* Celular: o grafo fica livre no alto (atrás do nome) e escurece sob o texto. */
   background:
     linear-gradient(to bottom, rgb(5 6 11 / 0.45), transparent 12%),
-    linear-gradient(to top, var(--bg) 0%, rgb(5 6 11 / 0.86) 30%, rgb(5 6 11 / 0.4) 50%, transparent 62%);
+    linear-gradient(to top, var(--bg) 0%, rgb(5 6 11 / 0.9) 45%, rgb(5 6 11 / 0.55) 66%, transparent 80%);
 }
 
 
@@ -488,6 +546,45 @@
   color: var(--text);
 }
 
+.proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+
+.proof li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.proof li + li::before {
+  content: "";
+  align-self: center;
+  width: 4px;
+  height: 4px;
+  margin-right: 0.85rem;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+@media (max-width: 639px) {
+  .proof {
+    flex-direction: column;
+  }
+  .proof li + li::before {
+    display: none;
+  }
+}
+
+.proofValue {
+  font-weight: 700;
+  color: var(--text);
+}
+
 .positioning {
   max-width: 54ch;
   font-size: clamp(1rem, 0.9rem + 0.4vw, 1.1875rem);
@@ -516,96 +613,23 @@
   margin-top: 0.75rem;
 }
 
-.ctaPrimary {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.85rem 1.5rem;
-  border-radius: 999px;
-  background: var(--gradient-signature-wide);
-  background-size: 200% 100%;
-  color: var(--bg);
-  font-weight: 600;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08) inset, 0 10px 40px -10px rgb(124 92 255 / 0.7);
-  transition:
-    box-shadow 0.25s var(--curve-out-expo),
-    transform 0.25s var(--curve-out-expo),
-    background-position 0.8s var(--curve-out-expo);
-}
-
-.ctaPrimary:hover {
-  background-position: 100% 0;
-  transform: translateY(-2px);
-  box-shadow: var(--glow-cyan), 0 14px 48px -10px rgb(44 229 255 / 0.7);
-}
-
-.arrow {
-  transition: transform 0.25s var(--curve-out-expo);
-}
-
-.ctaPrimary:hover .arrow {
-  transform: translateX(4px);
-}
-
-.ctaGhost {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.8rem 1.2rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: rgb(10 12 20 / 0.6);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: var(--text);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s,
-    transform 0.25s var(--curve-out-expo);
-}
-
-.ctaGhost:hover {
-  border-color: var(--lime);
-  box-shadow: var(--glow-lime);
-  transform: translateY(-2px);
-}
-
 .ctaLink {
-  color: var(--text);
-  font-weight: 500;
+  margin-left: 0.25rem;
 }
 
 .ctaSocial {
   display: inline-flex;
-  gap: 0.5rem;
+  gap: 0.25rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--border);
 }
 
-.iconBtn {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: rgb(10 12 20 / 0.6);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: var(--text-2);
-  transition:
-    color 0.2s,
-    border-color 0.2s,
-    box-shadow 0.2s,
-    transform 0.25s var(--curve-out-expo);
-}
-
-.iconBtn:hover {
-  color: var(--text);
-  border-color: var(--cyan);
-  box-shadow: var(--glow-cyan);
-  transform: translateY(-2px);
+/* O header já mostra "Contato" a partir de 640 px: no hero ele sai, e a
+ * primeira dobra fica com um primário só ("Ver projetos"). */
+@media (min-width: 640px) {
+  .ctaLink[data-contact] {
+    display: none;
+  }
 }
 
 /* Celular: CTAs em coluna, largura total; ícones lado a lado no fim. */
@@ -659,77 +683,6 @@
   color: var(--text-2);
 }
 
-/* ------------------------------------------------------ rolagem */
-
-.scroll {
-  position: absolute;
-  left: 50%;
-  bottom: 1.25rem;
-  z-index: 3;
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  transform: translateX(-50%);
-  color: var(--text-3);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  transition: color 0.2s;
-}
-
-.scroll:hover {
-  color: var(--text);
-}
-
-.scrollTrack {
-  position: relative;
-  width: 22px;
-  height: 34px;
-  border: 1.5px solid var(--border-strong);
-  border-radius: 12px;
-}
-
-.scrollDot {
-  position: absolute;
-  left: 50%;
-  top: 6px;
-  width: 4px;
-  height: 7px;
-  margin-left: -2px;
-  border-radius: 2px;
-  background: var(--lime);
-  box-shadow: var(--glow-lime);
-  animation: scroll-dot 1.8s var(--curve-in-out-quart) infinite;
-}
-
-@keyframes scroll-dot {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-  80% {
-    transform: translateY(12px);
-    opacity: 0;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.scrollLabel {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* -------------------------------------------------- breakpoints */
 
 @media (min-width: 768px) {
@@ -741,9 +694,6 @@
     display: block;
   }
 
-  .scroll {
-    display: flex;
-  }
 
   .content {
     padding-bottom: 9rem;
@@ -755,7 +705,7 @@
     background:
       linear-gradient(to bottom, rgb(5 6 11 / 0.55), transparent 20%),
       linear-gradient(to top, var(--bg) 0%, rgb(5 6 11 / 0.5) 14%, transparent 38%),
-      linear-gradient(90deg, rgb(5 6 11 / 0.9) 0%, rgb(5 6 11 / 0.55) 34%, transparent 58%);
+      linear-gradient(90deg, rgb(5 6 11 / 0.94) 0%, rgb(5 6 11 / 0.86) 34%, rgb(5 6 11 / 0.62) 50%, transparent 66%);
   }
 
   .content > * {
@@ -777,13 +727,18 @@
   }
 }
 
-/* Celular: os primeiros ~36vh são só do grafo; o texto vem abaixo. */
+/* Celular: uma faixa curta do grafo no alto (ele continua atrás do nome, sob
+ * o véu); nome, posicionamento e os dois CTAs cabem na primeira tela. */
 @media (max-width: 767px) {
   .content {
     justify-content: flex-start;
-    gap: 0.9rem;
-    padding-top: calc(var(--header-h) + 34svh);
+    gap: 0.8rem;
+    padding-top: calc(var(--header-h) + 16svh);
     padding-bottom: 4.5rem;
+  }
+
+  .meta {
+    display: none;
   }
 
   .name {
@@ -801,10 +756,618 @@
   opacity: 0.14;
 }
 
-/* Celular: o HUD fica na base da área do grafo, logo acima do texto (não cobre os chips). */
+/* Tablet: mesma lógica do celular, com uma faixa um pouco maior. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .content {
+    justify-content: flex-start;
+    padding-top: calc(var(--header-h) + 22svh);
+    padding-bottom: 5rem;
+  }
+}
+
+/* Abaixo de 1024px o HUD fica no pé do hero, como no desktop: a legenda
+ * ("Grafo real do código do Foco") e, ao lado, o botão Explorar. */
+@media (max-width: 1023px) {
+  .graph:not([data-explore]) .hud {
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 1rem;
+  }
+  .graph:not([data-explore]) .hudRight {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .caption {
+    display: block;
+    max-width: 16rem;
+  }
+  .captionHint {
+    display: none;
+  }
+}
+
+/* ------------------------------------------- zoom e modo explorar */
+
+.zoom {
+  display: none;
+  align-items: center;
+  height: 2.125rem;
+}
+
+.zoomBtn {
+  --btn-h: 2.125rem;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+}
+
+.zoomLevel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 4.2rem;
+  height: 100%;
+  padding: 0 0.4rem;
+  border-radius: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+
+.zoomLevel:hover {
+  color: var(--text);
+  background: rgb(148 163 255 / 0.08);
+}
+
+.zoomHint {
+  display: none;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+  transition: color 0.3s;
+}
+
+.zoomHint::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
+}
+
+.zoomHint[data-flash] {
+  color: var(--lime);
+}
+
+/* Zoom ativo: texto neutro (não disputa com os controles); só o ponto acende. */
+.zoomHint[data-on] {
+  color: var(--text-3);
+}
+
+.zoomHint[data-on]::before {
+  background: var(--lime);
+}
+
+/* No toque a pinça já dá zoom: os botões −/+ ficam para o mouse (e para o modo explorar). */
+@media (min-width: 768px) and (pointer: fine) {
+  .zoom {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) {
+  .zoomHint {
+    display: inline-flex;
+  }
+}
+
+/* Grafo ativo (a roda dá zoom): um fio lima discreto na borda do hero. */
+.graph::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(198 255 61 / 0);
+  transition: box-shadow 0.35s;
+}
+
+.graph[data-engaged]::after {
+  box-shadow:
+    inset 0 0 0 1px rgb(198 255 61 / 0.28),
+    inset 0 0 60px -20px rgb(198 255 61 / 0.18);
+}
+
+.graph[data-engaged] .canvas[data-on="true"] {
+  cursor: zoom-in;
+}
+
+/* Telas largas: rótulos de nós não invadem a coluna de texto. */
+@media (min-width: 1024px) {
+  .graph:not([data-explore]) .labels {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0 56%, #000 64%);
+    mask-image: linear-gradient(90deg, transparent 0 56%, #000 64%);
+  }
+}
+
+.nudge {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 9.5rem;
+  max-width: min(26rem, calc(100% - 2rem));
+  padding: 0.6rem 0.9rem;
+  border: 1px solid rgb(198 255 61 / 0.35);
+  border-radius: 0.75rem;
+  background: rgb(10 12 20 / 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.8);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: nudge-in 0.35s var(--curve-out-expo);
+}
+
+@media (min-width: 1024px) {
+  .nudge {
+    left: 72%;
+  }
+}
+
+@keyframes nudge-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+/* Modo explorar: o grafo vira a tela inteira, acima do header. */
+.hero[data-explore] {
+  z-index: 65;
+}
+
+.graph[data-explore] {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background:
+    radial-gradient(70% 60% at 50% 45%, rgb(124 92 255 / 0.07), transparent 70%),
+    var(--bg);
+  animation: explore-in 0.45s var(--curve-out-expo);
+}
+
+@keyframes explore-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+.graph[data-explore] .canvas {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.graph[data-explore] .canvas[data-on="true"] {
+  cursor: grab;
+}
+
+.graph[data-explore] .hud {
+  padding-bottom: 1.25rem;
+  background: linear-gradient(to top, rgb(5 6 11 / 0.85), transparent);
+  padding-top: 3rem;
+}
+
+.graph[data-explore] .zoom {
+  display: inline-flex;
+}
+
+.graph[data-explore] .toolbar {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: min(100%, 52rem);
+}
+
+.graph[data-explore] .legend {
+  flex-wrap: wrap;
+}
+
+@media (pointer: coarse) {
+  .exClose kbd {
+    display: none;
+  }
+}
+
+.exTop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.9rem var(--gutter) 2.5rem;
+  background: linear-gradient(to bottom, rgb(5 6 11 / 0.9), transparent);
+}
+
+.exTitle {
+  min-width: 0;
+}
+
+.exName {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.exSub {
+  margin-top: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+
+.exSearch {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  background: rgb(10 12 20 / 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-3);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.exSearch:focus-within {
+  border-color: rgb(44 229 255 / 0.6);
+  box-shadow: 0 0 0 3px rgb(44 229 255 / 0.1);
+}
+
+.exSearch input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--text);
+}
+
+.exSearch input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.exSearch input::placeholder {
+  color: var(--text-3);
+}
+
+.exCount {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--lime);
+  white-space: nowrap;
+}
+
+.exClose kbd {
+  font-size: 0.625rem;
+  padding: 0 0.3rem;
+}
+
+.exHelp {
+  max-width: 34rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+@media (min-width: 900px) {
+  .exTop {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 30rem) minmax(0, 1fr);
+  }
+  .exSearch {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .exClose {
+    justify-self: end;
+  }
+}
+
 @media (max-width: 767px) {
-  .hud {
-    inset: auto 0 calc(100% - var(--header-h) - 34svh + 0.75rem) 0;
-    padding-bottom: 0;
+  .graph[data-explore] .hud {
+    inset: auto 0 0 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+  .graph[data-explore] .hudRight {
+    justify-items: stretch;
+  }
+  .graph[data-explore] .legend {
+    justify-content: flex-start;
+  }
+  .graph[data-explore] .legendWide {
+    display: list-item;
+  }
+}
+
+/* Telas largas: um véu escuro atrás da coluna de texto, para os nós brilhantes não competirem com a leitura. */
+@media (min-width: 1024px) {
+  .veil::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(48% 62% at 24% 52%, rgb(5 6 11 / 0.78), rgb(5 6 11 / 0.35) 62%, transparent 82%);
+  }
+}
+
+/* Celular: texto informativo nunca abaixo de 12 px. */
+@media (max-width: 767px) {
+  .caption,
+  .legendTitle,
+  .legendItem,
+  .zoomHint,
+  .exSub,
+  .exCount,
+  .exHelp,
+  .meta li,
+  .tooltip :global(.kind) {
+    font-size: 0.75rem;
+  }
+}
+
+/* Gaveta do terminal aberta com nós acesos: o texto recua, os rótulos do ranking ficam livres. */
+@media (min-width: 1024px) {
+  .hero[data-focus="true"] .graph .labels {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* Explorar: ajuda em cima; embaixo, numa linha só, "Filtrar" e os tipos à
+ * esquerda (rolam na horizontal se faltar espaço) e o zoom à direita. */
+.graph[data-explore] .hud {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.6rem;
+}
+.graph[data-explore] .hudRight {
+  width: 100%;
+  min-width: 0;
+  margin-left: 0;
+  justify-items: stretch;
+}
+.graph[data-explore] .litRow {
+  justify-self: end;
+}
+.graph[data-explore] .toolbar {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  max-width: none;
+  min-width: 0;
+}
+.graph[data-explore] .legend {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.graph[data-explore] .zoom {
+  order: 3;
+  margin-left: auto;
+}
+.graph[data-explore] .toolSep {
+  display: none;
+}
+
+/* Resultados da busca do explorar: lista curta sob o campo. */
+.exResults {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 30rem);
+  padding: 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  background: rgb(10 12 20 / 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 20px 50px -24px rgb(0 0 0 / 0.9);
+}
+.exResultsHint {
+  padding: 0.2rem 0.5rem 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-3);
+}
+.exHit {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  column-gap: 0.6rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.exHit:hover,
+.exHit[aria-selected="true"] {
+  background: rgb(148 163 255 / 0.1);
+}
+.exHit[aria-selected="true"] {
+  box-shadow: inset 2px 0 0 var(--lime);
+}
+.exHitKind {
+  grid-row: span 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--kind);
+}
+.exHitKey,
+.exHitPath {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.exHitKey {
+  color: var(--text);
+}
+.exHitPath {
+  font-size: 0.6875rem;
+  color: var(--text-3);
+}
+@media (min-width: 900px) {
+  .exResults {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: -0.4rem;
+  }
+}
+@media (max-width: 767px) {
+  .exResults li:nth-child(n + 6) {
+    display: none;
+  }
+}
+
+/* Gaveta do terminal aberta (desktop): o status "nós acesos" e "Limpar destaque"
+ * ficariam pela metade atrás dela; o terminal já mostra os dois. */
+@media (min-width: 1024px) {
+  .hero[data-focus="true"] .litRow {
+    visibility: hidden;
+  }
+}
+
+/* Ícones sociais: disco no hover e dica com o destino (abre em nova aba). */
+.iconBtn {
+  --btn-r: 999px;
+  position: relative;
+  border-radius: 999px;
+}
+
+.iconBtn::after {
+  content: attr(aria-label) " \2197";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.45rem);
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.45rem;
+  background: rgb(10 12 20 / 0.95);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 0.18s,
+    transform 0.25s var(--curve-out-expo);
+  pointer-events: none;
+}
+
+.iconBtn:hover::after,
+.iconBtn:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Explorar no celular: filtros numa linha inteira (rolável, com esmaecer na
+ * borda e encaixe por item) e o zoom na linha de baixo, sem disputar espaço. */
+@media (max-width: 639px) {
+  .graph[data-explore] .toolbar {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+  .graph[data-explore] .legend {
+    flex: 1 0 100%;
+    padding-right: 2rem;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 0.25rem;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+  }
+  .graph[data-explore] .legend > li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+  .graph[data-explore] .zoom {
+    order: 3;
+    margin-left: auto;
+  }
+  .graph[data-explore] .legendTitle {
+    display: none;
+  }
+}
+
+/* Teto do zoom: o percentual ganha "máx" e pisca uma vez (a roda a mais tem resposta). */
+.zoomMaxed {
+  padding: 0 0.3rem;
+  border-radius: 0.3rem;
+  background: rgb(198 255 61 / 0.14);
+  font-size: 0.6875rem;
+  color: var(--lime);
+  animation: zoom-maxed 0.6s ease-out;
+}
+
+@keyframes zoom-maxed {
+  0% {
+    transform: scale(1.35);
+    background: rgb(198 255 61 / 0.45);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoomMaxed {
+    animation: none;
+  }
+}
+
+/* Status dentro da faixa das provas: ponto lima no lugar do separador. */
+.proof .statusItem {
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-2);
+}
+
+.proof .statusItem::before {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .proof .statusItem {
+    margin-left: 0.6rem;
   }
 }

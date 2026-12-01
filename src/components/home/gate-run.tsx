@@ -85,7 +85,7 @@ export function GateRun({ title, file, sequence, running, passed, replay }: Prop
             type="button"
             onClick={() => setRun((r) => r + 1)}
             disabled={!allGreen}
-            className="rounded-full border border-border-strong px-3 py-1.5 text-[0.75rem] text-text-2 transition-colors hover:border-lime hover:text-lime disabled:opacity-40"
+            className="btn btn-ghost btn-sm font-mono"
           >
             ↻ {replay}
           </button>

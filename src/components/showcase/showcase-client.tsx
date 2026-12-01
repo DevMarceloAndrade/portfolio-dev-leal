@@ -1,0 +1,1658 @@
+"use client";
+
+import Image from "next/image";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import type { ShowcaseUi } from "@/content/showcase";
+import { usePrefersReducedMotion } from "@/components/fx";
+import { Arrow } from "@/components/icons";
+import { FatorRLab, type FatorRStrings } from "./fator-r-lab";
+import styles from "./showcase.module.css";
+
+export type ShowImg = {
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+  caption: string;
+  animated?: boolean;
+  poster?: string;
+  /** Fatias de mesma altura, empilhadas (capturas acima do limite do WebP). */
+  parts?: string[];
+};
+
+export type ShowLink = { x: number; y: number; w: number; h: number; to: string; label: string };
+
+export type ShowScreen = {
+  id: string;
+  label: string;
+  path: string;
+  fit: "scroll" | "contain";
+  desktop: ShowImg;
+  dark?: ShowImg;
+  mobile?: ShowImg;
+  /** Captura de celular no tema escuro (mesmas dimensões da clara). */
+  mobileDark?: ShowImg;
+  mobileCover?: string;
+  links?: ShowLink[];
+  video?: { src: string; poster: string };
+  chapters?: { y: number; my: number; label: string }[];
+  hotspots?: { x: number; y: number; tx?: number; ty?: number; title: string; text: string }[];
+  frame?: "phone" | "window" | "dialog";
+  scale?: number;
+  points?: string[];
+};
+
+export type ShowTab = {
+  id: string;
+  label: string;
+  short: string;
+  blurb: string;
+  layout: "browser+phone" | "browser" | "phone" | "studio";
+  screens: ShowScreen[];
+};
+
+const easeK = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+/** Capturas em 2× (largura ≥ 2000 px) têm metade da largura em px de CSS. */
+const cssWidth = (i: ShowImg) => (i.width >= 2000 ? i.width / 2 : i.width);
+/** Mídia em 16:10 preenche a moldura sem respiro. */
+const fills = (i: ShowImg) => Math.abs(i.width / i.height - 1.6) < 0.02;
+
+/** Tempo com o ponteiro parado sobre a moldura até a roda passar a rolar a captura. */
+const DWELL_MS = 650;
+/** Sem roda por este tempo, a moldura armada por pausa solta a página. */
+const IDLE_MS = 1500;
+
+function useMedia(query: string): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(query);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
+
+/**
+ * Faixa rolável na horizontal: marca data-fade-l / data-fade-r quando há
+ * conteúdo escondido daquele lado (a máscara de esmaecer só aparece aí).
+ */
+function useEdgeFade(ref: RefObject<HTMLElement | null>, deps: unknown[]) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      const l = el.scrollLeft > 2;
+      const r = max > 2 && el.scrollLeft < max - 2;
+      if (l) el.setAttribute("data-fade-l", "");
+      else el.removeAttribute("data-fade-l");
+      if (r) el.setAttribute("data-fade-r", "");
+      else el.removeAttribute("data-fade-r");
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
+function IconClose() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <path d="m4 4 8 8M12 4l-8 8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function IconExpand() {
+  return (
+    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/**
+ * Vitrine interativa: abas por aplicação, telas em miniatura, moldura de
+ * navegador onde a captura inteira rola, celular ao lado sincronizado,
+ * anotações numeradas, tema claro/escuro e lightbox.
+ *
+ * Rolagem sem sequestro (mesma regra do grafo do hero): a roda só rola a
+ * captura depois de um clique na moldura ou de o ponteiro ficar parado sobre
+ * ela; antes disso, a página rola normalmente. No topo e no fim da captura a
+ * página segue. No celular, o aparelho não rola com o dedo (o gesto é da
+ * página): capítulos, anotações e "Percorrer" movem a captura, e "Rolar
+ * dentro" liga a rolagem nativa até o visitante sair.
+ */
+export function ShowcaseClient({
+  tabs,
+  ui,
+  compact,
+  id,
+  lab,
+}: {
+  tabs: ShowTab[];
+  ui: ShowcaseUi;
+  compact: boolean;
+  id: string;
+  lab?: FatorRStrings;
+}) {
+  const reduced = usePrefersReducedMotion();
+  const narrow = useMedia("(max-width: 767px)");
+  /** Até 1023 px: um aparelho por vez (lado a lado, os dois ficariam ilegíveis). */
+  const single = useMedia("(max-width: 1023px)");
+  /** Abaixo de 640 px a captura de desktop não cabe de forma útil: só o celular. */
+  const xs = useMedia("(max-width: 639px)");
+  const fine = useMedia("(pointer: fine)");
+  const [tabIdx, setTabIdx] = useState(0);
+  const [screenIdx, setScreenIdx] = useState<number[]>(() => tabs.map(() => 0));
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [open, setOpenState] = useState<number | null>(null);
+  const [hot, setHot] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [chapter, setChapter] = useState(0);
+  const [lightbox, setLightbox] = useState(false);
+  /** "auto": celular estreito vê o aparelho; tela larga vê os dois. */
+  const [device, setDevice] = useState<"auto" | "desktop" | "phone">("auto");
+  const [loaded, setLoaded] = useState<Record<string, true>>({});
+  const [videoOn, setVideoOn] = useState(true);
+  const [armed, setArmedState] = useState(false);
+  const [phoneScroll, setPhoneScroll] = useState(false);
+  const [deep, setDeepState] = useState(false);
+  /** A dica de rolagem aparece só até a primeira vez que a moldura arma. */
+  const [hinted, setHinted] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
+
+  const tab = tabs[tabIdx];
+  const sIdx = screenIdx[tabIdx] ?? 0;
+  const screen = tab.screens[sIdx];
+  const scroll = screen.fit === "scroll";
+  const dark = theme === "dark" && screen.dark ? screen.dark : null;
+  const main = dark ?? screen.desktop;
+  const hotspots = screen.hotspots ?? [];
+  const paired = tab.layout === "browser+phone";
+  /**
+   * Um aparelho por vez vendo o celular: a captura rola por scrollTop (sem
+   * gesto). Até 767 px o padrão é o celular; de 768 a 1023, o desktop.
+   */
+  const phonePage = paired && single && (xs || device === "phone" || (device === "auto" && narrow));
+  /** Anotações na faixa sob a moldura (telas estreitas); nas largas, balão junto do ponto. */
+  const notesInDock = narrow || phonePage;
+  const nativeOn = phonePage && phoneScroll;
+  /** As fatias longas do celular só baixam quando o visitante mexe na vitrine. */
+  const coverOnly = !!screen.mobileCover && !deep;
+  const links = (screen.links ?? []).filter((l) => !l.to.startsWith("theme:") || screen.dark);
+
+  const rootRef = useRef<HTMLElement>(null);
+  const vpRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLSpanElement>(null);
+  const pvpRef = useRef<HTMLDivElement>(null);
+  const ppageRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const zoomBtnRef = useRef<HTMLElement | null>(null);
+  const screenRef = useRef(screen);
+  const frameRef = useRef<() => void>(() => {});
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const chaptersRef = useRef<HTMLElement>(null);
+  const phoneWrapRef = useRef<HTMLDivElement>(null);
+  const nativeRef = useRef(false);
+  const didMount = useRef(false);
+  const st = useRef({
+    off: 0,
+    target: 0,
+    vel: 0,
+    max: 0,
+    vpH: 1,
+    pageH: 1,
+    pvpH: 1,
+    ppageH: 1,
+    last: 0,
+    raf: 0,
+    playing: false,
+    open: null as number | null,
+    chapter: 0,
+    drag: null as null | { id: number; y: number; off: number; t: number; v: number; rail: boolean },
+    moved: false,
+    pacc: 0,
+    autoplayed: false,
+    armed: false,
+    inside: false,
+    deep: false,
+    back: 0 as ReturnType<typeof setTimeout> | 0,
+  });
+
+  /** Abre (ou fecha) uma anotação; o texto aparece na faixa sob a moldura. */
+  const setOpen = useCallback((i: number | null, up = false) => {
+    st.current.open = i;
+    setOpenState(i);
+    setOpenUp(up);
+  }, []);
+
+  const setArmed = useCallback((on: boolean) => {
+    if (st.current.armed === on) return;
+    st.current.armed = on;
+    setArmedState(on);
+    if (on) setHinted(true);
+  }, []);
+
+  const goDeep = useCallback(() => {
+    if (st.current.deep) return;
+    st.current.deep = true;
+    setDeepState(true);
+  }, []);
+
+  /* --------------------------------------------------- geometria e quadro */
+
+  const measure = useCallback(() => {
+    const s = st.current;
+    const sc = screenRef.current;
+    const vp = vpRef.current;
+    if (vp) {
+      s.vpH = Math.max(1, vp.clientHeight);
+      s.pageH = (vp.clientWidth * sc.desktop.height) / sc.desktop.width;
+      s.max = sc.fit === "scroll" ? Math.max(0, s.pageH - s.vpH) : 0;
+    }
+    const pvp = pvpRef.current;
+    const m = sc.mobile;
+    if (pvp && m) {
+      s.pvpH = Math.max(1, pvp.clientHeight);
+      s.ppageH = (pvp.clientWidth * m.height) / m.width;
+    }
+    s.target = clamp(s.target, 0, s.max);
+    s.off = clamp(s.off, 0, s.max);
+  }, []);
+
+  /** Rolagem do celular: interpola entre capítulos (desktop → celular). */
+  const phoneOffset = useCallback((off: number) => {
+    const s = st.current;
+    const sc = screenRef.current;
+    const pmax = Math.max(0, s.ppageH - s.pvpH);
+    if (pmax <= 0 || s.max <= 0) return 0;
+    const chs = sc.chapters;
+    if (!chs || chs.length < 2) return (off / s.max) * pmax;
+    const f = off / s.pageH;
+    const anchors: [number, number][] = [...chs.map((c) => [c.y, c.my] as [number, number]), [s.max / s.pageH, pmax / s.ppageH]];
+    let mf = anchors[anchors.length - 1][1];
+    for (let i = 0; i < anchors.length - 1; i++) {
+      const [a, ma] = anchors[i];
+      const [b, mb] = anchors[i + 1];
+      if (f <= b) {
+        const t = b > a ? clamp((f - a) / (b - a), 0, 1) : 0;
+        mf = ma + (mb - ma) * t;
+        break;
+      }
+    }
+    return clamp(mf * s.ppageH, 0, pmax);
+  }, []);
+
+  const apply = useCallback(() => {
+    const s = st.current;
+    const sc = screenRef.current;
+    if (s.off > 4) goDeep();
+    if (pageRef.current) pageRef.current.style.transform = `translate3d(0, ${-s.off.toFixed(1)}px, 0)`;
+    if (ppageRef.current)
+      ppageRef.current.style.transform = nativeRef.current ? "none" : `translate3d(0, ${-phoneOffset(s.off).toFixed(1)}px, 0)`;
+    const rail = railRef.current;
+    const thumb = thumbRef.current;
+    if (rail && thumb && s.max > 0) {
+      const tH = rail.clientHeight;
+      const h = Math.max(24, (s.vpH / s.pageH) * tH);
+      thumb.style.height = `${h}px`;
+      thumb.style.transform = `translateY(${((s.off / s.max) * (tH - h)).toFixed(1)}px)`;
+    }
+    if (sc.chapters && !nativeRef.current) {
+      // Capítulo ativo pelo centro da moldura (o que se vê), não pelo topo.
+      const top = s.off + s.vpH * 0.5;
+      let c = 0;
+      sc.chapters.forEach((ch, i) => {
+        if (ch.y * s.pageH <= top) c = i;
+      });
+      if (c !== s.chapter) {
+        s.chapter = c;
+        setChapter(c);
+      }
+    }
+    // Percorrendo: a anotação mais próxima do meio da moldura abre sozinha.
+    if (s.playing && sc.hotspots && !nativeRef.current) {
+      let best: number | null = null;
+      let bd = Infinity;
+      sc.hotspots.forEach((h, i) => {
+        const y = h.y * s.pageH - s.off;
+        const d = Math.abs(y - s.vpH * 0.45);
+        if (y > s.vpH * 0.15 && y < s.vpH * 0.8 && d < bd) {
+          bd = d;
+          best = i;
+        }
+      });
+      if (best !== s.open) {
+        const y = best === null ? 0 : sc.hotspots[best].y * s.pageH - s.off;
+        setOpen(best, y > s.vpH * 0.5);
+      }
+    }
+  }, [phoneOffset, setOpen, goDeep]);
+
+  const frame = useCallback(() => {
+    const s = st.current;
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - s.last) / 1000);
+    s.last = now;
+    if (s.playing && nativeRef.current) {
+      // Celular: o "percorrer" desce a rolagem do próprio aparelho.
+      const pvp = pvpRef.current;
+      if (pvp) {
+        s.pacc += clamp(pvp.scrollHeight / 30, 60, 180) * dt;
+        const step = Math.floor(s.pacc);
+        s.pacc -= step;
+        pvp.scrollTop += step;
+        if (pvp.scrollTop >= pvp.scrollHeight - pvp.clientHeight - 1) {
+          s.playing = false;
+          setPlaying(false);
+        }
+      }
+    } else if (s.playing) {
+      s.target += clamp(s.pageH / 26, 90, 240) * dt;
+      if (s.target >= s.max) {
+        s.target = s.max;
+        s.playing = false;
+        setPlaying(false);
+        // Chegou ao rodapé: depois de uma pausa, volta suave à abertura (a
+        // vitrine não fica parada no trecho menos interessante da página).
+        clearTimeout(s.back);
+        s.back = setTimeout(() => {
+          if (s.drag || s.armed || s.playing || s.off < s.max - 2) return;
+          s.target = 0;
+          s.last = performance.now();
+          if (!s.raf) s.raf = requestAnimationFrame(() => frameRef.current());
+        }, 1600);
+      }
+    }
+    if (!s.drag && Math.abs(s.vel) > 2) {
+      s.target += s.vel * dt;
+      s.vel *= Math.pow(0.03, dt);
+    } else if (!s.drag) s.vel = 0;
+    s.target = clamp(s.target, 0, s.max);
+    s.off += (s.target - s.off) * (reduced ? 1 : easeK(dt, s.drag ? 28 : s.playing ? 6 : 9));
+    if (Math.abs(s.target - s.off) < 0.3) s.off = s.target;
+    apply();
+    if (s.playing || s.drag || Math.abs(s.vel) > 2 || s.off !== s.target) s.raf = requestAnimationFrame(() => frameRef.current());
+    else s.raf = 0;
+  }, [apply, reduced]);
+
+  useEffect(() => {
+    frameRef.current = frame;
+  }, [frame]);
+
+  const kick = useCallback(() => {
+    const s = st.current;
+    if (s.raf) return;
+    s.last = performance.now();
+    s.raf = requestAnimationFrame(() => frameRef.current());
+  }, []);
+
+  const scrollTo = useCallback(
+    (y: number) => {
+      const s = st.current;
+      s.playing = false;
+      setPlaying(false);
+      s.vel = 0;
+      s.target = clamp(y, 0, s.max);
+      kick();
+    },
+    [kick],
+  );
+
+  // Troca de tela: volta ao topo, fecha anotações, mede de novo.
+  useEffect(() => {
+    screenRef.current = screen;
+    const s = st.current;
+    s.off = s.target = s.vel = 0;
+    s.playing = false;
+    s.chapter = 0;
+    queueMicrotask(() => {
+      setPlaying(false);
+      setOpen(null);
+      setChapter(0);
+      setArmed(false);
+    });
+    nativeRef.current = phonePage;
+    if (pvpRef.current) pvpRef.current.scrollTop = 0;
+    measure();
+    apply();
+  }, [screen, device, phonePage, measure, apply, setOpen, setArmed]);
+
+  useEffect(() => {
+    const ro = new ResizeObserver(() => {
+      measure();
+      apply();
+    });
+    if (vpRef.current) ro.observe(vpRef.current);
+    if (pvpRef.current) ro.observe(pvpRef.current);
+    return () => ro.disconnect();
+  }, [measure, apply, tabIdx, device, narrow, single]);
+
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(st.current.raf);
+      clearTimeout(st.current.back);
+    },
+    [],
+  );
+
+  useEdgeFade(tabsRef, [tabs.length]);
+  useEdgeFade(chaptersRef, [screen.id]);
+
+  // Aba escolhida fica centrada na faixa de abas (celular).
+  useEffect(() => {
+    if (!didMount.current) {
+      didMount.current = true;
+      return;
+    }
+    const list = tabsRef.current;
+    const el = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !el || list.scrollWidth <= list.clientWidth) return;
+    list.scrollTo({ left: el.offsetLeft - (list.clientWidth - el.offsetWidth) / 2, behavior: reduced ? "auto" : "smooth" });
+  }, [tabIdx, reduced]);
+
+  // Roda do mouse: só rola a captura com a moldura "armada" (clique, ou
+  // ponteiro parado sobre ela). Desarmada, a página rola normalmente.
+  useEffect(() => {
+    const els = [vpRef.current, pvpRef.current].filter((e): e is HTMLDivElement => !!e);
+    const s = st.current;
+    let dwell: ReturnType<typeof setTimeout> | undefined;
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    /** Armada por pausa do ponteiro: solta sozinha depois de 1,5 s sem roda. Por clique, fica. */
+    let byClick = false;
+    const scrollable = () => screenRef.current.fit === "scroll" && s.max > 0 && !nativeRef.current;
+    const disarmLater = () => {
+      clearTimeout(idle);
+      if (byClick) return;
+      idle = setTimeout(() => setArmed(false), IDLE_MS);
+    };
+    const arm = () => {
+      clearTimeout(dwell);
+      dwell = setTimeout(() => {
+        if (s.inside && scrollable()) {
+          byClick = false;
+          setArmed(true);
+          disarmLater();
+        }
+      }, DWELL_MS);
+    };
+    const step = (e: WheelEvent, scale: number) => {
+      if (!scrollable() || e.ctrlKey) return;
+      if (!s.armed) {
+        // Rolando a página por cima da moldura: a roda sozinha nunca arma (só
+        // ponteiro que se mexe e depois para, ou clique).
+        clearTimeout(dwell);
+        return;
+      }
+      disarmLater();
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? s.vpH : 1;
+      const dy = e.deltaY * unit * scale;
+      if ((dy < 0 && s.target <= 0.5) || (dy > 0 && s.target >= s.max - 0.5)) return;
+      e.preventDefault();
+      s.playing = false;
+      setPlaying(false);
+      s.vel = 0;
+      s.target = clamp(s.target + dy, 0, s.max);
+      kick();
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (e.currentTarget === pvpRef.current) {
+        const pmax = Math.max(1, s.ppageH - s.pvpH);
+        step(e, s.max > 0 ? s.max / pmax : 1);
+      } else step(e, 1);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      s.inside = true;
+      if (!s.armed) arm();
+    };
+    const onLeave = () => {
+      s.inside = false;
+      clearTimeout(dwell);
+      clearTimeout(idle);
+      byClick = false;
+      setArmed(false);
+    };
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && scrollable()) {
+        byClick = true;
+        clearTimeout(idle);
+        setArmed(true);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (s.armed) setArmed(false);
+      if (s.open !== null && !dialogRef.current?.open) setOpen(null);
+    };
+    els.forEach((el) => {
+      el.addEventListener("wheel", onWheel, { passive: false });
+      el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerleave", onLeave);
+      el.addEventListener("pointerdown", onDown);
+    });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(dwell);
+      clearTimeout(idle);
+      els.forEach((el) => {
+        el.removeEventListener("wheel", onWheel);
+        el.removeEventListener("pointermove", onMove);
+        el.removeEventListener("pointerleave", onLeave);
+        el.removeEventListener("pointerdown", onDown);
+      });
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [tabIdx, device, narrow, single, kick, setArmed, setOpen]);
+
+  // Telas largas: depois de 2 s inteira à vista, percorre a landing sozinha,
+  // a partir do topo. No celular, só com toque em "Percorrer".
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || reduced || narrow) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        const s = st.current;
+        clearTimeout(timer);
+        if (!e.isIntersecting || s.autoplayed) return;
+        timer = setTimeout(() => {
+          if (s.autoplayed || screenRef.current.fit !== "scroll" || s.max <= 0) return;
+          if (s.off > 0 || s.drag || s.armed || s.open !== null) return;
+          s.autoplayed = true;
+          s.playing = true;
+          setPlaying(true);
+          kick();
+        }, 2000);
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(root);
+    return () => {
+      clearTimeout(timer);
+      io.disconnect();
+    };
+  }, [reduced, narrow, kick]);
+
+  // Vídeo: toca só em vista e sem movimento reduzido.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (reduced || !videoOn) {
+      v.pause();
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) void v.play().catch(() => {});
+      else v.pause();
+    });
+    io.observe(v);
+    return () => io.disconnect();
+  }, [screen, reduced, videoOn]);
+
+  // Lightbox: o foco volta para quem abriu.
+  useEffect(() => {
+    const d = dialogRef.current;
+    if (!d) return;
+    if (lightbox && !d.open) {
+      zoomBtnRef.current = document.activeElement as HTMLElement | null;
+      d.showModal();
+    } else if (!lightbox && d.open) {
+      d.close();
+      zoomBtnRef.current?.focus({ preventScroll: true });
+    }
+  }, [lightbox]);
+
+  // Link direto para uma aba (#vitrine-portal, vindo da paleta): abre e mostra.
+  useEffect(() => {
+    const onHash = () => {
+      const m = window.location.hash.match(/^#vitrine-([a-z]+)$/);
+      if (!m) return;
+      const i = tabs.findIndex((t) => t.id === m[1]);
+      if (i < 0) return;
+      setTabIdx(i);
+      rootRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    };
+    queueMicrotask(onHash);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [tabs, reduced]);
+
+  // Saiu da vista de celular: desliga a rolagem por dentro.
+  useEffect(() => {
+    if (!phonePage) queueMicrotask(() => setPhoneScroll(false));
+  }, [phonePage]);
+
+  // "Rolar a captura" ligado: desliga sozinho quando a vitrine sai da tela ou
+  // com um toque fora do aparelho (ninguém fica preso dentro dele).
+  useEffect(() => {
+    if (!nativeOn) return;
+    const root = rootRef.current;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) setPhoneScroll(false);
+    });
+    if (root) io.observe(root);
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (phoneWrapRef.current?.contains(t)) return;
+      if ((t as HTMLElement).closest?.("[data-phone-toggle]")) return;
+      setPhoneScroll(false);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("pointerdown", onDown, true);
+    };
+  }, [nativeOn]);
+
+  /* --------------------------------------------------------------- entrada */
+
+  function stopPlay() {
+    const s = st.current;
+    if (!s.playing) return;
+    s.playing = false;
+    setPlaying(false);
+  }
+
+  function togglePlay() {
+    const s = st.current;
+    goDeep();
+    if (s.playing) {
+      s.playing = false;
+      setPlaying(false);
+      return;
+    }
+    const pvp = pvpRef.current;
+    if (nativeRef.current && pvp) {
+      if (pvp.scrollTop >= pvp.scrollHeight - pvp.clientHeight - 2) pvp.scrollTop = 0;
+      s.pacc = 0;
+    } else if (s.off >= s.max - 2) s.off = s.target = 0;
+    s.playing = true;
+    setPlaying(true);
+    kick();
+  }
+
+  function onVpDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!scroll || e.pointerType === "touch" || e.button !== 0) return;
+    if ((e.target as HTMLElement).closest("button, a")) return;
+    const s = st.current;
+    s.playing = false;
+    setPlaying(false);
+    s.drag = { id: e.pointerId, y: e.clientY, off: s.target, t: performance.now(), v: 0, rail: false };
+    s.moved = false;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    kick();
+  }
+
+  function onVpMove(e: ReactPointerEvent<HTMLDivElement>) {
+    const s = st.current;
+    const d = s.drag;
+    if (!d || d.id !== e.pointerId) return;
+    const now = performance.now();
+    if (d.rail) {
+      const rail = railRef.current;
+      if (!rail) return;
+      const r = rail.getBoundingClientRect();
+      s.target = clamp((e.clientY - r.top) / r.height, 0, 1) * s.max;
+    } else {
+      const next = d.off - (e.clientY - d.y);
+      if (Math.abs(e.clientY - d.y) > 4) s.moved = true;
+      const dtm = Math.max(1, now - d.t);
+      d.v = ((s.target - next) / dtm) * 1000 * -1;
+      d.t = now;
+      s.target = next;
+    }
+    kick();
+  }
+
+  function onVpUp(e: ReactPointerEvent<HTMLDivElement>) {
+    const s = st.current;
+    const d = s.drag;
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.rail) s.vel = clamp(d.v, -4000, 4000);
+    s.drag = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    kick();
+  }
+
+  function onRailDown(e: ReactPointerEvent<HTMLDivElement>) {
+    // Toque: o polegar que rola a página não pode ficar preso na régua.
+    if (e.pointerType === "touch") return;
+    e.stopPropagation();
+    const s = st.current;
+    s.playing = false;
+    setPlaying(false);
+    s.vel = 0;
+    s.drag = { id: e.pointerId, y: e.clientY, off: s.target, t: performance.now(), v: 0, rail: true };
+    vpRef.current?.setPointerCapture(e.pointerId);
+    const r = e.currentTarget.getBoundingClientRect();
+    s.target = clamp((e.clientY - r.top) / r.height, 0, 1) * s.max;
+    kick();
+  }
+
+  function onVpKey(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (!scroll || e.target !== e.currentTarget) return;
+    const s = st.current;
+    const step: Record<string, number> = {
+      ArrowDown: 80,
+      ArrowUp: -80,
+      PageDown: s.vpH * 0.85,
+      PageUp: -s.vpH * 0.85,
+      " ": s.vpH * 0.85,
+    };
+    if (e.key === "Home") scrollTo(0);
+    else if (e.key === "End") scrollTo(s.max);
+    else if (e.key in step) scrollTo(s.target + step[e.key]);
+    else return;
+    e.preventDefault();
+  }
+
+  /** Celular sem rolagem nativa: anda a captura até uma fração da página. */
+  function phoneTo(frac: number) {
+    const pvp = pvpRef.current;
+    if (!pvp) return;
+    goDeep();
+    stopPlay();
+    // As fatias longas podem chegar depois: espera um quadro para medir.
+    requestAnimationFrame(() =>
+      pvp.scrollTo({ top: Math.max(0, frac * pvp.scrollHeight - pvp.clientHeight * 0.1), behavior: reduced ? "auto" : "smooth" }),
+    );
+  }
+
+  /** Abre a anotação e rola até o ponto dela. */
+  function showHotspot(i: number, toggle = true) {
+    const h = hotspots[i];
+    if (!h) return;
+    if (toggle && open === i) {
+      setOpen(null);
+      return;
+    }
+    const s = st.current;
+    if (scroll && !phonePage) {
+      // O ponto fica a 45% da altura e o balão abre para cima: o trecho que a
+      // anotação descreve (logo abaixo do ponto) continua à vista.
+      const want = clamp(h.y * s.pageH - s.vpH * 0.45, 0, s.max);
+      scrollTo(want);
+      setOpen(i, h.y * s.pageH - want > 150);
+    } else {
+      stopPlay();
+      setOpen(i, h.y > 0.6);
+    }
+  }
+
+  /** Foco por teclado num ponto fora da vista: a captura rola até ele. */
+  function revealHotspot(i: number) {
+    const h = hotspots[i];
+    const s = st.current;
+    if (!h || !scroll || phonePage) return;
+    const y = h.y * s.pageH - s.target;
+    if (y < 40 || y > s.vpH - 40) scrollTo(h.y * s.pageH - s.vpH * 0.3);
+  }
+
+  function goChapter(c: { y: number; my: number }) {
+    if (phonePage) {
+      phoneTo(c.my);
+      return;
+    }
+    goDeep();
+    scrollTo(c.y * st.current.pageH);
+  }
+
+  /** Celular: o capítulo ativo segue a rolagem do aparelho. */
+  function onPhoneScroll() {
+    const pvp = pvpRef.current;
+    const chs = screen.chapters;
+    if (!phonePage || !pvp || !chs) return;
+    const top = pvp.scrollTop + pvp.clientHeight * 0.5;
+    let c = 0;
+    chs.forEach((ch, i) => {
+      if (ch.my * pvp.scrollHeight <= top) c = i;
+    });
+    if (c !== st.current.chapter) {
+      st.current.chapter = c;
+      setChapter(c);
+    }
+  }
+
+  function selectTab(i: number) {
+    setTabIdx(i);
+    setOpen(null);
+  }
+
+  const toggleDevice = (d: "desktop" | "phone") => {
+    setDevice(d);
+    setOpen(null);
+  };
+
+  function selectScreen(i: number) {
+    setScreenIdx((arr) => arr.map((v, k) => (k === tabIdx ? i : v)));
+  }
+
+  function followLink(to: string) {
+    if (to === "theme:light" || to === "theme:dark") {
+      setTheme(to === "theme:dark" ? "dark" : "light");
+      return;
+    }
+    const i = tab.screens.findIndex((sc) => sc.id === to);
+    if (i >= 0) selectScreen(i);
+  }
+
+  function onTabKey(e: ReactKeyboardEvent<HTMLButtonElement>, i: number) {
+    let next = i;
+    if (e.key === "ArrowRight") next = (i + 1) % tabs.length;
+    else if (e.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = tabs.length - 1;
+    else return;
+    e.preventDefault();
+    selectTab(next);
+    document.getElementById(`${id}-tab-${tabs[next].id}`)?.focus();
+  }
+
+  const markLoaded = (src: string) => setLoaded((l) => (l[src] ? l : { ...l, [src]: true }));
+
+  /* ------------------------------------------------------------- render */
+
+  const nScreens = tab.screens.length;
+  const phoneDim = theme === "dark" && !!screen.dark && !screen.mobileDark;
+
+  const pins = hotspots.map((h, i) => {
+    const isOpen = open === i;
+    const pop = isOpen && !notesInDock;
+    return (
+      <div
+        key={i}
+        className={styles.pin}
+        style={{ left: `${h.x * 100}%`, top: `${h.y * 100}%` }}
+        data-open={isOpen || undefined}
+        data-hot={hot === i || undefined}
+      >
+        <button
+          type="button"
+          className={styles.pinBtn}
+          aria-expanded={isOpen}
+          aria-controls={notesInDock ? `${id}-note` : `${id}-pop`}
+          aria-label={`${ui.notes} ${i + 1}: ${h.title}`}
+          onClick={() => {
+            stopPlay();
+            showHotspot(i);
+          }}
+          onFocus={() => revealHotspot(i)}
+        >
+          {i + 1}
+        </button>
+        {pop ? (
+          // Balão junto do ponto: abre para o lado e a altura com mais espaço.
+          <div
+            id={`${id}-pop`}
+            className={styles.pop}
+            data-side={h.x > 0.55 ? "l" : "r"}
+            data-up={openUp || undefined}
+            role="note"
+            aria-live="polite"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <span className={styles.popHead}>
+              <span className={styles.popCount}>
+                {i + 1}/{hotspots.length}
+              </span>
+              <span className={styles.popTools}>
+                {hotspots.length > 1 ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={ui.prevNote}
+                      onClick={() => showHotspot((i - 1 + hotspots.length) % hotspots.length, false)}
+                    >
+                      <Arrow dir="left" />
+                    </button>
+                    <button type="button" aria-label={ui.nextNote} onClick={() => showHotspot((i + 1) % hotspots.length, false)}>
+                      <Arrow />
+                    </button>
+                  </>
+                ) : null}
+                <button type="button" aria-label={ui.closeNote} onClick={() => setOpen(null)}>
+                  <IconClose />
+                </button>
+              </span>
+            </span>
+            <span className={styles.noteTitle}>{h.title}</span>
+            <span className={styles.noteText}>{h.text}</span>
+          </div>
+        ) : null}
+      </div>
+    );
+  });
+
+  // Realce do ponto explicado (só com a anotação aberta).
+  const openSpot = open !== null ? hotspots[open] : undefined;
+  const target =
+    openSpot && openSpot.tx !== undefined && openSpot.ty !== undefined ? (
+      <span aria-hidden="true" className={styles.target} style={{ left: `${openSpot.tx * 100}%`, top: `${openSpot.ty * 100}%` }} />
+    ) : null;
+
+  const hotlinks = links.map((l, k) => {
+    const isTheme = l.to.startsWith("theme:");
+    const active = isTheme ? theme === l.to.slice(6) : l.to === screen.id;
+    return (
+      <button
+        key={`${l.to}-${k}`}
+        type="button"
+        className={styles.hotlink}
+        style={{ left: `${l.x * 100}%`, top: `${l.y * 100}%`, width: `${l.w * 100}%`, height: `${l.h * 100}%` }}
+        aria-label={isTheme ? l.label : `${ui.goTo}: ${l.label}`}
+        aria-pressed={isTheme ? active : undefined}
+        aria-current={!isTheme && active ? "page" : undefined}
+        title={l.label}
+        onClick={() => followLink(l.to)}
+      />
+    );
+  });
+
+  const vpStyle = { "--ar": main.width / main.height, "--nat": `${cssWidth(main)}px` } as CSSProperties;
+
+  const mobile = theme === "dark" && screen.mobileDark ? screen.mobileDark : screen.mobile;
+  const mobileSrcs = mobile ? (coverOnly && screen.mobileCover ? [screen.mobileCover] : (mobile.parts ?? [mobile.src])) : [];
+  const partH = mobile ? Math.round(mobile.height / (mobile.parts?.length ?? 1)) : 0;
+  // Lightbox no celular: a captura de celular (legível na largura da tela).
+  const lbMobile = phonePage && !!mobile;
+  /** Capturas pequenas (recortes de 1×) crescem no lightbox, para ampliar de fato. */
+  const lbMax = main.width < 1200 ? Math.round(cssWidth(main) * (screen.scale ?? 1) * 1.5) : cssWidth(main);
+
+  return (
+    <section ref={rootRef} id={id} className={styles.root} data-compact={compact || undefined} aria-label={ui.label}>
+      {/* Abas por aplicação */}
+      <div className={styles.head}>
+        <div ref={tabsRef} role="tablist" aria-label={ui.tabsLabel} className={styles.tabs}>
+          {tabs.map((t, i) => (
+            <button
+              key={t.id}
+              id={`${id}-tab-${t.id}`}
+              type="button"
+              role="tab"
+              aria-selected={i === tabIdx}
+              aria-controls={`${id}-panel`}
+              tabIndex={i === tabIdx ? 0 : -1}
+              className={styles.tab}
+              onClick={() => selectTab(i)}
+              onKeyDown={(e) => onTabKey(e, i)}
+            >
+              <span className={styles.tabIndex} aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className={styles.tabLong}>{t.label}</span>
+              <span className={styles.tabShort}>{t.short}</span>
+              {t.screens.length > 1 ? (
+                <span className={styles.tabCount} aria-hidden="true">
+                  {t.screens.length}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+        {paired ? (
+          <div className={styles.device} role="group" aria-label={ui.phone}>
+            <button type="button" aria-pressed={!phonePage} onClick={() => toggleDevice("desktop")}>
+              {ui.desktop}
+            </button>
+            <button type="button" aria-pressed={phonePage} onClick={() => toggleDevice("phone")}>
+              {ui.mobile}
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <p className={styles.blurb}>{tab.blurb}</p>
+
+      <div
+        role="tabpanel"
+        id={`${id}-panel`}
+        aria-labelledby={`${id}-tab-${tab.id}`}
+        className={styles.stage}
+        data-layout={tab.layout}
+        data-device={device}
+      >
+        {tab.layout === "studio" ? (
+          <div className={styles.studio} data-frame={screen.frame ?? "window"}>
+            <button
+              type="button"
+              className={styles.studioDevice}
+              data-frame={screen.frame ?? "window"}
+              aria-label={`${ui.zoom}: ${screen.label}`}
+              onClick={() => setLightbox(true)}
+            >
+              {screen.frame === "dialog" ? (
+                // Fundo do painel (desenho, não captura): o diálogo aparece como modal sobre ele.
+                <span className={styles.studioBackdrop} aria-hidden="true">
+                  <span className={styles.sbSide} />
+                  <span className={styles.sbMain}>
+                    <span className={styles.sbBar} />
+                    <span className={styles.sbRow} />
+                    <span className={styles.sbRow} />
+                    <span className={styles.sbRow} />
+                    <span className={styles.sbRow} />
+                  </span>
+                </span>
+              ) : null}
+              <span
+                className={styles.studioShot}
+                data-frame={screen.frame ?? "window"}
+                style={{ "--w": `${Math.round(cssWidth(main) * (screen.scale ?? 1))}px`, "--arn": (main.width / main.height).toFixed(4) } as CSSProperties}
+              >
+                {screen.frame === "window" ? (
+                  <span className={styles.winBar} aria-hidden="true">
+                    <span className={styles.dots}>
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                    <span className={styles.winTitle}>{screen.path}</span>
+                  </span>
+                ) : null}
+                {screen.frame === "phone" ? <span className={styles.notch} aria-hidden="true" /> : null}
+                {main.animated ? (
+                  /* eslint-disable-next-line @next/next/no-img-element -- WebP animado, servido como está */
+                  <img
+                    key={main.src}
+                    src={reduced && main.poster ? main.poster : main.src}
+                    alt={main.alt}
+                    width={main.width}
+                    height={main.height}
+                    className={styles.studioImg}
+                  />
+                ) : (
+                  <Image
+                    key={main.src}
+                    src={main.src}
+                    alt={main.alt}
+                    width={main.width}
+                    height={main.height}
+                    sizes="(min-width: 1024px) 34rem, 92vw"
+                    quality={85}
+                    className={styles.studioImg}
+                    draggable={false}
+                  />
+                )}
+              </span>
+            </button>
+            <div className={styles.ficha}>
+              <p className={styles.fichaKicker}>
+                <span>{screen.path}</span>
+                <span className={`${styles.badge} ${styles.fichaBadge}`}>{ui.fictitious}</span>
+              </p>
+              <h3 className={styles.fichaTitle} aria-live="polite">
+                <span className={styles.fichaCount} aria-hidden="true">
+                  {String(sIdx + 1).padStart(2, "0")}/{String(nScreens).padStart(2, "0")}
+                </span>
+                {screen.label}
+              </h3>
+              {screen.points?.length ? (
+                <ol className={styles.fichaPoints}>
+                  {screen.points.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ol>
+              ) : null}
+              <div className={styles.fichaNav}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm btn-icon"
+                  aria-label={ui.prev}
+                  onClick={() => selectScreen((sIdx - 1 + nScreens) % nScreens)}
+                >
+                  <Arrow dir="left" />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm btn-icon"
+                  aria-label={ui.next}
+                  onClick={() => selectScreen((sIdx + 1) % nScreens)}
+                >
+                  <Arrow />
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLightbox(true)}>
+                  <IconExpand />
+                  {ui.zoom}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {tab.layout !== "phone" && tab.layout !== "studio" ? (
+          <div className={styles.browser}>
+            <div className={styles.chrome}>
+              <span className={styles.dots} aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              {nScreens > 1 ? (
+                <span className={styles.navBtns}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm btn-icon"
+                    aria-label={ui.prev}
+                    onClick={() => selectScreen((sIdx - 1 + nScreens) % nScreens)}
+                  >
+                    <Arrow dir="left" />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm btn-icon"
+                    aria-label={ui.next}
+                    onClick={() => selectScreen((sIdx + 1) % nScreens)}
+                  >
+                    <Arrow />
+                  </button>
+                </span>
+              ) : null}
+              <span className={styles.path}>
+                <span className={styles.pathDot} aria-hidden="true" />
+                <span className="truncate">{screen.path}</span>
+              </span>
+              <span className={styles.chromeRight}>
+                {screen.dark ? (
+                  <span className={styles.theme} role="group" aria-label={ui.theme.label}>
+                    <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")}>
+                      {ui.theme.light}
+                    </button>
+                    <button type="button" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}>
+                      {ui.theme.dark}
+                    </button>
+                  </span>
+                ) : null}
+                <span className={styles.badge}>{ui.fictitious}</span>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm btn-icon"
+                  aria-label={ui.zoom}
+                  title={ui.zoom}
+                  onClick={() => setLightbox(true)}
+                >
+                  <IconExpand />
+                </button>
+              </span>
+            </div>
+
+            <div
+              ref={vpRef}
+              className={styles.vp}
+              data-fit={screen.fit}
+              data-fill={(!scroll && fills(main)) || undefined}
+              data-portrait={(!scroll && main.height > main.width * 1.4) || undefined}
+              data-armed={armed || undefined}
+              style={vpStyle}
+              tabIndex={scroll ? 0 : -1}
+              role="region"
+              aria-label={`${screen.label}. ${main.alt}${scroll ? ` ${ui.viewport}.` : ""}`}
+              onPointerDown={onVpDown}
+              onPointerMove={onVpMove}
+              onPointerUp={onVpUp}
+              onPointerCancel={onVpUp}
+              onKeyDown={onVpKey}
+              onClick={(e) => {
+                // Tela estreita: a captura de desktop fica miúda; um toque amplia.
+                if (!narrow || st.current.moved || (e.target as HTMLElement).closest("button, a")) return;
+                setLightbox(true);
+              }}
+            >
+              {scroll ? (
+                <div key="page" ref={pageRef} className={styles.page} style={{ aspectRatio: `${screen.desktop.width} / ${screen.desktop.height}` }}>
+                  <Image
+                    key={screen.desktop.src}
+                    src={screen.desktop.src}
+                    alt=""
+                    width={screen.desktop.width}
+                    height={screen.desktop.height}
+                    sizes="(min-width: 1280px) 56rem, (min-width: 768px) 72vw, 100vw"
+                    className={styles.shot}
+                    draggable={false}
+                    onLoad={() => markLoaded(screen.desktop.src)}
+                  />
+                  {screen.dark && (theme === "dark" || loaded[screen.dark.src]) ? (
+                    <Image
+                      key={screen.dark.src}
+                      src={screen.dark.src}
+                      alt=""
+                      width={screen.dark.width}
+                      height={screen.dark.height}
+                      sizes="(min-width: 1280px) 56rem, (min-width: 768px) 72vw, 100vw"
+                      className={`${styles.shot} ${styles.shotDark}`}
+                      data-on={theme === "dark" || undefined}
+                      draggable={false}
+                      onLoad={() => markLoaded(screen.dark!.src)}
+                    />
+                  ) : null}
+                  {hotlinks}
+                  {target}
+                  {pins}
+                </div>
+              ) : (
+                <div key="contain" className={styles.contain}>
+                  <div className={styles.box}>
+                    {screen.video ? (
+                      <video
+                        ref={videoRef}
+                        key={screen.video.src}
+                        className={styles.shot}
+                        src={screen.video.src}
+                        poster={screen.video.poster}
+                        muted
+                        loop
+                        playsInline
+                        preload="none"
+                        aria-label={main.alt}
+                        onLoadedData={() => markLoaded(screen.video!.src)}
+                      />
+                    ) : main.animated ? (
+                      /* eslint-disable-next-line @next/next/no-img-element -- WebP animado, servido como está */
+                      <img
+                        key={main.src}
+                        src={reduced && main.poster ? main.poster : main.src}
+                        alt=""
+                        width={main.width}
+                        height={main.height}
+                        className={styles.shot}
+                        onLoad={() => markLoaded(main.src)}
+                      />
+                    ) : (
+                      <Image
+                        key={main.src}
+                        src={main.src}
+                        alt=""
+                        width={main.width}
+                        height={main.height}
+                        sizes="(min-width: 1280px) 56rem, (min-width: 768px) 72vw, 100vw"
+                        className={styles.shot}
+                        draggable={false}
+                        onLoad={() => markLoaded(main.src)}
+                      />
+                    )}
+                    {screen.video ? null : (
+                      <>
+                        {target}
+                        {pins}
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {fine && links.length ? (
+                <span className={styles.clickable} aria-hidden="true">
+                  <span className={styles.clickableDot} />
+                  {ui.clickable.replace("{n}", String(links.length))}
+                </span>
+              ) : null}
+
+              {!loaded[screen.video ? screen.video.src : main.src] && !screen.video ? (
+                <div className={styles.skeleton} aria-hidden="true">
+                  <span>{ui.loading}</span>
+                </div>
+              ) : null}
+
+              {scroll ? (
+                <>
+                  {/* Régua: só o indicador de posição (os capítulos ficam na faixa de baixo). */}
+                  <div className={styles.rail} ref={railRef} onPointerDown={onRailDown} aria-hidden="true">
+                    <span ref={thumbRef} className={styles.railThumb} />
+                  </div>
+                  {fine && (armed || !hinted) ? (
+                    <span className={styles.armHint} data-idle={!armed || undefined} aria-hidden="true">
+                      <span className={styles.armDot} />
+                      {armed ? ui.armOn : ui.armIdle}
+                    </span>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {tab.layout !== "browser" && tab.layout !== "studio" ? (
+          <div ref={phoneWrapRef} className={styles.phoneWrap} data-dim={phoneDim || undefined}>
+            <div className={styles.phone}>
+              <span className={styles.notch} aria-hidden="true" />
+              <div
+                ref={pvpRef}
+                className={styles.pvp}
+                data-page={phonePage || undefined}
+                data-native={nativeOn || undefined}
+                tabIndex={nativeOn ? 0 : -1}
+                role={phonePage ? "region" : undefined}
+                aria-label={phonePage && mobile ? `${screen.label}. ${mobile.alt}` : undefined}
+                onScroll={onPhoneScroll}
+                onPointerDown={stopPlay}
+              >
+                {mobile ? (
+                  <div ref={ppageRef} className={styles.ppage}>
+                    {mobileSrcs.map((src, k) => (
+                      <Image
+                        key={src}
+                        src={src}
+                        alt={k === 0 ? mobile.alt : ""}
+                        width={mobile.width}
+                        height={coverOnly ? 1688 : partH}
+                        sizes="(min-width: 768px) 14rem, 16rem"
+                        className={styles.shot}
+                        draggable={false}
+                      />
+                    ))}
+                    {tab.layout === "phone" ? pins : null}
+                  </div>
+                ) : (
+                  <p className={styles.noMobile}>{ui.noMobile}</p>
+                )}
+              </div>
+            </div>
+            {phoneDim ? <p className={styles.phoneNote}>{ui.phoneLightOnly}</p> : null}
+            {nativeOn ? (
+              <p className={styles.phoneScrollHint} aria-hidden="true">
+                {ui.phoneScrollHint}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {/*
+        Uma faixa só sob a moldura: percorrer e capítulos (uma régua). Nas telas
+        estreitas, também as anotações e as ferramentas do aparelho.
+      */}
+      {tab.layout !== "studio" && (scroll || screen.video || (notesInDock && hotspots.length) || single) ? (
+        <div className={styles.dock}>
+          {scroll || screen.video || screen.chapters ? (
+            <div className={styles.dockRow}>
+              {scroll && !single ? (
+                <button type="button" className="btn btn-secondary btn-sm" aria-pressed={playing} onClick={togglePlay}>
+                  <span aria-hidden="true" className={styles.playIcon} data-playing={playing || undefined} />
+                  {playing ? ui.pause : ui.play}
+                </button>
+              ) : null}
+              {screen.video ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  aria-pressed={videoOn && !reduced}
+                  onClick={() => {
+                    const v = videoRef.current;
+                    if (!v) return;
+                    if (v.paused) {
+                      setVideoOn(true);
+                      void v.play().catch(() => {});
+                    } else {
+                      setVideoOn(false);
+                      v.pause();
+                    }
+                  }}
+                >
+                  <span aria-hidden="true" className={styles.playIcon} data-playing={(videoOn && !reduced) || undefined} />
+                  {videoOn && !reduced ? ui.pause : ui.playVideo}
+                </button>
+              ) : null}
+              {screen.chapters ? (
+                <nav ref={chaptersRef} className={styles.chapters} aria-label={ui.chapters}>
+                  {screen.chapters.map((c, i) => (
+                    <button
+                      key={c.label}
+                      type="button"
+                      className={styles.chip}
+                      aria-current={i === chapter ? "true" : undefined}
+                      onClick={() => goChapter(c)}
+                    >
+                      <span className={styles.chipIndex} aria-hidden="true">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      {c.label}
+                    </button>
+                  ))}
+                </nav>
+              ) : null}
+            </div>
+          ) : null}
+          {notesInDock && hotspots.length ? (
+            <div className={styles.dockNote}>
+              <span className={styles.dockNums} role="group" aria-label={ui.notes}>
+                <span className={styles.dockLabel} aria-hidden="true">
+                  {ui.notes}
+                </span>
+                {hotspots.map((h, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={styles.dockNum}
+                    aria-pressed={open === i}
+                    aria-controls={`${id}-note`}
+                    aria-label={`${ui.notes} ${i + 1}: ${h.title}`}
+                    onClick={() => showHotspot(i)}
+                    onPointerEnter={() => setHot(i)}
+                    onPointerLeave={() => setHot(null)}
+                    onFocus={() => setHot(i)}
+                    onBlur={() => setHot(null)}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </span>
+              <div id={`${id}-note`} className={styles.dockText} aria-live="polite">
+                {openSpot ? (
+                  <>
+                    <span className={styles.noteTitle}>{openSpot.title}</span>
+                    <span className={styles.noteText}>{openSpot.text}</span>
+                  </>
+                ) : (
+                  <span className={styles.dockIdle}>{fine ? ui.noteNone : ui.noteNoneTouch}</span>
+                )}
+              </div>
+            </div>
+          ) : null}
+          {single ? (
+            // Aparelho por vez: percorrer, rolar e ampliar numa barra de colunas iguais.
+            <div className={styles.dockTools}>
+              {scroll ? (
+                <button type="button" className="btn btn-secondary btn-sm" aria-pressed={playing} onClick={togglePlay}>
+                  <span aria-hidden="true" className={styles.playIcon} data-playing={playing || undefined} />
+                  {playing ? ui.pause : ui.play}
+                </button>
+              ) : null}
+              {phonePage && scroll && mobile ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  aria-pressed={phoneScroll}
+                  data-phone-toggle=""
+                  onClick={() => {
+                    goDeep();
+                    stopPlay();
+                    setPhoneScroll((v) => !v);
+                  }}
+                >
+                  {phoneScroll ? ui.phoneScrollExit : ui.phoneScroll}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  goDeep();
+                  setLightbox(true);
+                }}
+              >
+                <IconExpand />
+                {ui.zoom}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {tab.id === "landing" && lab ? <FatorRLab strings={lab} /> : null}
+
+      {/* Telas da aplicação */}
+      {nScreens > 1 ? (
+        <div
+          className={styles.strip}
+          role="group"
+          aria-label={ui.screensLabel}
+          data-phone={phonePage || undefined}
+          data-fit={(!phonePage && nScreens <= 6) || undefined}
+          style={{ "--n": nScreens } as CSSProperties}
+        >
+          {tab.screens.map((sc, i) => (
+            <button
+              key={sc.id}
+              type="button"
+              className={styles.thumb}
+              aria-pressed={i === sIdx}
+              onClick={() => selectScreen(i)}
+            >
+              <span className={styles.thumbImg}>
+                <Image
+                  src={phonePage && sc.mobile ? sc.mobile.src : sc.desktop.src}
+                  alt=""
+                  fill
+                  sizes="10rem"
+                  className={styles.thumbPic}
+                />
+              </span>
+              <span className={styles.thumbLabel}>{sc.label}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <p className={styles.caption}>
+        <span className={styles.captionTag}>{screen.label}</span>
+        {main.caption}
+      </p>
+
+      <dialog
+        ref={dialogRef}
+        className={styles.dialog}
+        aria-label={lbMobile && mobile ? mobile.alt : main.alt}
+        onClose={() => setLightbox(false)}
+        onKeyDown={(e) => {
+          if (nScreens < 2) return;
+          if (e.key === "ArrowRight") selectScreen((sIdx + 1) % nScreens);
+          else if (e.key === "ArrowLeft") selectScreen((sIdx - 1 + nScreens) % nScreens);
+        }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setLightbox(false);
+        }}
+      >
+        {lightbox ? (
+          <div className={styles.dInner}>
+            <div className={styles.dBar}>
+              <span className={styles.dTitle}>
+                {screen.path}
+                <span className={styles.dFict}> · {ui.fictitious}</span>
+              </span>
+              <span className={styles.dTools}>
+                {nScreens > 1 ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm btn-icon"
+                      aria-label={ui.prev}
+                      title={`${ui.prev} (←)`}
+                      onClick={() => selectScreen((sIdx - 1 + nScreens) % nScreens)}
+                    >
+                      <Arrow dir="left" />
+                    </button>
+                    <span className={styles.dCount} aria-live="polite">
+                      <span className="sr-only">{screen.label}, </span>
+                      {sIdx + 1} / {nScreens}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm btn-icon"
+                      aria-label={ui.next}
+                      title={`${ui.next} (→)`}
+                      onClick={() => selectScreen((sIdx + 1) % nScreens)}
+                    >
+                      <Arrow />
+                    </button>
+                  </>
+                ) : null}
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setLightbox(false)} autoFocus>
+                  {ui.close}
+                  <kbd aria-hidden="true">Esc</kbd>
+                </button>
+              </span>
+            </div>
+            {lbMobile && mobile ? (
+              <div className={styles.dStage} data-tall="" data-phone="">
+                <div className={styles.dPhone}>
+                  {(mobile.parts ?? [mobile.src]).map((src, k) => (
+                    <Image
+                      key={src}
+                      src={src}
+                      alt={k === 0 ? mobile.alt : ""}
+                      width={mobile.width}
+                      height={partH}
+                      sizes="(max-width: 480px) 100vw, 26rem"
+                      quality={70}
+                      priority={k === 0}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div
+                className={styles.dStage}
+                data-tall={main.height / main.width > 1.2 || undefined}
+                data-pan={(narrow && main.width >= 2000) || undefined}
+              >
+                {main.animated ? (
+                  /* eslint-disable-next-line @next/next/no-img-element -- WebP animado, servido como está */
+                  <img src={reduced && main.poster ? main.poster : main.src} alt={main.alt} width={main.width} height={main.height} style={{ maxWidth: lbMax }} />
+                ) : (
+                  // Versão redimensionada pelo next/image: no celular não baixa o original de 2880 px.
+                  <Image
+                    key={main.src}
+                    src={main.src}
+                    alt={main.alt}
+                    width={main.width}
+                    height={main.height}
+                    sizes={narrow && main.width >= 2000 ? "1000px" : `min(100vw, ${cssWidth(main)}px)`}
+                    quality={80}
+                    priority
+                    style={{ maxWidth: lbMax }}
+                  />
+                )}
+              </div>
+            )}
+            <p className={styles.dCaption}>
+              {lbMobile && mobile ? mobile.caption : main.caption}
+              <span className={styles.dCaptionFict}> ({ui.fictitious})</span>
+            </p>
+          </div>
+        ) : null}
+      </dialog>
+    </section>
+  );
+}

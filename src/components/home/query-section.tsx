@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { content } from "@/content";
 import { homeUi } from "@/content/home-ui";
 import benchmark from "@/content/map/benchmark.json";
@@ -29,7 +30,7 @@ export function QuerySection({ lang }: { lang: Locale }) {
   const maxWeight = Math.max(...q.algorithm.weights.map((w) => w.weight));
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="relative overflow-x-clip py-16 md:py-24">
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip py-16 md:py-24" style={{ "--cv-h": "1200px" } as CSSProperties}>
       {/* teto em perspectiva já no topo da seção + glow ciano atrás do terminal */}
       <div
         aria-hidden="true"
@@ -83,7 +84,7 @@ export function QuerySection({ lang }: { lang: Locale }) {
                     prefix="≈"
                     suffix="×"
                     locale={numberLocale}
-                    className="font-display text-display font-bold gradient-text animate-gradient-pan"
+                    className="font-display text-display font-bold text-text"
                   />
                   <span className="text-small text-text-2">{ui.ratioLabel}</span>
                 </p>

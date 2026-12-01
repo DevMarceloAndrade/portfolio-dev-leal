@@ -30,8 +30,7 @@ export function TimelineTrack({
         className={`${lineClassName} origin-top`}
         style={{
           scaleY: reduced ? 1 : scaleY,
-          background: "linear-gradient(180deg, var(--violet), var(--cyan) 55%, var(--lime))",
-          boxShadow: "0 0 14px rgb(44 229 255 / 0.6)",
+          background: "rgb(163 169 199 / 0.65)",
         }}
       />
       {children}

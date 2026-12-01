@@ -25,6 +25,11 @@ export interface FigureImage {
   /** Quadro parado para quem pede movimento reduzido (imagens animadas). */
   poster?: string;
   animated?: boolean;
+  /**
+   * Captura longa demais para um WebP só (limite de 16383 px): fatias de
+   * mesma altura, empilhadas na ordem. `src` aponta para a primeira.
+   */
+  parts?: string[];
   alt: Record<Locale, string>;
   caption: Record<Locale, string>;
 }
@@ -114,6 +119,277 @@ export const figureImages: Record<string, FigureImage> = {
     caption: {
       pt: "App desktop: os 9 estados da abertura e da atualização, no tema escuro, em tamanho real. Lidos da esquerda para a direita, de cima para baixo.",
       en: "Desktop app: all 9 splash and update states, in dark theme, at actual size. Read left to right, top to bottom.",
+    },
+  },
+  /* ---------------------------------------------------------------- *
+   * Landing e portal do cliente (v3). Capturas locais com dados
+   * fictícios da fixture de desenvolvimento do próprio projeto; telefone,
+   * e-mail, hospital e município trocados por exemplos antes da captura.
+   * ---------------------------------------------------------------- */
+  "foco-landing-full": {
+    src: "/work/foco/landing-full.webp",
+    width: 2880,
+    height: 14876,
+    display: "wide",
+    alt: {
+      pt: "Landing da Foco inteira: abertura com o fluxo mensagem, lançamento contábil e NFS-e; origens de receita; Fator R; equiparação hospitalar; como funciona; sobre; planos; dúvidas; contato e rodapé.",
+      en: "The whole Foco landing page: hero with the message, bookkeeping entry and invoice flow; income sources; Factor R; hospital-equivalence regime; how it works; about; plans; FAQ; contact and footer.",
+    },
+    caption: {
+      pt: "Landing completa: uma página sobre a vida fiscal da PJ médica. Telefone e e-mail foram trocados por exemplos nesta captura.",
+      en: "The full landing page, about the tax routine of a doctor's company. Phone and e-mail were replaced with placeholders in this capture.",
+    },
+  },
+  "foco-landing-full-m": {
+    src: "/work/foco/landing-full-m-1.webp",
+    parts: ["/work/foco/landing-full-m-1.webp", "/work/foco/landing-full-m-2.webp"],
+    width: 780,
+    height: 26930,
+    display: "phone",
+    alt: {
+      pt: "A mesma landing no celular, em uma coluna.",
+      en: "The same landing page on a phone, in a single column.",
+    },
+    caption: { pt: "Landing completa no celular.", en: "Full landing page on mobile." },
+  },
+  "foco-landing-hero": {
+    src: "/work/foco/landing-hero.webp",
+    width: 2880,
+    height: 1800,
+    display: "wide",
+    alt: {
+      pt: "Abertura da landing: título “Sua PJ médica, no anexo certo.” e o fluxo mensagem, lançamento contábil e NFS-e saindo em papel pela direita.",
+      en: "Landing hero: the headline “Sua PJ médica, no anexo certo.” and the flow from message to bookkeeping entry to a paper invoice sliding out on the right.",
+    },
+    caption: {
+      pt: "Abertura da landing: a mensagem do cliente vira lançamento contábil e depois NFS-e, com revisão humana no meio.",
+      en: "Landing hero: a client's message becomes a bookkeeping entry, then a service invoice, with human review in between.",
+    },
+  },
+  "foco-portal-entrar": {
+    src: "/work/foco/portal-entrar.webp",
+    width: 2880,
+    height: 1800,
+    display: "wide",
+    alt: {
+      pt: "Tela de entrada do portal do cliente: e-mail, senha e links para código de convite e recuperação de senha. Não há cadastro aberto.",
+      en: "Client portal sign-in: e-mail, password and links for an invitation code and password recovery. There is no open sign-up.",
+    },
+    caption: {
+      pt: "Entrada do portal: o acesso é criado pela Foco, por convite.",
+      en: "Portal sign-in: accounts are created by the firm, by invitation.",
+    },
+  },
+  "foco-portal-entrar-m": {
+    src: "/work/foco/portal-entrar-m.webp",
+    width: 780,
+    height: 1688,
+    display: "phone",
+    alt: { pt: "Entrada do portal no celular.", en: "Portal sign-in on mobile." },
+    caption: { pt: "Entrada do portal no celular.", en: "Portal sign-in on mobile." },
+  },
+  "foco-portal-inicio": {
+    src: "/work/foco/portal-inicio-v2.webp",
+    width: 2880,
+    height: 3000,
+    display: "wide",
+    alt: {
+      pt: "Visão geral do portal para a usuária fictícia Ana Cliente: resumo financeiro do mês (faturado, a receber, retenções, imposto estimado e reserva sugerida), guias e próximos prazos, notas recentes simuladas e atalhos para organizar a empresa.",
+      en: "Portal overview for the fictitious user Ana Cliente: a monthly financial summary (billed, receivable, withholdings, estimated tax and suggested reserve), upcoming tax payments, recent simulated invoices and shortcuts to set up the company.",
+    },
+    caption: {
+      pt: "Visão geral da empresa: resumo financeiro do mês, guias a vencer, notas recentes e atalhos. Dados fictícios; os valores do resumo foram preenchidos à mão para a captura, porque a fixture de desenvolvimento não calcula esse relatório.",
+      en: "Company overview: the month's financial summary, upcoming tax payments, recent invoices and shortcuts. Fictitious data; the summary values were filled in by hand for the capture, because the development fixture doesn't compute that report.",
+    },
+  },
+  "foco-portal-inicio-escuro": {
+    src: "/work/foco/portal-inicio-escuro-v2.webp",
+    width: 2880,
+    height: 3000,
+    display: "wide",
+    alt: {
+      pt: "A mesma visão geral do portal no tema escuro.",
+      en: "The same portal overview in the dark theme.",
+    },
+    caption: { pt: "Visão geral no tema escuro.", en: "Overview in the dark theme." },
+  },
+  "foco-portal-inicio-m-escuro": {
+    src: "/work/foco/portal-inicio-m-escuro-v2.webp",
+    width: 780,
+    height: 1688,
+    display: "phone",
+    alt: { pt: "Visão geral do portal no celular, tema escuro.", en: "Portal overview on mobile, dark theme." },
+    caption: { pt: "Visão geral no celular, tema escuro.", en: "Overview on mobile, dark theme." },
+  },
+  "foco-portal-inicio-m": {
+    src: "/work/foco/portal-inicio-m-v2.webp",
+    width: 780,
+    height: 1688,
+    display: "phone",
+    alt: { pt: "Visão geral do portal no celular.", en: "Portal overview on mobile." },
+    caption: { pt: "Visão geral no celular.", en: "Overview on mobile." },
+  },
+  "foco-portal-lista": {
+    src: "/work/foco/portal-notas.webp",
+    width: 2880,
+    height: 1800,
+    display: "wide",
+    alt: {
+      pt: "Lista de notas do portal: busca, filtros por status e modalidade e duas notas simuladas, uma aguardando confirmação e outra autorizada.",
+      en: "Portal invoice list: search, status and type filters, and two simulated invoices, one awaiting confirmation and one authorized.",
+    },
+    caption: {
+      pt: "Lista de notas com o estado de cada emissão; notas simuladas aparecem marcadas. Dados fictícios.",
+      en: "Invoice list with each one's status; simulated invoices are labeled. Fictitious data.",
+    },
+  },
+  "foco-portal-nota": {
+    src: "/work/foco/portal-nota-conferencia.webp",
+    width: 2880,
+    height: 2500,
+    display: "wide",
+    alt: {
+      pt: "Detalhe de uma NFS-e simulada: dados da nota em homologação, a prévia aprovada pela Foco com código de confirmação e versão, e o botão “Confirmar emissão”.",
+      en: "Detail of a simulated service invoice: invoice data in the test environment, the preview approved by the firm with a confirmation code and version, and the “Confirmar emissão” (confirm issuing) button.",
+    },
+    caption: {
+      pt: "A nota só vai para a fila de emissão depois que a Foco aprova a prévia e o cliente confirma. Dados fictícios.",
+      en: "An invoice is queued only after the firm approves the preview and the client confirms it. Fictitious data.",
+    },
+  },
+  "foco-portal-nota-escuro": {
+    src: "/work/foco/portal-nota-conferencia-escuro.webp",
+    width: 2880,
+    height: 2500,
+    display: "wide",
+    alt: { pt: "O mesmo detalhe da nota no tema escuro.", en: "The same invoice detail in the dark theme." },
+    caption: { pt: "Detalhe da nota no tema escuro.", en: "Invoice detail in the dark theme." },
+  },
+  "foco-portal-nota-m-escuro": {
+    src: "/work/foco/portal-nota-conferencia-m-escuro.webp",
+    width: 780,
+    height: 1688,
+    display: "phone",
+    alt: { pt: "Conferência da nota no celular, tema escuro.", en: "Invoice check on mobile, dark theme." },
+    caption: { pt: "Conferência da nota no celular, tema escuro.", en: "Invoice check on mobile, dark theme." },
+  },
+  "foco-portal-nota-m": {
+    src: "/work/foco/portal-nota-conferencia-m.webp",
+    width: 780,
+    height: 1688,
+    display: "phone",
+    alt: { pt: "Detalhe da nota no celular.", en: "Invoice detail on mobile." },
+    caption: { pt: "Detalhe da nota no celular.", en: "Invoice detail on mobile." },
+  },
+  "foco-portal-emitir": {
+    src: "/work/foco/portal-emitir.webp",
+    width: 2880,
+    height: 2900,
+    display: "wide",
+    alt: {
+      pt: "Formulário de emissão preenchido com valores fictícios: estabelecimento, tomador, serviço aprovado, competência, valor, retenções na fonte, ambiente de homologação e modo simulação.",
+      en: "Invoice form filled with fictitious values: establishment, customer, approved service, period, amount, withholdings, test environment and simulation mode.",
+    },
+    caption: {
+      pt: "Formulário de emissão: rascunho com retenções, em homologação e em modo simulação. Dados fictícios.",
+      en: "Invoice form: a draft with withholdings, in the test environment and simulation mode. Fictitious data.",
+    },
+  },
+  "foco-portal-emitir-m": {
+    src: "/work/foco/portal-emitir-m.webp",
+    width: 780,
+    height: 1688,
+    display: "phone",
+    alt: { pt: "Formulário de emissão no celular.", en: "Invoice form on mobile." },
+    caption: { pt: "Emissão no celular.", en: "Invoice form on mobile." },
+  },
+  "foco-portal-arquivos": {
+    src: "/work/foco/portal-arquivos.webp",
+    width: 2880,
+    height: 1800,
+    display: "wide",
+    alt: {
+      pt: "Arquivos da empresa por categoria, com a origem de cada documento: enviado pelo cliente, recebido pelo WhatsApp ou enviado pela Foco, este só para leitura.",
+      en: "Company files by category, each showing where it came from: uploaded by the client, received over WhatsApp or sent by the firm, the latter read-only.",
+    },
+    caption: {
+      pt: "Arquivos por categoria, com a origem de cada documento, inclusive os que chegam pelo WhatsApp. Dados fictícios.",
+      en: "Files by category, each showing where it came from, including WhatsApp. Fictitious data.",
+    },
+  },
+  "foco-portal-arquivos-escuro": {
+    src: "/work/foco/portal-arquivos-escuro.webp",
+    width: 2880,
+    height: 1800,
+    display: "wide",
+    alt: { pt: "Os mesmos arquivos no tema escuro.", en: "The same files screen in the dark theme." },
+    caption: { pt: "Arquivos no tema escuro.", en: "Files in the dark theme." },
+  },
+  "foco-portal-arquivos-m-escuro": {
+    src: "/work/foco/portal-arquivos-m-escuro.webp",
+    width: 780,
+    height: 1688,
+    display: "phone",
+    alt: { pt: "Arquivos da empresa no celular, tema escuro.", en: "Company files on mobile, dark theme." },
+    caption: { pt: "Arquivos no celular, tema escuro.", en: "Files on mobile, dark theme." },
+  },
+  "foco-portal-arquivos-m": {
+    src: "/work/foco/portal-arquivos-m.webp",
+    width: 780,
+    height: 1688,
+    display: "phone",
+    alt: { pt: "Arquivos no celular.", en: "Files on mobile." },
+    caption: { pt: "Arquivos no celular.", en: "Files on mobile." },
+  },
+  "foco-portal-impostos": {
+    src: "/work/foco/portal-impostos.webp",
+    width: 2880,
+    height: 3000,
+    display: "wide",
+    alt: {
+      pt: "Impostos e prazos: guia do DAS com vencimento e envio de comprovante, licença pendente, certidões e licenças com validade.",
+      en: "Taxes and deadlines: a DAS payment slip with its due date and receipt upload, a pending licence, and certificates and licences with expiry dates.",
+    },
+    caption: {
+      pt: "Impostos e prazos: guias enviadas pela equipe, comprovantes e validade de licenças. Dados fictícios.",
+      en: "Taxes and deadlines: payment slips from the team, receipts and licence expiry dates. Fictitious data.",
+    },
+  },
+  "foco-portal-repasses": {
+    src: "/work/foco/portal-repasses.webp",
+    width: 2880,
+    height: 2300,
+    display: "wide",
+    alt: {
+      pt: "Repasses médicos a pagar e a receber por competência, cada um com a nota vinculada.",
+      en: "Doctor payouts to pay and to receive by period, each linked to its invoice.",
+    },
+    caption: {
+      pt: "Repasses médicos por competência, ligados às notas. Dados fictícios.",
+      en: "Doctor payouts by period, linked to their invoices. Fictitious data.",
+    },
+  },
+  "foco-portal-repasses-m": {
+    src: "/work/foco/portal-repasses-m.webp",
+    width: 780,
+    height: 1688,
+    display: "phone",
+    alt: { pt: "Repasses no celular.", en: "Payouts on mobile." },
+    caption: { pt: "Repasses no celular.", en: "Payouts on mobile." },
+  },
+  "foco-portal-tour": {
+    src: "/work/foco/portal-tour.webp",
+    width: 2880,
+    height: 1800,
+    display: "wide",
+    poster: "/work/foco/portal-tour-poster.webp",
+    alt: {
+      pt: "Apresentação guiada do portal no passo 4 de 27, com um recorte iluminado destacando o painel “Organize sua empresa”.",
+      en: "The portal's guided tour at step 4 of 27, with a spotlight on the “Organize sua empresa” (set up your company) panel.",
+    },
+    caption: {
+      pt: "Apresentação guiada do portal, que destaca cada área da tela. O vídeo mostra os passos 1 a 5. Dados fictícios.",
+      en: "The portal's guided tour, which spotlights each area of the screen. The video shows steps 1 to 5. Fictitious data.",
     },
   },
 };

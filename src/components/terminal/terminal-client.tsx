@@ -20,6 +20,7 @@ import type { TerminalData } from "./terminal-data";
 import { useTerminal } from "./terminal-provider";
 import { useReducedMotion } from "./use-reduced-motion";
 import styles from "./terminal.module.css";
+import { Arrow } from "@/components/icons";
 
 /* ------------------------------------------------------------------ índice */
 
@@ -388,7 +389,8 @@ function QueryView({
           <>
             <span className="text-text-3">{s.queryGraphOff}</span>
             <button type="button" className={`${styles.cmdLink} text-cyan`} onClick={onGraph}>
-              → {s.queryGraphGo}
+              <Arrow className="mr-1 inline-block align-[-0.15em]" size={12} />
+              {s.queryGraphGo}
             </button>
           </>
         )}
@@ -444,6 +446,8 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   const contentRef = useRef<HTMLDivElement>(null);
   // Só gruda no fim depois do primeiro comando: ao montar, o banner fica à vista.
   const stick = useRef(false);
+  /** Alinha a saída ao último bloco (preenchido pelo efeito de rolagem). */
+  const alignRef = useRef<() => void>(() => {});
   const dialogRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const timers = useRef<number[]>([]);
@@ -499,6 +503,17 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
       const labels = result.lines.map((l, i) => `#${i + 1} ${l.key} · ${l.score}`);
       highlightNodes(ids, { weights, labels, source: "terminal" });
       const graph = ids.length > 0 && isGraphVisible();
+      // O ranking chega depois do eco: garante que ele entre na vista.
+      stick.current = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => alignRef.current()));
+      // A gaveta pode mudar de altura enquanto a página sobe até o grafo: alinha de novo.
+      for (const ms of [450, 900, 1600])
+        timers.current.push(
+          window.setTimeout(() => {
+            stick.current = true;
+            alignRef.current();
+          }, ms),
+        );
       setEntries((list) =>
         list.map((e) => (e.id === entryId ? { ...e, query: { status: "done", q, result, ids, weights, labels, graph } } : e)),
       );
@@ -594,21 +609,29 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
     const align = () => {
       const lastEl = inner.lastElementChild as HTMLElement | null;
       const bottom = box.scrollHeight - box.clientHeight;
-      const top = lastEl ? lastEl.offsetTop - 8 : bottom;
+      // Posição pela geometria (não por offsetTop): vale qualquer que seja o offsetParent.
+      const top = lastEl
+        ? lastEl.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 8
+        : bottom;
       box.scrollTop = Math.max(0, Math.min(bottom, top));
     };
+    alignRef.current = align;
     const ro = new ResizeObserver(() => {
       if (stick.current) align();
     });
     box.addEventListener("scroll", onScroll, { passive: true });
     ro.observe(inner);
+    // A caixa também muda de altura (overlay ↔ gaveta ao lado do grafo).
+    ro.observe(box);
     // Ao montar, mostra o começo (banner); comandos novos alinham pelo próprio eco.
-    box.scrollTop = 0;
+    if (stick.current) align();
+    else box.scrollTop = 0;
     return () => {
       box.removeEventListener("scroll", onScroll);
       ro.disconnect();
     };
-  }, [active]);
+    // `drawer`: gaveta ↔ overlay troca o elemento da saída; o observador acompanha o novo.
+  }, [active, drawer]);
 
   /* ---- espelho do input acompanha a rolagem horizontal */
   useLayoutEffect(() => {

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChromeStrings } from "@/content/chrome";
 import { useTerminal } from "../terminal/terminal-provider";
+import styles from "./site-header.module.css";
+import { Arrow, Glyph } from "@/components/icons";
 
 export type HeaderNavItem = { id: string; label: string; anchor: string; href: string };
 export type AlternateLink = { href: string; prefetch: boolean };
@@ -16,7 +18,8 @@ export type SiteHeaderProps = {
   primaryAriaLabel: string;
   nav: HeaderNavItem[];
   contact: { label: string; href: string };
-  language: { label: string; ariaLabel: string; htmlLang: string };
+  language: { label: string; current: string; ariaLabel: string; htmlLang: string };
+  social: { label: string; href: string }[];
   /** Caminho público (deste idioma) → caminho equivalente no outro idioma. Montado no servidor. */
   alternates: Record<string, AlternateLink>;
   strings: ChromeStrings;
@@ -32,17 +35,54 @@ function normalize(pathname: string): string {
   return p === "" ? "/" : p;
 }
 
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+function IconSearch() {
+  return (
+    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <circle cx="7" cy="7" r="4.6" />
+      <path d="m10.6 10.6 3.2 3.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function IconTerminal() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="m3 4.5 3.5 3.5L3 11.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8.5 12h4.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function SiteHeader(props: SiteHeaderProps) {
-  const { name, homeHref, homeAriaLabel, primaryAriaLabel, nav, contact, language, alternates, strings } = props;
+  const { name, homeHref, homeAriaLabel, primaryAriaLabel, nav, contact, language, social, alternates, strings } = props;
   const pathname = normalize(usePathname() ?? "/");
   const { openTerminal, openPalette } = useTerminal();
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [isMac, setIsMac] = useState(false);
+
+  const navRef = useRef<HTMLUListElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
 
   const isHome = pathname === normalize(homeHref);
   const alternate = alternates[pathname] ?? alternates[normalize(homeHref)] ?? { href: "/", prefetch: true };
+  // O contato já é o CTA à direita: fora da lista do desktop.
+  const contactAnchor = nav.find((n) => n.id === "contato")?.anchor;
+  const desktopNav = nav.filter((n) => n.id !== "contato");
+  // Nos estudos de caso, "Trabalho" fica marcado como a seção atual.
+  const workAnchor = nav.find((n) => n.id === "trabalho")?.anchor ?? null;
+  const isCase = /^\/(?:en\/)?(?:trabalho|work)\/./.test(pathname);
+  const current = isHome ? active : isCase ? workAnchor : null;
 
   useEffect(() => {
+    const ua = navigator.userAgent;
+    queueMicrotask(() => setIsMac(/Mac|iPhone|iPad/.test(ua)));
     function onScroll() {
       setScrolled(window.scrollY > 24);
     }
@@ -51,57 +91,148 @@ export function SiteHeader(props: SiteHeaderProps) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Indicador de seção ativa (só na home, onde as âncoras existem).
+  // Seção ativa (só na home, onde as âncoras existem).
   useEffect(() => {
-    if (!isHome) return;
+    if (!isHome) {
+      queueMicrotask(() => setActive(null));
+      return;
+    }
     const targets = nav
       .map((item) => document.getElementById(item.anchor))
       .filter((el): el is HTMLElement => el !== null);
     if (targets.length === 0) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]) setActive(visible[0].target.id);
-      },
-      { rootMargin: "-40% 0px -55% 0px", threshold: [0, 0.25, 0.5] },
-    );
-    targets.forEach((t) => io.observe(t));
-    return () => io.disconnect();
+    // Ativa a última seção cujo topo já passou de 35% da altura da janela
+    // (o título dela está no terço de cima). Acima da primeira, nada.
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const line = window.innerHeight * 0.35;
+      let id: string | null = null;
+      for (const t of targets) if (t.getBoundingClientRect().top <= line) id = t.id;
+      setActive(id);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [isHome, nav]);
 
+  // Indicador deslizante: segue o hover e volta para a seção ativa.
+  const placeIndicator = useCallback(() => {
+    const list = navRef.current;
+    const ind = indicatorRef.current;
+    if (!list || !ind) return;
+    const key = hovered ?? current;
+    const el = key ? list.querySelector<HTMLElement>(`[data-anchor="${key}"]`) : null;
+    if (!el) {
+      ind.style.opacity = "0";
+      return;
+    }
+    ind.style.opacity = "1";
+    ind.style.width = `${el.offsetWidth}px`;
+    ind.style.transform = `translateX(${el.offsetLeft}px)`;
+    ind.dataset.mode = hovered && hovered !== current ? "hover" : "active";
+  }, [hovered, current]);
+
+  useIsoLayoutEffect(() => {
+    placeIndicator();
+  }, [placeIndicator]);
+
+  useEffect(() => {
+    const list = navRef.current;
+    if (!list) return;
+    const ro = new ResizeObserver(() => placeIndicator());
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [placeIndicator]);
+
+  // Menu do celular: trava a rolagem, Esc fecha, foco preso no painel.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    root.style.overflow = "hidden";
+    const panel = menuRef.current;
+    panel?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setMenuOpen(false);
+        menuBtnRef.current?.focus();
+        return;
+      }
+      if (e.key !== "Tab" || !panel) return;
+      const items = [menuBtnRef.current, ...panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")].filter(
+        (el): el is HTMLElement => !!el,
+      );
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    function onResize() {
+      if (window.matchMedia("(min-width: 1024px)").matches) setMenuOpen(false);
+    }
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("resize", onResize);
+    return () => {
+      root.style.overflow = prev;
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [menuOpen]);
+
+  // Trocar de página fecha o menu.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setMenuOpen(false);
+  }
+
+  const contactActive = isHome && active === contactAnchor;
+
   return (
-    <header
-      data-scrolled={scrolled || undefined}
-      className="sticky top-0 z-[40] border-b border-transparent transition-[background-color,border-color,backdrop-filter] duration-300 data-scrolled:border-border data-scrolled:bg-bg/70 data-scrolled:backdrop-blur-xl"
-    >
-      <div
-        className={`container-page flex items-center gap-4 transition-[height] duration-300 ease-out-expo ${scrolled ? "h-[var(--header-h-compact)]" : "h-[var(--header-h)]"}`}
-      >
-        <Link
-          href={homeHref}
-          aria-label={homeAriaLabel}
-          className="group flex items-center gap-2 font-mono text-small text-text"
-        >
-          <span aria-hidden="true" className="text-lime transition-transform duration-300 group-hover:translate-x-0.5">
-            &gt;
+    <header className={styles.header} data-scrolled={scrolled || undefined} data-menu={menuOpen || undefined}>
+      <div className={styles.bar}>
+        <Link href={homeHref} aria-label={homeAriaLabel} className={styles.brand}>
+          <span className={styles.mark} aria-hidden="true">
+            <span className={styles.markPrompt}>&gt;</span>
+            <span className={styles.markCaret} />
           </span>
-          <span className="font-display text-body font-semibold tracking-tight">{name}</span>
+          <span className={styles.name}>{name}</span>
         </Link>
 
-        <nav aria-label={primaryAriaLabel} className="ml-auto hidden lg:block">
-          <ul className="flex items-center gap-1 font-mono text-label tracking-[0.06em] uppercase">
-            {nav.map((item) => {
-              const isActive = isHome && active === item.anchor;
+        <nav aria-label={primaryAriaLabel} className={styles.nav} onMouseLeave={() => setHovered(null)}>
+          <span ref={indicatorRef} aria-hidden="true" className={styles.indicator} />
+          <ul ref={navRef} className={styles.navList}>
+            {desktopNav.map((item, i) => {
+              const isActive = current === item.anchor;
               return (
                 <li key={item.id}>
                   <a
                     href={item.href}
-                    aria-current={isActive ? "true" : undefined}
-                    className={`relative rounded-full px-3 py-1.5 transition-colors duration-200 hover:text-text ${isActive ? "text-text" : "text-text-2"}`}
+                    data-anchor={item.anchor}
+                    aria-current={isActive ? "location" : undefined}
+                    className={styles.navLink}
+                    onMouseEnter={() => setHovered(item.anchor)}
+                    onFocus={() => setHovered(item.anchor)}
+                    onBlur={() => setHovered(null)}
                   >
-                    {isActive ? (
-                      <span aria-hidden="true" className="absolute inset-0 -z-10 rounded-full border border-border-strong bg-surface shadow-glow-violet" />
-                    ) : null}
+                    <span className={styles.navIndex} aria-hidden="true">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
                     {item.label}
                   </a>
                 </li>
@@ -110,41 +241,159 @@ export function SiteHeader(props: SiteHeaderProps) {
           </ul>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 lg:ml-2">
+        <div className={styles.actions}>
           <button
             type="button"
             onClick={openPalette}
             aria-label={strings.openPalette}
-            className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 font-mono text-label text-text-2 transition hover:border-border-strong hover:text-text hover:shadow-glow-violet"
+            aria-keyshortcuts="Control+K Meta+K"
+            className={styles.search}
           >
-            <kbd className="hidden sm:inline-flex">Ctrl K</kbd>
-            <span className="sm:hidden">{strings.openPaletteShort}</span>
+            <IconSearch />
+            <span className={styles.searchText} aria-hidden="true">
+              {strings.search}
+            </span>
+            <span className={styles.kbd} aria-hidden="true">
+              <kbd>{isMac ? "⌘" : "Ctrl"}</kbd>
+              <kbd>K</kbd>
+            </span>
           </button>
-          <button
-            type="button"
-            onClick={() => openTerminal()}
-            aria-label={strings.openTerminal}
-            className="flex items-center gap-1 rounded-full border border-border px-3 py-1.5 font-mono text-label text-lime transition hover:border-lime/60 hover:shadow-glow-lime"
-          >
-            <span aria-hidden="true">&gt;_</span>
-            <span className="hidden sm:inline">{strings.openTerminalShort}</span>
-          </button>
-          <Link
-            href={alternate.href}
-            prefetch={alternate.prefetch ? undefined : false}
-            hrefLang={language.htmlLang}
-            lang={language.htmlLang}
-            className="rounded-full px-2 py-1.5 font-mono text-label text-text-2 transition-colors hover:text-cyan"
-          >
-            {language.label}
-            <span className="sr-only"> ({language.ariaLabel})</span>
-          </Link>
+
+          <div className={styles.lang} role="group" aria-label={strings.language}>
+            <span className={styles.langCurrent} aria-current="true">
+              {language.current}
+            </span>
+            <Link
+              href={alternate.href}
+              prefetch={alternate.prefetch ? undefined : false}
+              hrefLang={language.htmlLang}
+              lang={language.htmlLang}
+              className={styles.langOther}
+            >
+              {language.label}
+              <span className="sr-only"> ({language.ariaLabel})</span>
+            </Link>
+          </div>
+
           <a
             href={contact.href}
-            className="gradient-bg hidden rounded-full px-4 py-1.5 font-mono text-label font-medium text-bg transition hover:shadow-glow-cyan md:inline-block"
+            className={`btn btn-sm ${styles.cta}`}
+            data-active={contactActive || undefined}
+            aria-current={contactActive ? "true" : undefined}
           >
             {contact.label}
+            <Glyph dir="right" />
           </a>
+
+          <button
+            ref={menuBtnRef}
+            type="button"
+            className={`btn btn-secondary btn-sm btn-icon ${styles.menuBtn}`}
+            aria-expanded={menuOpen}
+            aria-controls="menu-celular"
+            aria-label={menuOpen ? strings.menuClose : strings.menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <span className={styles.burger} aria-hidden="true">
+              <span />
+              <span />
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Menu do celular em tela cheia. */}
+      <div
+        id="menu-celular"
+        ref={menuRef}
+        className={styles.menu}
+        hidden={!menuOpen}
+        role="dialog"
+        aria-modal="true"
+        aria-label={strings.menu}
+      >
+        <div className={styles.menuInner}>
+          <p className={styles.menuLabel}>{strings.menuNav}</p>
+          <ul className={styles.menuList}>
+            {nav.filter((n) => n.id !== "contato").map((item, i) => (
+              <li key={item.id} style={{ ["--i" as string]: i }}>
+                <a
+                  href={item.href}
+                  className={styles.menuLink}
+                  aria-current={current === item.anchor ? "location" : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <span className={styles.menuIndex} aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className={styles.menuText}>{item.label}</span>
+                  <span className={styles.menuArrow} aria-hidden="true">
+                    <Arrow />
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          <p className={styles.menuLabel}>{strings.menuActions}</p>
+          <div className={styles.menuActions}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setMenuOpen(false);
+                openPalette();
+              }}
+            >
+              <IconSearch />
+              {strings.openPaletteShort}
+            </button>
+            <button
+              type="button"
+              className="btn btn-terminal"
+              onClick={() => {
+                setMenuOpen(false);
+                openTerminal();
+              }}
+            >
+              <IconTerminal />
+              {strings.openTerminalShort}
+            </button>
+            {/* Mesmo padrão do desktop: o idioma atual preenchido, o outro como link. */}
+            <div className={styles.menuLang} role="group" aria-label={strings.language}>
+              <span className={styles.menuLangCurrent} aria-current="true">
+                {language.current}
+              </span>
+              <Link
+                href={alternate.href}
+                prefetch={alternate.prefetch ? undefined : false}
+                hrefLang={language.htmlLang}
+                lang={language.htmlLang}
+                className={styles.menuLangOther}
+              >
+                {language.label}
+                <span className="sr-only"> ({language.ariaLabel})</span>
+              </Link>
+            </div>
+          </div>
+
+          <a href={contact.href} className={`btn btn-primary btn-lg ${styles.menuCta}`} onClick={() => setMenuOpen(false)}>
+            {contact.label}
+            <Glyph dir="right" />
+          </a>
+
+          <div className={styles.menuFoot}>
+            <ul className={styles.menuSocial}>
+              {social.map((s) => (
+                <li key={s.href}>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="btn-link">
+                    {s.label}
+                    <Glyph dir="out" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </header>

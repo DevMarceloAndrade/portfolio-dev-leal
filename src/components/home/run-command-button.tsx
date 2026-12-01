@@ -7,18 +7,14 @@ import { Magnetic } from "@/components/fx";
 export function RunCommandButton({ cmd, label, className }: { cmd: string; label: string; className?: string }) {
   const { runCommand } = useTerminal();
   return (
-    <Magnetic strength={0.25}>
-      <button
-        type="button"
-        onClick={() => runCommand(cmd)}
-        className={
-          className ??
-          "group inline-flex items-center gap-2 rounded-full border border-lime/40 bg-lime/10 px-4 py-2 font-mono text-small text-lime transition-[box-shadow,background-color] duration-200 hover:bg-lime/15 hover:glow-lime"
-        }
-      >
-        <span aria-hidden="true">$</span>
+    <Magnetic strength={0.2}>
+      <button type="button" onClick={() => runCommand(cmd)} className={className ?? "btn btn-terminal btn-sm"}>
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+          <path d="m3 4.5 3.5 3.5L3 11.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M8.5 12h4.5" strokeLinecap="round" />
+        </svg>
         <span>{label}</span>
-        <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5">
+        <span aria-hidden="true" className="btn-glyph">
           ↵
         </span>
       </button>

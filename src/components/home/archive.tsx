@@ -1,8 +1,10 @@
+import type { CSSProperties } from "react";
 import { content } from "@/content";
 import type { Locale } from "@/lib/i18n";
 import { Reveal, RevealItem } from "@/components/fx";
 import { SmartLink } from "@/components/smart-link";
 import { SectionHead } from "./section-head";
+import { Arrow } from "@/components/icons";
 
 export function ArchiveSection({ lang }: { lang: Locale }) {
   const c = content[lang];
@@ -11,7 +13,7 @@ export function ArchiveSection({ lang }: { lang: Locale }) {
   const titleId = `${anchor}-titulo`;
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="relative py-14 md:py-20">
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative py-14 md:py-20" style={{ "--cv-h": "500px" } as CSSProperties}>
       <div className="container-page">
         <SectionHead heading={a.heading} titleId={titleId} variant="clip" accent="violet-text" compact />
         <Reveal as="ul" variant="up" stagger={0.1} className="mt-10 border-t border-border">
@@ -31,8 +33,9 @@ export function ArchiveSection({ lang }: { lang: Locale }) {
               <ul className="md:col-span-2 md:text-right">
                 {item.links.map((link) => (
                   <li key={link.href}>
-                    <SmartLink link={link} className="link-underline inline-flex min-h-6 items-center font-mono text-small text-cyan">
-                      {link.label} ↗
+                    <SmartLink link={link} className="link-underline inline-flex min-h-6 items-center gap-1.5 font-mono text-small text-cyan">
+                      {link.label}
+                      <Arrow dir="out" size={12} />
                     </SmartLink>
                   </li>
                 ))}

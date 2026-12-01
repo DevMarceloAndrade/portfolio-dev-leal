@@ -1,4 +1,5 @@
-import { LIME, pickNearest, showTooltip, type GraphEngine, type GraphEngineOptions } from "./graph-engine";
+import { LIME, pickNearest, showTooltip, ZOOM_MAX, ZOOM_MIN, type GraphEngine, type GraphEngineOptions } from "./graph-engine";
+import { createZoomInput } from "./graph-zoom";
 
 /*
  * Fallback sem WebGL: o mesmo grafo projetado num canvas 2D, com sprites de
@@ -47,6 +48,16 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   let dirty = true;
   const pointer = { x: 0, y: 0, inside: false };
   const drag = { active: false, id: -1, x: 0, sx: 0, moved: false };
+  // Zoom: tela = centro + (projeção - centro) * nível + deslocamento.
+  let explore = false;
+  let level = 1;
+  let levelTarget = 1;
+  let reported = 1;
+  const anchor = { x: 0, y: 0 };
+  const pan = { x: 0, y: 0 };
+  let panHome = false;
+  let cx = 0;
+  let cy = 0;
 
   function resize() {
     width = Math.max(1, container.clientWidth);
@@ -62,19 +73,20 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   function project() {
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
-    const offset = width / height > 1.15 ? width * 0.22 : 0;
+    const offset = !explore && width / height > 1.15 ? width * 0.25 : 0;
     const f = Math.min(width, height) * (mobile ? 1.5 : 1.25);
     const camZ = mobile ? 27 : 22;
     // Retrato (celular): o grafo ocupa o topo, acima do texto, como no WebGL.
-    const cy = width / height < 0.8 ? Math.min(height / 2, window.innerHeight * 0.3) : height / 2;
+    cy = !explore && width / height < 0.8 ? Math.min(height / 2, window.innerHeight * 0.3) : height / 2;
+    cx = width / 2 + offset;
     for (let i = 0; i < N; i++) {
       const n = data.nodes[i];
       const x = n.x * cos - n.z * sin;
       const z = n.x * sin + n.z * cos;
       const depth = camZ - z;
       const s = f / depth;
-      sx[i] = width / 2 + offset + x * s;
-      sy[i] = cy - n.y * s;
+      sx[i] = cx + x * s * level + pan.x;
+      sy[i] = cy - n.y * s * level + pan.y;
       sd[i] = depth;
       vis[i] = depth > 1 ? 1 : 0;
     }
@@ -101,7 +113,7 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       const n = data.nodes[i];
       const fog = Math.max(0.15, Math.min(1, (34 - sd[i]) / 20));
       const l = lit[i];
-      const size = (n.size * 26 * (1 + l * 0.9 + (i === hovered ? 0.8 : 0))) / (sd[i] / 18);
+      const size = (n.size * 26 * Math.sqrt(level) * (1 + l * 0.9 + (i === hovered ? 0.8 : 0))) / (sd[i] / 18);
       ctx!.globalAlpha = fog * (anyLit && l < 0.1 ? 0.3 : 1);
       ctx!.drawImage(l > 0.1 ? limeSprite : sprites.get(n.kind)!, sx[i] - size / 2, sy[i] - size / 2, size, size);
     }
@@ -120,6 +132,25 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (!running) return;
+    const prev = level;
+    level += (levelTarget - level) * (reduced ? 1 : Math.min(1, dt * (zoomInput.pinching() ? 22 : 9)));
+    if (Math.abs(levelTarget - level) < 0.0005) level = levelTarget;
+    if (level !== prev) {
+      // Ancorado: o ponto sob o ponteiro fica parado.
+      pan.x = anchor.x - cx - (anchor.x - cx - pan.x) * (level / prev);
+      pan.y = anchor.y - cy - (anchor.y - cy - pan.y) * (level / prev);
+      dirty = true;
+    }
+    if (panHome) {
+      const k = reduced ? 1 : Math.min(1, dt * 4);
+      pan.x -= pan.x * k;
+      pan.y -= pan.y * k;
+      if (Math.abs(pan.x) + Math.abs(pan.y) < 0.5) {
+        pan.x = pan.y = 0;
+        panHome = false;
+      }
+      dirty = true;
+    }
     if (!reduced) {
       if (!drag.active) {
         vyaw *= 0.94;
@@ -134,17 +165,79 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   }
   raf = requestAnimationFrame(frame);
 
+  function report() {
+    if (Math.abs(levelTarget - reported) > 0.001) {
+      reported = levelTarget;
+      opts.onZoom?.(levelTarget);
+    }
+  }
+  function zoomAt(factor: number, x: number, y: number) {
+    const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, levelTarget * factor));
+    if (next === levelTarget) return;
+    levelTarget = next;
+    anchor.x = x;
+    anchor.y = y;
+    panHome = false;
+    report();
+    dirty = true;
+  }
+  function panBy(dx: number, dy: number) {
+    pan.x += dx;
+    pan.y += dy;
+    panHome = false;
+    dirty = true;
+  }
+  const zoomInput = createZoomInput({
+    canvas,
+    isExplore: () => explore,
+    level: () => levelTarget,
+    zoomAt,
+    panBy,
+    onHint: () => opts.onWheelHint?.(),
+    onEngage: (on) => opts.onWheelEngage?.(on),
+    // A página rolou com o grafo ampliado: volta ao enquadramento padrão.
+    reset: () => {
+      if (levelTarget > 1.001) api.resetView();
+    },
+    blocked: opts.wheelBlocked,
+    surface: opts.container.parentElement,
+  });
+  const panDrag = { active: false, id: -1, x: 0, y: 0 };
+  const onDblClick = (e: MouseEvent) => {
+    if (!explore || hovered >= 0) return;
+    const r = canvas.getBoundingClientRect();
+    zoomAt(1.6, e.clientX - r.left, e.clientY - r.top);
+  };
+  canvas.addEventListener("dblclick", onDblClick);
+
   const local = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
   const onDown = (e: PointerEvent) => {
+    if (zoomInput.down(e)) {
+      drag.active = false;
+      drag.moved = true;
+      return;
+    }
     const p = local(e);
+    if (explore && e.pointerType === "mouse" && (e.shiftKey || e.button === 1 || e.button === 2)) {
+      Object.assign(panDrag, { active: true, id: e.pointerId, x: p.x, y: p.y });
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
     Object.assign(drag, { active: true, id: e.pointerId, x: p.x, sx: p.x, moved: false });
     Object.assign(pointer, { x: p.x, y: p.y, inside: true });
   };
   const onMove = (e: PointerEvent) => {
+    if (zoomInput.move(e)) return;
     const p = local(e);
+    if (panDrag.active && e.pointerId === panDrag.id) {
+      panBy(p.x - panDrag.x, p.y - panDrag.y);
+      panDrag.x = p.x;
+      panDrag.y = p.y;
+      return;
+    }
     Object.assign(pointer, { x: p.x, y: p.y, inside: true });
     if (drag.active && e.pointerId === drag.id) {
       if (Math.abs(p.x - drag.sx) > 6) drag.moved = true;
@@ -157,6 +250,11 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     dirty = true;
   };
   const onUp = (e: PointerEvent) => {
+    if (zoomInput.up(e)) return;
+    if (panDrag.active && e.pointerId === panDrag.id) {
+      panDrag.active = false;
+      return;
+    }
     if (e.pointerId !== drag.id) return;
     if (!drag.moved) {
       const p = local(e);
@@ -183,7 +281,21 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   canvas.style.cursor = "grab";
   opts.onReady?.();
 
-  return {
+  const api: GraphEngine = {
+    zoomBy(factor, at) {
+      zoomAt(factor, at?.x ?? width / 2, at?.y ?? height / 2);
+    },
+    resetView() {
+      levelTarget = 1;
+      panHome = true;
+      report();
+      dirty = true;
+    },
+    setExplore(on) {
+      explore = on;
+      canvas.style.touchAction = on ? "none" : "";
+      dirty = true;
+    },
     setLit(ids, weights) {
       lit.fill(0);
       let count = 0;
@@ -212,6 +324,9 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onUp);
       canvas.removeEventListener("pointerleave", onLeave);
+      canvas.removeEventListener("dblclick", onDblClick);
+      zoomInput.dispose();
     },
   };
+  return api;
 }

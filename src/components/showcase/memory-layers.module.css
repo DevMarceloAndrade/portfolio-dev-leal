@@ -1,0 +1,336 @@
+/* Camadas do Community Memory: grafo de dependências vivo. */
+
+.root {
+  min-width: 0;
+}
+
+.frame {
+  position: relative;
+  padding: 1rem;
+  border: 1px solid rgb(44 229 255 / 0.25);
+  border-radius: var(--radius-panel);
+  background:
+    radial-gradient(80% 60% at 50% 0%, rgb(44 229 255 / 0.08), transparent 70%),
+    rgb(10 12 20 / 0.82);
+  box-shadow: 0 40px 80px -40px rgb(44 229 255 / 0.35);
+}
+
+@media (min-width: 640px) {
+  .frame {
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.titleDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: var(--glow-cyan);
+}
+
+.canvas {
+  position: relative;
+  display: none;
+  width: 100%;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: rgb(148 163 255 / 0.4);
+}
+
+.edge path {
+  fill: none;
+  stroke: rgb(148 163 255 / 0.28);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition:
+    stroke 0.3s,
+    opacity 0.3s;
+}
+
+.edge[data-dashed] path {
+  stroke-dasharray: 4 4;
+  stroke: rgb(255 61 154 / 0.5);
+}
+
+.edge[data-on] path {
+  stroke-width: 1.6;
+}
+
+.edge[data-dir="out"] path {
+  stroke: var(--cyan);
+}
+
+.edge[data-dir="in"] path {
+  stroke: var(--violet-text);
+}
+
+.edge[data-on] {
+  color: var(--cyan);
+}
+
+.edge[data-dir="in"] {
+  color: var(--violet-text);
+}
+
+.pulse {
+  fill: var(--lime);
+  opacity: 0.55;
+  filter: drop-shadow(0 0 2px rgb(198 255 61 / 0.9));
+}
+
+.edge[data-on] .pulse {
+  opacity: 1;
+}
+
+.node {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  padding: 0.35rem 0.55rem 0.45rem;
+  overflow: hidden;
+  border: 1px solid rgb(148 163 255 / 0.24);
+  border-radius: 0.6rem;
+  background: rgb(15 18 32 / 0.92);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.3s,
+    opacity 0.3s,
+    transform 0.3s var(--curve-out-expo);
+}
+
+.node[data-variant="external"] {
+  border-style: dashed;
+  background: rgb(10 12 20 / 0.7);
+}
+
+.node[data-variant="planned"] {
+  border-style: dashed;
+  border-color: rgb(255 61 154 / 0.5);
+  background: rgb(255 61 154 / 0.04);
+}
+
+.node[data-variant="accent"] .label {
+  color: var(--lime);
+}
+
+.node[data-dim] {
+  opacity: 0.45;
+}
+
+.node[data-active] {
+  border-color: var(--cyan);
+  box-shadow:
+    0 0 0 3px rgb(44 229 255 / 0.12),
+    0 12px 30px -12px rgb(44 229 255 / 0.6);
+  transform: translateY(-1px);
+}
+
+.node:focus-visible {
+  outline-offset: 2px;
+}
+
+.label {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: clamp(0.6875rem, 0.55rem + 0.45vw, 0.8125rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: clamp(0.6875rem, 0.6rem + 0.2vw, 0.75rem);
+  line-height: 1.3;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar {
+  position: absolute;
+  left: 0.55rem;
+  right: 2rem;
+  bottom: 0.3rem;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(148 163 255 / 0.12);
+}
+
+.bar span {
+  display: block;
+  width: calc(var(--fill) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cyan), var(--lime));
+}
+
+.count {
+  position: absolute;
+  right: 0.5rem;
+  top: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text-3);
+}
+
+.node[data-active] .count {
+  color: var(--cyan);
+}
+
+/* Lista (celular) */
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.listItem {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid rgb(148 163 255 / 0.24);
+  border-radius: 0.6rem;
+  background: rgb(15 18 32 / 0.9);
+  text-align: left;
+}
+
+.listItem[data-variant="external"],
+.listItem[data-variant="planned"] {
+  border-style: dashed;
+}
+
+.listItem[aria-pressed="true"] {
+  border-color: var(--cyan);
+}
+
+.listItem .sub {
+  white-space: normal;
+}
+
+@media (min-width: 640px) {
+  .canvas {
+    display: block;
+  }
+  .list {
+    display: none;
+  }
+}
+
+/* Detalhe da camada em foco */
+.detail {
+  margin-top: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.detailHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+}
+
+.detailName {
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.detailFiles {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--cyan);
+}
+
+.rels {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.rels div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.rels dt {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding-top: 0.1rem;
+}
+
+.rels div:first-child dd {
+  color: var(--cyan);
+}
+
+.rels div:last-child dd {
+  color: var(--violet-text);
+}
+
+.rels dd {
+  font-family: var(--font-mono);
+}
+
+.caption {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--text-3);
+}
+
+.hint {
+  color: var(--text-2);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.titleRow .title {
+  margin-bottom: 0;
+}
+
+/* Lista do celular: rótulos quebram em vez de cortar com reticências. */
+.listItem .label,
+.listItem .sub {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}

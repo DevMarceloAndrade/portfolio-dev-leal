@@ -56,7 +56,13 @@ export function SiteChrome({ lang, children, boot = true }: { lang: Locale; chil
           href: sectionHref(lang, c.sectionAnchors[item.id]),
         }))}
         contact={{ label: c.nav.contactCta, href: sectionHref(lang, c.sectionAnchors.contato) }}
-        language={{ label: c.nav.language.label, ariaLabel: c.nav.language.ariaLabel, htmlLang: content[target].htmlLang }}
+        language={{
+          label: c.nav.language.label,
+          current: lang.toUpperCase(),
+          ariaLabel: c.nav.language.ariaLabel,
+          htmlLang: content[target].htmlLang,
+        }}
+        social={[c.home.hero.links.linkedin, c.home.hero.links.github].map((l) => ({ label: l.label, href: l.href }))}
         alternates={alternates}
         strings={s}
       />

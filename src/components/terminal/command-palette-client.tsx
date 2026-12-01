@@ -19,7 +19,7 @@ import { useTerminal } from "./terminal-provider";
 import { useReducedMotion } from "./use-reduced-motion";
 import styles from "./terminal.module.css";
 
-type Group = "sections" | "work" | "actions" | "terminal";
+type Group = "sections" | "work" | "showcase" | "actions" | "terminal";
 
 type Item = {
   id: string;
@@ -172,6 +172,23 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
         keywords: `${c.id} ${c.number} estudo case study`,
         run: () => router.push(c.href),
       });
+    for (const v of data.showcase)
+      list.push({
+        id: `vit-${v.id}`,
+        group: "showcase",
+        label: v.label,
+        hint: "vitrine",
+        glyph: "▣",
+        tone: "text-magenta",
+        keywords: `foco vitrine showcase ${v.id} capturas telas screens`,
+        run: () => {
+          const [path] = v.href.split("#");
+          if (normalizePath(path) === here) {
+            history.replaceState(null, "", `#${v.href.split("#")[1]}`);
+            window.dispatchEvent(new HashChangeEvent("hashchange"));
+          } else router.push(v.href);
+        },
+      });
     const other = data.alternates[here] ?? data.alternates[normalizePath(data.homePath)] ?? "/";
     list.push(
       {
@@ -264,6 +281,8 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
     const hits = items
       .map((item) => ({ item, m: fuzzy(item, fq) }))
       .filter((r): r is { item: Item; m: Match } => r.m !== null)
+      // Sugestões de terminal só quando o termo aparece de fato nelas (nada de letras espalhadas).
+      .filter((r) => r.item.group !== "terminal" || fold(`${r.item.label} ${r.item.keywords}`).includes(fq))
       .sort((a, b) => b.m.score - a.m.score);
     // Corta os casamentos fracos (letras espalhadas) e agrupa por grupo,
     // na ordem do melhor resultado de cada grupo.
@@ -362,9 +381,10 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
       >
         <div className={`${styles.inner} font-mono`}>
           <div className="relative z-[1] flex items-center gap-3 border-b border-border px-4">
-            <span className="text-lime" aria-hidden="true">
-              ⌘
-            </span>
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" className="shrink-0 text-text-2" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.6" />
+              <path d="m10.6 10.6 3.2 3.2" strokeLinecap="round" />
+            </svg>
             <label htmlFor={`${uid}-q`} className="sr-only">
               {s.inputLabel}
             </label>
@@ -421,6 +441,9 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
                     <span className="min-w-0 flex-1 truncate font-sans">
                       <span className="sr-only">{s.groups[item.group]}: </span>
                       <Highlighted text={item.label} marks={marks} />
+                      {q.trim() && marks.length === 0 ? (
+                        <span className="ml-2 font-mono text-[12px] text-text-3">{s.related}</span>
+                      ) : null}
                     </span>
                     {item.hint ? <span className="hidden shrink-0 text-[12px] text-text-3 sm:inline">{item.hint}</span> : null}
                   </div>

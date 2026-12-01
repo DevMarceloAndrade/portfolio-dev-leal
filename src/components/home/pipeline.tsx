@@ -96,16 +96,19 @@ export function Pipeline({ steps, panels, label, stepOf, pauseLabel, playLabel }
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-4">
-        <p className="font-mono text-[0.75rem] text-text-3 tabular" aria-hidden="true">
+        <p className="whitespace-nowrap font-mono text-[0.75rem] text-text-3 tabular" aria-hidden="true">
           {stepOf.replace("{n}", String(active + 1)).replace("{total}", String(n))}
         </p>
         {reduced ? null : (
           <button
             type="button"
             onClick={() => setAuto((a) => !a)}
-            className="inline-flex min-h-6 items-center font-mono text-[0.75rem] text-text-3 underline-offset-4 hover:text-text hover:underline"
+            className="btn btn-secondary btn-sm"
             aria-pressed={!auto}
           >
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="currentColor">
+              {auto ? <path d="M4.5 3h2.2v10H4.5zM9.3 3h2.2v10H9.3z" /> : <path d="M5 3.2v9.6L12.6 8z" />}
+            </svg>
             {auto ? pauseLabel : playLabel}
           </button>
         )}

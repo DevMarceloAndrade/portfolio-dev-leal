@@ -4,6 +4,7 @@ import { getPath, type Locale } from "@/lib/i18n";
 import { Magnetic } from "./fx";
 import { NotFoundTerminal } from "./not-found-terminal";
 import { PageShell } from "./page-shell";
+import { Glyph } from "@/components/icons";
 
 /** Corpo da página 404, igual no not-found do segmento e no global-not-found. */
 export function NotFoundView({ lang }: { lang: Locale }) {
@@ -31,7 +32,7 @@ export function NotFoundView({ lang }: { lang: Locale }) {
               aria-hidden="true"
               className="font-display text-[clamp(6rem,3rem+16vw,12rem)] leading-[0.8] font-bold tracking-[-0.06em]"
             >
-              <span className="gradient-text animate-gradient-pan">404</span>
+              <span className="text-text">404</span>
             </p>
             <p className="mt-8 inline-flex items-center gap-2 font-mono text-label tracking-[0.08em] text-magenta uppercase">
               <span className="size-2 rounded-full bg-magenta shadow-glow-magenta animate-pulse-glow" aria-hidden="true" />
@@ -41,13 +42,8 @@ export function NotFoundView({ lang }: { lang: Locale }) {
             <p className="mt-5 max-w-measure text-body-lg text-text-2">{c.notFound.body}</p>
             <div className="mt-9">
               <Magnetic>
-                <Link
-                  href={getPath("home", lang)}
-                  className="group inline-flex items-center gap-3 rounded-full gradient-bg px-6 py-3 font-display font-semibold text-bg transition-shadow duration-300 hover:shadow-glow-cyan"
-                >
-                  <span aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-x-1">
-                    ←
-                  </span>
+                <Link href={getPath("home", lang)} className="btn btn-primary btn-lg">
+                  <Glyph dir="left" start />
                   {c.notFound.backLabel}
                 </Link>
               </Magnetic>

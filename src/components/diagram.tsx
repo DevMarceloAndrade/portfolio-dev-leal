@@ -275,8 +275,8 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
           role="img"
           aria-labelledby={`${titleId}-svg ${descId}`}
           className={styles.svg}
-          // Nunca abaixo de 92%: o texto de 13px do viewBox fica com pelo menos 12px na tela; o quadro rola se faltar espaço.
-          style={{ maxWidth: viewWidth, minWidth: Math.round(viewWidth * 0.92) }}
+          // Nunca abaixo de 82%: o texto de 13px do viewBox fica com pelo menos ~11px na tela; o quadro rola se faltar espaço.
+          style={{ maxWidth: viewWidth, minWidth: Math.round(viewWidth * 0.82) }}
         >
           <title id={`${titleId}-svg`}>{architecture.caption}</title>
           <desc id={descId}>{architecture.summary}</desc>
@@ -385,7 +385,14 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
           <span aria-hidden="true" className="text-text-3">
             {" // "}
           </span>
-          {architecture.caption}
+          {architecture.mobileCaption ? (
+            <>
+              <span className="hidden md:inline">{architecture.caption}</span>
+              <span className="md:hidden">{architecture.mobileCaption}</span>
+            </>
+          ) : (
+            architecture.caption
+          )}
         </p>
 
         {architecture.legend ? (

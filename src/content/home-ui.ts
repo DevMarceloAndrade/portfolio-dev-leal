@@ -12,6 +12,16 @@ export type HomeUiStrings = {
     runInTerminal: string;
     terminalVerb: string;
     layersTitle: string;
+    dependsOn: string;
+    usedBy: string;
+    files: string;
+    layersHint: string;
+    queriesLabel: string;
+    replay: string;
+    autoPause: string;
+    autoPlay: string;
+    /** Resumo lido pelo leitor de tela depois de uma consulta escolhida: {n} e {budget}. */
+    resultsAnnounce: string;
   };
   query: {
     terminalHint: string;
@@ -31,6 +41,7 @@ export type HomeUiStrings = {
     autoplayPlay: string;
   };
   stack: { marqueeLabel: string; context: string };
+  trajectory: { now: string; milestone: [string, string]; marks: string; ruler: string };
   contact: { consoleTitle: string; directTitle: string };
 };
 
@@ -43,6 +54,15 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       runInTerminal: "Rodar no terminal",
       terminalVerb: "consulta",
       layersTitle: "motor original · camadas",
+      dependsOn: "depende de",
+      usedBy: "usada por",
+      files: "arquivos Python",
+      layersHint: "Passe o mouse ou toque numa camada para ver o que ela usa e quem a usa.",
+      queriesLabel: "Consultas de exemplo",
+      replay: "Rodar de novo",
+      autoPause: "Pausar a troca automática",
+      autoPlay: "Retomar a troca automática",
+      resultsAnnounce: "{n} resultados, {budget}",
     },
     query: {
       terminalHint: "Digite help, ou clique num comando abaixo do prompt.",
@@ -61,6 +81,7 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       autoplayPlay: "Retomar a troca automática",
     },
     stack: { marqueeLabel: "Tecnologias citadas abaixo", context: "Onde usei" },
+    trajectory: { now: "atual", milestone: ["etapa", "etapas"], marks: "marcos", ruler: "Duração de cada etapa, de 2023 a 2026" },
     contact: { consoleTitle: "~/contato · nova mensagem", directTitle: "Direto" },
   },
   en: {
@@ -71,6 +92,15 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       runInTerminal: "Run in the terminal",
       terminalVerb: "query",
       layersTitle: "original engine · layers",
+      dependsOn: "depends on",
+      usedBy: "used by",
+      files: "Python files",
+      layersHint: "Hover or tap a layer to see what it uses and what uses it.",
+      queriesLabel: "Sample queries",
+      replay: "Run again",
+      autoPause: "Pause auto-advance",
+      autoPlay: "Resume auto-advance",
+      resultsAnnounce: "{n} results, {budget}",
     },
     query: {
       terminalHint: "Type help, or click a command below the prompt.",
@@ -89,6 +119,7 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       autoplayPlay: "Resume auto-advance",
     },
     stack: { marqueeLabel: "Technologies mentioned below", context: "Where I used it" },
+    trajectory: { now: "now", milestone: ["role", "roles"], marks: "milestones", ruler: "How long each stage ran, 2023 to 2026" },
     contact: { consoleTitle: "~/contact · new message", directTitle: "Direct" },
   },
 };

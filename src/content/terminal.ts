@@ -86,7 +86,9 @@ export type PaletteStrings = {
   /** Placeholder curto para telas estreitas. */
   placeholderShort: string;
   empty: string;
-  groups: { sections: string; work: string; actions: string; terminal: string };
+  /** Resultado que casou só por palavra-chave (nada destacado no rótulo). */
+  related: string;
+  groups: { sections: string; work: string; showcase: string; actions: string; terminal: string };
   actions: {
     openTerminal: string;
     runQuery: string;
@@ -289,7 +291,8 @@ export const paletteStrings: Record<Locale, PaletteStrings> = {
     placeholder: "Para onde? Seção, estudo, ação…",
     placeholderShort: "Buscar…",
     empty: "Nada encontrado. Tente “terminal”, “foco” ou “contato”.",
-    groups: { sections: "Seções", work: "Estudos de caso", actions: "Ações", terminal: "Terminal" },
+    related: "por palavra-chave",
+    groups: { sections: "Seções", work: "Estudos de caso", showcase: "Vitrine do Foco", actions: "Ações", terminal: "Terminal" },
     actions: {
       openTerminal: "Abrir o terminal",
       runQuery: "Rodar uma consulta ao mapa",
@@ -309,7 +312,8 @@ export const paletteStrings: Record<Locale, PaletteStrings> = {
     placeholder: "Where to? Section, case study, action…",
     placeholderShort: "Search…",
     empty: "Nothing found. Try “terminal”, “foco” or “contact”.",
-    groups: { sections: "Sections", work: "Case studies", actions: "Actions", terminal: "Terminal" },
+    related: "keyword match",
+    groups: { sections: "Sections", work: "Case studies", showcase: "Foco showcase", actions: "Actions", terminal: "Terminal" },
     actions: {
       openTerminal: "Open the terminal",
       runQuery: "Run a code-map query",

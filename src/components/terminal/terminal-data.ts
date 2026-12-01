@@ -1,4 +1,5 @@
 import { casePath, content } from "@/content";
+import { focoShowcase } from "@/content/showcase";
 import { paletteStrings, terminalStrings, type PaletteStrings, type TerminalStrings } from "@/content/terminal";
 import { getPath, otherLocale, pageKeys, sectionHref, type Locale } from "@/lib/i18n";
 
@@ -52,6 +53,8 @@ export type PaletteData = {
   alternates: Record<string, string>;
   sections: { id: string; label: string; anchor: string; href: string }[];
   cases: { id: string; number: string; title: string; period: string; href: string }[];
+  /** Abas da vitrine do Foco como destinos ("Foco › Portal do cliente"). */
+  showcase: { id: string; label: string; href: string }[];
   contactHref: string;
   querySample: string;
   terminalCommands: { cmd: string; label: string }[];
@@ -140,6 +143,11 @@ export function buildPaletteData(lang: Locale): PaletteData {
       title: e.title,
       period: e.period,
       href: casePath(lang, e.caseId),
+    })),
+    showcase: focoShowcase.map((tab) => ({
+      id: tab.id,
+      label: `Foco › ${tab.label[lang]}`,
+      href: `${casePath(lang, "foco-contabilidade")}#vitrine-${tab.id}`,
     })),
     contactHref: sectionHref(lang, c.sectionAnchors.contato),
     querySample: `${q} nfse`,

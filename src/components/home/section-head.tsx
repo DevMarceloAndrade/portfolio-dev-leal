@@ -15,7 +15,10 @@ type Props = {
   titleId: string;
   /** Entrada do título; varie entre seções. */
   variant?: RevealVariant;
-  /** Cor do índice: lime, cyan, violet-text ou magenta. */
+  /**
+   * Mantido por compatibilidade; ignorado. Todos os índices usam o mesmo
+   * acento (lima), para a página não virar um arco-íris de seção em seção.
+   */
   accent?: Accent;
   className?: string;
   /** Título menor (seções discretas). */
@@ -30,20 +33,6 @@ type Props = {
   numeral?: boolean;
 };
 
-const ACCENT: Record<Accent, string> = {
-  lime: "text-lime",
-  cyan: "text-cyan",
-  "violet-text": "text-violet-text",
-  magenta: "text-magenta",
-};
-
-const STROKE: Record<Accent, string> = {
-  lime: "var(--lime)",
-  cyan: "var(--cyan)",
-  "violet-text": "var(--violet)",
-  magenta: "var(--magenta)",
-};
-
 function Title({ text, highlight }: { text: string; highlight?: string }) {
   if (!highlight) return <>{text}</>;
   const i = text.indexOf(highlight);
@@ -51,7 +40,7 @@ function Title({ text, highlight }: { text: string; highlight?: string }) {
   return (
     <>
       {text.slice(0, i)}
-      <span className="gradient-text animate-gradient-pan">{highlight}</span>
+      <span className="text-text">{highlight}</span>
       {text.slice(i + highlight.length)}
     </>
   );
@@ -65,13 +54,12 @@ export function SectionHead({
   heading,
   titleId,
   variant = "up",
-  accent = "lime",
   className,
   compact,
   highlight,
   outline,
   hideTitle,
-  numeral = true,
+  numeral = false,
 }: Props) {
   const { n, name } = splitLabel(heading.label);
   const titleClass = outline
@@ -86,23 +74,18 @@ export function SectionHead({
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -top-6 right-0 -z-10 select-none font-display text-[clamp(7rem,20vw,15rem)] font-bold leading-none tracking-[-0.06em] text-transparent opacity-50 md:-top-14 md:-right-24"
-          style={{
-            WebkitTextStroke: `2px color-mix(in oklab, ${STROKE[accent]} 70%, transparent)`,
-            backgroundImage: `linear-gradient(160deg, color-mix(in oklab, ${STROKE[accent]} 10%, transparent), transparent 70%)`,
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-          }}
+          style={{ WebkitTextStroke: "1.5px rgb(148 163 255 / 0.22)" }}
         >
           {n}
         </span>
       ) : null}
       <Reveal variant="clip" duration={0.9} className="flex items-center gap-3">
         <p className="label-mono flex shrink-0 items-center gap-2">
-          {n ? <span className={`${ACCENT[accent]} text-glow`}>[{n}]</span> : null}
+          {n ? <span className="text-lime">[{n}]</span> : null}
           <span aria-hidden="true">{"//"}</span>
           <span className="text-text-2">{name}</span>
         </p>
-        <span aria-hidden="true" className="gradient-bg h-px min-w-8 flex-1 opacity-60" />
+        <span aria-hidden="true" className="h-px min-w-8 flex-1 bg-border-strong" />
       </Reveal>
       {hideTitle ? (
         <h2 id={titleId} className="sr-only">

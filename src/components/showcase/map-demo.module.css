@@ -1,0 +1,263 @@
+/* Terminal demonstrativo do Mapa de Projeto. */
+
+.root {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  height: 2.125rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: rgb(10 12 20 / 0.6);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background-color 0.2s;
+}
+
+.chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: rgb(198 255 61 / 0.5);
+  background: rgb(198 255 61 / 0.07);
+  color: var(--lime);
+}
+
+.term {
+  overflow: hidden;
+  border: 1px solid rgb(198 255 61 / 0.25);
+  border-radius: var(--radius-panel);
+  background: rgb(8 10 18 / 0.92);
+  font-family: var(--font-mono);
+  box-shadow:
+    0 0 0 1px rgb(5 6 11),
+    0 40px 80px -40px rgb(198 255 61 / 0.3);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 2.75rem;
+  padding: 0 0.5rem 0 1rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #121627, #0c0f1b);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgb(255 61 154 / 0.7);
+}
+
+.dots span:nth-child(2) {
+  background: rgb(198 255 61 / 0.7);
+}
+
+.dots span:nth-child(3) {
+  background: rgb(44 229 255 / 0.7);
+}
+
+.barTitle {
+  font-size: 0.75rem;
+  color: var(--text-3);
+}
+
+.replay {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.body {
+  min-height: 21rem;
+  padding: 1rem 1rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.prompt {
+  color: var(--text);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ps1 {
+  color: var(--lime);
+}
+
+.thinking {
+  margin-top: 0.75rem;
+  color: var(--text-3);
+  animation: blink 0.8s steps(1, end) infinite;
+}
+
+.lines {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.3s,
+    transform 0.4s var(--curve-out-expo);
+}
+
+.line[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+.rank {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.main {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.kind {
+  flex: none;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+
+.key {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.path {
+  overflow: hidden;
+  font-size: 0.6875rem;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meter {
+  display: block;
+  height: 3px;
+  margin-top: 0.15rem;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(148 163 255 / 0.12);
+}
+
+.meter span {
+  display: block;
+  width: calc(var(--w) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gradient-signature);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s var(--curve-out-expo) 0.1s;
+}
+
+.line[data-on] .meter span {
+  transform: scaleX(1);
+}
+
+.score {
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
+}
+
+.foot {
+  padding: 0.75rem 1rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.footRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.75rem;
+}
+
+.footLabel {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.footValue {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget {
+  height: 6px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgb(148 163 255 / 0.12);
+}
+
+.budget span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lime);
+  box-shadow: var(--glow-lime);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.2s var(--curve-out-expo);
+}
+
+.foot[data-on] .budget span {
+  transform: scaleX(1);
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--text-3);
+}

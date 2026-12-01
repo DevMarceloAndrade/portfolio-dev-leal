@@ -78,8 +78,10 @@ export function StackSection({ lang }: { lang: Locale }) {
   const half = Math.ceil(all.length / 2);
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="relative overflow-hidden bg-bg-2 py-16 md:py-24">
-      <div className="container-page">
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-hidden bg-bg-2 py-16 md:py-24" style={{ "--cv-h": "900px" } as CSSProperties}>
+      {/* Emenda com a seção anterior (fundo mais escuro): degradê, sem corte reto. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-bg to-transparent" />
+      <div className="container-page relative">
         {/* A seção abre com o marquee: o título fica para leitores de tela. */}
         <SectionHead heading={s.heading} titleId={titleId} accent="cyan" hideTitle numeral={false} />
       </div>

@@ -9,12 +9,16 @@ import { Adr } from "./adr";
 import { CaseToc } from "./case-toc";
 import { Diagram } from "./diagram";
 import { Figure, figureDisplay } from "./figure";
+import { FocoShowcase } from "./showcase/foco-showcase";
+import { MapaVisual, MemoryVisual } from "./showcase/case-visuals";
+import { focoShowcase } from "@/content/showcase";
 import { Magnetic, Reveal, SpotlightCard, type RevealVariant } from "./fx";
 import { Marginalia } from "./marginalia";
 import { NumberRow } from "./number-row";
 import { SectionHeading } from "./section-heading";
 import { Rich, SmartLink } from "./smart-link";
 import styles from "./case-study.module.css";
+import { Arrow } from "@/components/icons";
 
 type CaseSectionKey = keyof (typeof content)["pt"]["caseUi"]["sections"];
 
@@ -45,7 +49,7 @@ function CaseSection({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-[calc(var(--header-h)+1.5rem)] border-t border-border py-16 first:border-t-0 first:pt-4 md:py-24 lg:first:pt-6">
-      <Reveal variant="left" duration={0.9} amount={0.5}>
+      <Reveal variant="left" duration={0.9} amount={0.2}>
         <SectionHeading label={`${String(number).padStart(2, "0")} /`} title={label} titleId={`${id}-titulo`} size="h1" />
       </Reveal>
       <Reveal variant={reveal} delay={0.08} amount={0.08} className="mt-10 md:mt-12">
@@ -126,7 +130,19 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
   const bodyId = `${data.slug}-corpo`;
 
   // Só as figuras que existem: chave de imagem sem arquivo não entra.
-  const figures = data.figures.filter((f) => f.kind === "code" || figureImages[f.key]);
+  const available = data.figures.filter((f) => f.kind === "code" || figureImages[f.key]);
+  // Foco: as capturas vão para a vitrine interativa; só sobra o que ela não mostra.
+  const inShowcase = new Set(
+    id === "foco-contabilidade" ? focoShowcase.flatMap((t) => t.screens.flatMap((s) => [s.desktop, s.dark, s.mobile])) : [],
+  );
+  const figures = available.filter((f) => !inShowcase.has(f.key));
+  // Foco: a vitrine interativa abre o estudo, logo depois do cabeçalho.
+  const lead =
+    id === "community-memory" ? (
+      <MemoryVisual lang={lang} />
+    ) : id === "mapa-de-projeto" ? (
+      <MapaVisual lang={lang} />
+    ) : null;
 
   const toc: [CaseSectionKey, boolean][] = [
     ["problem", true],
@@ -134,7 +150,7 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
     ["architecture", true],
     ["decisions", true],
     ["numbers", true],
-    ["figures", figures.length > 0],
+    ["figures", figures.length > 0 || lead !== null],
     ["notYet", true],
     ["next", true],
   ];
@@ -171,10 +187,10 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
         <div className="container-page relative">
           <Link
             href={getPath("home", lang)}
-            className="group inline-flex items-center gap-2 rounded-full border border-border bg-bg-2/70 px-3.5 py-1.5 font-mono text-label text-text-2 backdrop-blur transition-[border-color,color,box-shadow] duration-200 hover:border-cyan hover:text-text hover:shadow-glow-cyan"
+            className="btn btn-secondary btn-sm font-mono"
           >
-            <span className="text-lime transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true">
-              ←
+            <span className="text-lime" aria-hidden="true">
+              <Arrow dir="left" />
             </span>
             <span className="sr-only">{ui.backToIndex.replace(/^←\s*/, "")}: </span>
             <span aria-hidden="true">{x.backCommand}</span>
@@ -190,7 +206,7 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
             </span>
           </p>
           <h1 id="estudo-titulo" className="mt-5 max-w-[14ch] text-display font-bold">
-            <span className="gradient-text animate-gradient-pan">{h.title}</span>
+            {h.title}
           </h1>
           <p className="mt-8 max-w-measure text-body-lg text-text-2">{h.dek}</p>
 
@@ -214,7 +230,7 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
                 <li key={item.id}>
                   <a
                     href={`#${item.id}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/60 px-3 py-1.5 text-small text-text-2 transition-colors hover:border-cyan hover:text-text"
+                    className="btn btn-secondary btn-sm"
                   >
                     <span className="font-mono text-label text-violet-text tabular">{String(i + 1).padStart(2, "0")}</span>
                     {item.label}
@@ -225,6 +241,12 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
           </nav>
         </div>
       </header>
+
+      {id === "foco-contabilidade" ? (
+        <div className="container-page pt-10 pb-16 md:pt-14 md:pb-24">
+          <FocoShowcase lang={lang} id="vitrine-foco-estudo" />
+        </div>
+      ) : null}
 
       <div className="container-page grid gap-x-16 overflow-x-clip lg:grid-cols-[12.5rem_minmax(0,1fr)] xl:gap-x-24">
         <aside className="hidden lg:block">
@@ -248,7 +270,11 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
 
           <CaseSection {...section("architecture")}>
             <p className="max-w-measure text-body-lg text-text-2">{data.architecture.intro}</p>
-            <div className="mt-10">
+            {/*
+              Telas ≥ 1280: o diagrama ocupa a largura toda do container (passa por cima
+              da coluna do sumário, com fundo opaco) e cabe inteiro, sem rolagem.
+            */}
+            <div className="relative z-[2] mt-10 bg-bg xl:-ml-[18.5rem] xl:w-[calc(100%+18.5rem)]">
               <Diagram
                 architecture={data.architecture}
                 id={`${data.slug}-diagrama`}
@@ -294,9 +320,10 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
             {data.table ? <DataTableView table={data.table} label={ui.tableLabel} id={`${data.slug}-tabela`} /> : null}
           </CaseSection>
 
-          {figures.length ? (
+          {figures.length || lead ? (
             <CaseSection {...section("figures")}>
               <div className="space-y-14">
+                {lead}
                 {figureGroups(figures).map((group) => (
                   <div key={group[0]!.figure.key} className="flex flex-wrap items-start gap-x-8 gap-y-12">
                     {group.map(({ figure, number }) => (
@@ -344,7 +371,7 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
                 <span>
                   <span className="label-mono text-lime">{data.next.label}</span>
                   <span className="mt-3 block font-display text-h1 font-bold">
-                    <span className="gradient-text">{nextCase.header.title}</span>
+                    {nextCase.header.title}
                   </span>
                   {data.next.title !== nextCase.header.title ? (
                     <span className="mt-3 block max-w-measure text-small text-text-2">{data.next.title}</span>
@@ -357,7 +384,7 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
                     aria-hidden="true"
                     className="flex size-16 items-center justify-center rounded-full border border-border-strong bg-bg text-h2 text-lime transition-[transform,box-shadow,border-color] duration-300 group-hover:border-lime group-hover:shadow-glow-lime md:size-20"
                   >
-                    →
+                    <Arrow size={28} />
                   </span>
                 </Magnetic>
               </Link>

@@ -413,7 +413,7 @@ export const pt: SiteContent = {
             "Apresentei o conjunto à gestão como um ecossistema de desenvolvimento por IA.",
             "Separei o projeto como Community Memory, para não deixá-lo vinculado à empresa.",
           ],
-          link: { label: "Estudo 02", href: "/trabalho/community-memory" },
+          link: { label: "Ler o estudo: Community Memory", href: "/trabalho/community-memory" },
         },
         {
           id: "foco",
@@ -427,7 +427,7 @@ export const pt: SiteContent = {
             "6.869 commits, quase todos em 85 dias; 90,8% com co-autoria do Claude.",
             "Em homologação.",
           ],
-          link: { label: "Estudo 01", href: "/trabalho/foco-contabilidade" },
+          link: { label: "Ler o estudo: Foco Contabilidade", href: "/trabalho/foco-contabilidade" },
         },
         {
           id: "mapa",
@@ -437,7 +437,7 @@ export const pt: SiteContent = {
           summary:
             "Porte do mapa de código para os 6 repositórios em 07/11/2026, com um hook que, nas sessões do Claude Code, exige a consulta antes da primeira busca ampla.",
           points: [],
-          link: { label: "Estudo 03", href: "/trabalho/mapa-de-projeto" },
+          link: { label: "Ler o estudo: Mapa de Projeto", href: "/trabalho/mapa-de-projeto" },
         },
       ],
     },
@@ -641,6 +641,7 @@ export const pt: SiteContent = {
         intro:
           "Seis aplicações, uma API. Tudo o que é cliente fala com a API por HTTP; o desktop só embrulha o painel e o portal publicados.",
         caption: "Topologia do Foco: clientes à esquerda, a API no centro, dados e serviços à direita.",
+        mobileCaption: "Topologia do Foco: clientes em cima, a API no meio, dados e serviços embaixo.",
         summary:
           "Clientes do escritório escrevem pelo WhatsApp; um gateway de WhatsApp entrega as mensagens por webhook à API NestJS, que roda numa máquina do escritório com PostgreSQL 16. O painel da equipe e o site com portal do cliente rodam em Next.js 16 na Vercel e chamam a API por um BFF; o portal assina as rotas públicas de credencial com HMAC. O desktop Electron carrega o painel e o portal publicados. Os apps Android da equipe e do cliente chamam a API por REST e recebem tempo real por SSE. Clientes MCP, como Claude e ChatGPT, acessam a API por OAuth com níveis de risco por rota. A API chama os provedores fiscais, em homologação, com XML assinado, e os modelos de linguagem por tool calls.",
         nodes: [
@@ -819,12 +820,23 @@ export const pt: SiteContent = {
       ],
       numbersNote:
         "Uso e volume em produção não foram medidos: não há cliente real. Os números descrevem código, testes e processo.",
+      // Mostradas na vitrine interativa (src/content/showcase.ts), na ordem das abas.
       figures: [
-        { kind: "image", key: "foco-portal-notas" },
-        { kind: "image", key: "foco-desktop-imprimir" },
+        { kind: "image", key: "foco-landing-full" },
+        { kind: "image", key: "foco-portal-nota" },
+        { kind: "image", key: "foco-portal-inicio" },
+        { kind: "image", key: "foco-portal-emitir" },
+        { kind: "image", key: "foco-portal-lista" },
+        { kind: "image", key: "foco-portal-arquivos" },
+        { kind: "image", key: "foco-portal-impostos" },
+        { kind: "image", key: "foco-portal-repasses" },
+        { kind: "image", key: "foco-portal-tour" },
+        { kind: "image", key: "foco-portal-entrar" },
         { kind: "image", key: "foco-painel-nfse" },
-        { kind: "image", key: "foco-app-equipe" },
+        { kind: "image", key: "foco-desktop-imprimir" },
         { kind: "image", key: "foco-desktop-estados" },
+        { kind: "image", key: "foco-desktop-abertura" },
+        { kind: "image", key: "foco-app-equipe" },
       ],
       notYet: [
         "Não há cliente real: os seis repositórios estão em homologação.",

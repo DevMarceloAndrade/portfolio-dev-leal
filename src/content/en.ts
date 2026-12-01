@@ -416,7 +416,7 @@ export const en: SiteContent = {
             "Presented the whole thing to management as an AI-assisted development ecosystem.",
             "Split it out as Community Memory so it isn't tied to the company.",
           ],
-          link: { label: "Case study 02", href: "/en/work/community-memory" },
+          link: { label: "Read the case study: Community Memory", href: "/en/work/community-memory" },
         },
         {
           id: "foco",
@@ -430,7 +430,7 @@ export const en: SiteContent = {
             "6,869 commits, nearly all within 85 days; 90.8% co-authored by Claude.",
             "In staging.",
           ],
-          link: { label: "Case study 01", href: "/en/work/foco-contabilidade" },
+          link: { label: "Read the case study: Foco Contabilidade", href: "/en/work/foco-contabilidade" },
         },
         {
           id: "mapa",
@@ -440,7 +440,7 @@ export const en: SiteContent = {
           summary:
             "Ported the code map to all 6 repositories on Nov 7, 2026, with a hook that, in Claude Code sessions, requires a map query before the first broad search.",
           points: [],
-          link: { label: "Case study 03", href: "/en/work/project-map" },
+          link: { label: "Read the case study: Project Map", href: "/en/work/project-map" },
         },
       ],
     },
@@ -644,6 +644,7 @@ export const en: SiteContent = {
         intro:
           "Six apps, one API. Every client talks to the API over HTTP; the desktop app just wraps the deployed dashboard and portal.",
         caption: "Foco's topology: clients on the left, the API in the middle, data and services on the right.",
+        mobileCaption: "Foco's topology: clients at the top, the API in the middle, data and services at the bottom.",
         summary:
           "The firm's clients write on WhatsApp; a WhatsApp gateway delivers the messages by webhook to the NestJS API, which runs on an office machine with PostgreSQL 16. The staff dashboard and the site with the client portal run on Next.js 16 on Vercel and call the API through a BFF; the portal signs its public credential routes with HMAC. The Electron desktop app loads the deployed dashboard and portal. The staff and client Android apps call the API over REST and get real-time updates over SSE. MCP clients such as Claude and ChatGPT reach the API through OAuth, with a risk level per route. The API calls the tax providers, in staging, with signed XML, and calls language models through tool calls.",
         nodes: [
@@ -822,12 +823,23 @@ export const en: SiteContent = {
       ],
       numbersNote:
         "Production usage and volume weren't measured: there are no live clients. These numbers describe code, tests and process.",
+      // Mostradas na vitrine interativa (src/content/showcase.ts), na ordem das abas.
       figures: [
-        { kind: "image", key: "foco-portal-notas" },
-        { kind: "image", key: "foco-desktop-imprimir" },
+        { kind: "image", key: "foco-landing-full" },
+        { kind: "image", key: "foco-portal-nota" },
+        { kind: "image", key: "foco-portal-inicio" },
+        { kind: "image", key: "foco-portal-emitir" },
+        { kind: "image", key: "foco-portal-lista" },
+        { kind: "image", key: "foco-portal-arquivos" },
+        { kind: "image", key: "foco-portal-impostos" },
+        { kind: "image", key: "foco-portal-repasses" },
+        { kind: "image", key: "foco-portal-tour" },
+        { kind: "image", key: "foco-portal-entrar" },
         { kind: "image", key: "foco-painel-nfse" },
-        { kind: "image", key: "foco-app-equipe" },
+        { kind: "image", key: "foco-desktop-imprimir" },
         { kind: "image", key: "foco-desktop-estados" },
+        { kind: "image", key: "foco-desktop-abertura" },
+        { kind: "image", key: "foco-app-equipe" },
       ],
       notYet: [
         "No live clients: all six repositories are in staging.",

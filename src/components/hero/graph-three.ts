@@ -3,7 +3,8 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { hexToRgb, pickNearest, showTooltip, type GraphEngine, type GraphEngineOptions } from "./graph-engine";
+import { hexToRgb, pickNearest, showTooltip, ZOOM_MAX, ZOOM_MAX_EXPLORE, ZOOM_MIN, type GraphEngine, type GraphEngineOptions } from "./graph-engine";
+import { createZoomInput } from "./graph-zoom";
 
 /*
  * Grafo 3D em three.js puro. Nós = Points com shader de brilho aditivo
@@ -23,6 +24,7 @@ const NODE_VERT = /* glsl */ `
   uniform float uFogNear;
   uniform float uFogFar;
   uniform float uPulse;
+  uniform float uLitK;
   attribute vec3 aColor;
   attribute float aSize;
   attribute float aLit;
@@ -38,11 +40,12 @@ const NODE_VERT = /* glsl */ `
     float depth = -mv.z;
     float pulse = 0.5 + 0.5 * sin(uTime * 5.0 + aSeed * 6.2831);
     float breathe = 1.0 + 0.10 * sin(uTime * 1.4 + aSeed * 31.0) * uPulse;
-    float s = aSize * breathe * (1.0 + aLit * (2.4 + 1.0 * pulse * uPulse) + aHover * 1.6);
+    // uLitK < 1: muitos nós acesos (busca do explorar): ponto menor, núcleo branco e anel lima.
+    float s = aSize * breathe * (1.0 + aLit * uLitK * (2.4 + 1.0 * pulse * uPulse) + aHover * 1.6);
     gl_PointSize = min(s * uScale * uPixelRatio / depth, 44.0 * uPixelRatio);
     gl_Position = projectionMatrix * mv;
     vec3 lime = vec3(0.776, 1.0, 0.239);
-    vColor = mix(aColor, lime, clamp(aLit * 1.4, 0.0, 1.0));
+    vColor = mix(aColor, lime, clamp(aLit * 1.4 * uLitK, 0.0, 1.0));
     vColor = mix(vColor, vec3(1.0), aHover * 0.5);
     float fog = smoothstep(uFogFar, uFogNear, depth);
     vAlpha = mix(0.22, 1.0, fog) * intro * (1.0 - uDim * 0.8 * (1.0 - clamp(aLit * 2.0, 0.0, 1.0)));
@@ -121,13 +124,14 @@ const FLOW_VERT = /* glsl */ `
     vec3 p = mix(aStart, aEnd, t);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     float depth = -mv.z;
-    gl_PointSize = (2.8 + aLit * 3.2) * 24.0 * uPixelRatio / depth;
+    // Teto: perto da câmera (zoom), a partícula viraria um borrão do tamanho da tela.
+    gl_PointSize = min((2.8 + aLit * 3.2) * 24.0 * uPixelRatio / max(depth, 0.001), 16.0 * uPixelRatio);
     gl_Position = projectionMatrix * mv;
     float fog = smoothstep(uFogFar, uFogNear, depth);
     vec3 lime = vec3(0.776, 1.0, 0.239);
     vec3 cyan = vec3(0.17, 0.9, 1.0);
     vColor = mix(mix(aColor, cyan, 0.45), lime, aLit);
-    vAlpha = sin(t * 3.14159) * mix(0.15, 0.95, fog) * smoothstep(0.7, 1.0, uIntro) * (1.0 - uDim * 0.8 * (1.0 - aLit));
+    vAlpha = sin(t * 3.14159) * mix(0.15, 0.95, fog) * smoothstep(0.7, 1.0, uIntro) * (1.0 - uDim * 0.8 * (1.0 - aLit)) * smoothstep(1.5, 5.0, depth);
   }
 `;
 
@@ -151,10 +155,12 @@ const DUST_VERT = /* glsl */ `
   varying float vAlpha;
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = (0.8 + aSeed * 1.6) * uPixelRatio * 22.0 / -mv.z;
+    float depth = max(0.001, -mv.z);
+    // Com zoom a câmera chega perto da poeira: sem teto, cada grão vira um borrão.
+    gl_PointSize = min((0.8 + aSeed * 1.6) * uPixelRatio * 22.0 / depth, 3.5 * uPixelRatio);
     gl_Position = projectionMatrix * mv;
     vColor = aColor;
-    vAlpha = 0.25 + 0.35 * (0.5 + 0.5 * sin(uTime * (0.6 + aSeed) + aSeed * 40.0));
+    vAlpha = (0.25 + 0.35 * (0.5 + 0.5 * sin(uTime * (0.6 + aSeed) + aSeed * 40.0))) * smoothstep(3.0, 14.0, depth);
   }
 `;
 
@@ -220,6 +226,7 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     uFogNear: { value: baseDist - 8 },
     uFogFar: { value: baseDist + 12 },
     uPulse: { value: reduced ? 0 : 1 },
+    uLitK: { value: 1 },
     // Sem bloom no celular: arestas mais fortes para compensar.
     uBoost: { value: mobile ? 1.25 : 1 },
   };
@@ -466,6 +473,76 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     return el;
   });
   let litOrder: number[] = [];
+  let litRanked = false;
+  /** Rótulos de nível de detalhe: com zoom, os nós perto do ponteiro ganham nome. */
+  const ZL_MAX = 9;
+  const zlEls = Array.from({ length: ZL_MAX }, () => {
+    const el = document.createElement("span");
+    el.className = "zl";
+    el.style.opacity = "0";
+    layer.append(el);
+    return el;
+  });
+  const zlNode = new Int32Array(ZL_MAX).fill(-1);
+  const degree = new Float32Array(N);
+  data.edges.forEach(([a, b]) => {
+    degree[a]++;
+    degree[b]++;
+  });
+  const isHub = new Uint8Array(N);
+  hubIdx.forEach((i) => (isHub[i] = 1));
+  /**
+   * Retângulos da página que os rótulos não podem cobrir (CTAs do hero,
+   * header), em coordenadas do canvas. Recalculados na rolagem e no resize,
+   * nunca no quadro (sem leitura de layout por frame).
+   */
+  const avoid: number[] = [];
+  const measureAvoid = () => {
+    avoid.length = 0;
+    const c = canvas.getBoundingClientRect();
+    const els = [...document.querySelectorAll<HTMLElement>("[data-graph-avoid]")];
+    const head = document.querySelector<HTMLElement>("header [data-graph-avoid-bar], header");
+    if (head) els.push(head);
+    for (const el of els) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      avoid.push(r.left - c.left - 8, r.top - c.top - 8, r.right - c.left + 8, r.bottom - c.top + 8);
+    }
+  };
+  let avoidRaf = 0;
+  const onAvoid = () => {
+    if (!avoidRaf)
+      avoidRaf = requestAnimationFrame(() => {
+        avoidRaf = 0;
+        measureAvoid();
+      });
+  };
+  window.addEventListener("scroll", onAvoid, { passive: true });
+  window.addEventListener("resize", onAvoid);
+  onAvoid();
+  const hitsAvoid = (x1: number, y1: number, x2: number, y2: number) => {
+    for (let b = 0; b < avoid.length; b += 4) {
+      if (x1 < avoid[b + 2] && x2 > avoid[b] && y1 < avoid[b + 3] && y2 > avoid[b + 1]) return true;
+    }
+    return false;
+  };
+  /** Chave curta para rótulo: corta na palavra inteira, até ~22 caracteres. */
+  const shortKey = (key: string) => {
+    if (key.length <= 26) return key;
+    const cut = key.slice(0, 26);
+    const sp = cut.lastIndexOf(" ");
+    return `${(sp > 10 ? cut.slice(0, sp) : cut).replace(/[\s,.;:—–-]+$/, "")}…`;
+  };
+  const labelW = (i: number) => Math.min(220, shortKey(data.nodes[i].key).length * 6.8 + 24);
+  const hubShown: number[] = [];
+  const hubFog = new Float32Array(hubIdx.length);
+  /** Rótulo encobrindo a barra de controles ou o texto do hero: some. */
+  const labelBlocked = (x: number, y: number, text = true) => {
+    if (y > height - 64 || y < 8 || x > width - 40) return true;
+    if (!text || explore) return false;
+    // Telas largas: a coluna de texto do hero (até ~60% da largura) fica sem rótulos.
+    return width >= 1024 && x < width * 0.6;
+  };
 
   /* --------------------------------------------------------------- bloom */
   let composer: EffectComposer | null = null;
@@ -479,6 +556,9 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   }
 
   /* ------------------------------------------------------------- estado */
+  const BLACK = new THREE.Color(0x000000);
+  const clearTmp = new THREE.Color();
+  let clearMix = 0;
   const q = new THREE.Quaternion();
   const qTarget = new THREE.Quaternion();
   let focusing = false;
@@ -492,6 +572,16 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   const pointer = { x: 0, y: 0, inside: false };
   let hovered = -1;
   const insets = { right: 0, bottom: 0 };
+  // Zoom do usuário: nível (1 = padrão), ponto de ancoragem em NDC e deslocamento da câmera.
+  let explore = false;
+  let level = 1;
+  let levelTarget = 1;
+  let reportedLevel = 1;
+  const anchor = { x: 0, y: 0 };
+  const pan = { x: 0, y: 0 };
+  let panHome = false;
+  let baseZ = baseDist;
+  const panDrag = { active: false, id: -1, x: 0, y: 0 };
   let dirty = true;
   let running = true;
   let raf = 0;
@@ -500,16 +590,17 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   let width = 1;
   let height = 1;
 
+  let firstResize = true;
   function resize() {
     width = Math.max(1, container.clientWidth);
     height = Math.max(1, container.clientHeight);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     // Em telas largas o grafo ocupa a metade direita; no celular fica atrás do texto.
-    rigXTarget = camera.aspect > 1.15 ? Math.min(9, camera.aspect * 3.6) : 0;
+    rigXTarget = !explore && camera.aspect > 1.15 ? Math.min(10, camera.aspect * 4.1) : 0;
     // Em retrato o grafo sobe para trás do nome.
-    rigYTarget = camera.aspect < 0.8 ? 6.5 : 0;
-    if (!focusing) {
+    rigYTarget = !explore && camera.aspect < 0.8 ? 6.5 : 0;
+    if (!focusing && firstResize) {
       rigX = rigXTarget;
       rigY = rigYTarget;
     }
@@ -517,6 +608,7 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     composer?.setSize(width, height);
     composer?.setPixelRatio(dpr);
     if (bloom) bloom.resolution.set(width / 2, height / 2);
+    firstResize = false;
     dirty = true;
   }
   resize();
@@ -527,7 +619,7 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   const tmp = new THREE.Vector3();
   const zAxis = new THREE.Vector3(0, 0, 1);
 
-  function setLit(ids: string[], weights?: number[], labels?: string[]) {
+  function setLit(ids: string[], weights?: number[], labels?: string[], keepView = false) {
     litTarget.fill(0);
     let count = 0;
     const ordered: number[] = [];
@@ -552,13 +644,18 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     opts.onLitChange(count);
 
     // Rótulos (rank · score) e a trilha só fazem sentido para um ranking curto.
-    const ranked = labels && labels.length > 0 && ordered.length <= LIT_MAX;
-    litOrder = ranked ? ordered : [];
+    const ranked = !!labels && labels.length > 0 && ordered.length <= LIT_MAX;
+    // Busca ampla (sem ranking): os primeiros resultados ganham o nome, sem a trilha.
+    litOrder = ranked ? ordered : ordered.slice(0, LIT_MAX);
     litEls.forEach((el, k) => {
-      el.textContent = ranked ? (orderedLabels[k] ?? "") : "";
+      const i = litOrder[k];
+      el.textContent = ranked ? (orderedLabels[k] ?? "") : i !== undefined ? data.nodes[i].key : "";
       el.style.opacity = "0";
     });
+    litRanked = ranked;
+    shared.uLitK.value = count > LIT_MAX ? 0.5 : 1;
     const segs = ranked ? Math.min(PATH_MAX, ordered.length - 1) : 0;
+
     for (let k = 0; k < segs; k++) {
       const a = ordered[k];
       const b = ordered[k + 1];
@@ -579,13 +676,19 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       pathFlow.geometry.setDrawRange(0, Math.max(0, segs) * PER_SEG);
     }
 
-    if (count === 0) {
-      focusing = false;
-      camDistTarget = baseDist;
+    if (count === 0 || keepView) {
+      if (!keepView) {
+        focusing = false;
+        camDistTarget = baseDist;
+      }
       dirty = true;
       return;
     }
     centroid.divideScalar(wsum);
+    // Foco vindo do terminal: volta ao enquadramento padrão antes de girar.
+    levelTarget = 1;
+    panHome = true;
+    report();
     // Gira o grafo (pelo menor arco) até o centróide ficar de frente para a câmera.
     const r = centroid.length();
     if (r > 0.6) {
@@ -603,6 +706,60 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     }
     dirty = true;
   }
+
+  /* -------------------------------------------------------------- zoom */
+  const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  function report() {
+    if (Math.abs(levelTarget - reportedLevel) > 0.001) {
+      reportedLevel = levelTarget;
+      opts.onZoom?.(levelTarget);
+    }
+  }
+  function zoomAt(factor: number, x: number, y: number) {
+    const next = Math.min(explore ? ZOOM_MAX_EXPLORE : ZOOM_MAX, Math.max(ZOOM_MIN, levelTarget * factor));
+    if (next === levelTarget) return;
+    levelTarget = next;
+    anchor.x = (x / width) * 2 - 1;
+    anchor.y = -((y / height) * 2 - 1);
+    panHome = false;
+    if (reduced) level = levelTarget;
+    report();
+    dirty = true;
+  }
+  /** Mundo por pixel no plano z = 0, na distância atual. */
+  const worldPerPx = () => (2 * tanHalf * camera.position.z) / height;
+  function panBy(dx: number, dy: number) {
+    const w = worldPerPx();
+    pan.x -= dx * w;
+    pan.y += dy * w;
+    panHome = false;
+    dirty = true;
+  }
+  const zoomInput = createZoomInput({
+    canvas,
+    isExplore: () => explore,
+    level: () => levelTarget,
+    zoomAt,
+    panBy,
+    onHint: () => opts.onWheelHint?.(),
+    onEngage: (on) => opts.onWheelEngage?.(on),
+    // A página rolou com o grafo ampliado: volta ao enquadramento padrão.
+    reset: () => {
+      if (levelTarget > 1.001) api.resetView();
+    },
+    blocked: opts.wheelBlocked,
+    surface: container.parentElement,
+  });
+  const onDblClick = (e: MouseEvent) => {
+    if (!explore || hovered >= 0) return;
+    const r = canvas.getBoundingClientRect();
+    zoomAt(1.6, e.clientX - r.left, e.clientY - r.top);
+  };
+  const onContext = (e: MouseEvent) => {
+    if (explore) e.preventDefault();
+  };
+  canvas.addEventListener("dblclick", onDblClick);
+  canvas.addEventListener("contextmenu", onContext);
 
   /* ---------------------------------------------------------- ponteiro */
   const sx = new Float32Array(N);
@@ -636,11 +793,30 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     const near = shared.uFogNear.value;
     const far = shared.uFogFar.value;
     const fade = (1 - shared.uDim.value * 0.9) * shared.uIntro.value ** 2;
+    // Em repouso, no máximo 3 âncoras com nome (as mais próximas), legíveis
+    // (opacidade ≥ 0,55), a 24 px da borda e fora dos CTAs e do header.
+    hubShown.length = 0;
+    for (let k = 0; k < hubEls.length; k++) {
+      const i = hubIdx[k];
+      const fog = vis[i] ? Math.min(1, Math.max(0, (far - dep[i]) / (far - near))) : 0;
+      const x = sx[i] + 10;
+      const w = labelW(i);
+      const ok =
+        fog > 0.25 &&
+        !labelBlocked(x, sy[i]) &&
+        x + w < width - 24 &&
+        x > 24 &&
+        !hitsAvoid(x, sy[i] - 9, x + w, sy[i] + 9);
+      hubFog[k] = ok ? fog : 0;
+      if (ok) hubShown.push(k);
+    }
+    hubShown.sort((a, b) => hubFog[b] - hubFog[a]);
+    if (hubShown.length > 3) hubShown.length = 3;
     for (let k = 0; k < hubEls.length; k++) {
       const i = hubIdx[k];
       const el = hubEls[k];
-      const fog = vis[i] ? Math.min(1, Math.max(0, (far - dep[i]) / (far - near))) : 0;
-      el.style.opacity = (fog * fog * 0.75 * fade).toFixed(3);
+      const o = hubShown.includes(k) ? Math.max(0.55, Math.min(0.9, hubFog[k])) * fade : 0;
+      el.style.opacity = o < 0.06 ? "0" : o.toFixed(3);
       el.style.transform = `translate(${Math.round(sx[i] + 10)}px, ${Math.round(sy[i] - 9)}px)`;
     }
     for (let k = 0; k < LIT_MAX; k++) {
@@ -650,8 +826,100 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
         if (el.style.opacity !== "0") el.style.opacity = "0";
         continue;
       }
-      el.style.opacity = Math.min(1, lit[i] * 1.3).toFixed(3);
-      el.style.transform = `translate(${Math.round(sx[i] + 14)}px, ${Math.round(sy[i] - 10)}px)`;
+      // Sobre um CTA ou o header: tenta o outro lado do nó; se ainda colidir, some.
+      const w = Math.min(352, el.textContent.length * 6.8 + 16);
+      let x = sx[i] + 14;
+      if (hitsAvoid(x, sy[i] - 10, x + w, sy[i] + 10)) x = sx[i] - 14 - w;
+      const hidden = labelBlocked(x, sy[i], false) || x < 4 || hitsAvoid(x, sy[i] - 10, x + w, sy[i] + 10);
+      el.style.opacity = hidden ? "0" : Math.min(1, lit[i] * 1.3).toFixed(3);
+      el.style.transform = `translate(${Math.round(x)}px, ${Math.round(sy[i] - 10)}px)`;
+    }
+    placeZoomLabels(fade);
+  }
+
+  /**
+   * Zoom semântico: acima de ~170% os nós mais próximos do ponteiro (ou do
+   * centro) mostram a chave; acima de ~260%, os de maior grau no quadro.
+   * Colisão simples por grade de 24 px; nada sobre o texto ou os controles.
+   */
+  /** Retângulos já ocupados por rótulos neste quadro (colisão simples). */
+  const zlBox: number[] = [];
+  const zlCand: number[] = [];
+  const zlKeys = new Set<string>();
+  function placeZoomLabels(fade: number) {
+    const t = Math.min(1, Math.max(0, (level - 1.7) / 0.5)) * fade;
+    if (t <= 0.02) {
+      for (let k = 0; k < ZL_MAX; k++) {
+        if (zlNode[k] !== -1) {
+          zlNode[k] = -1;
+          zlEls[k].style.opacity = "0";
+        }
+      }
+      return;
+    }
+    const fx = pointer.inside ? pointer.x : width / 2;
+    const fy = pointer.inside ? pointer.y : height / 2;
+    const wide = level > 2.6;
+    zlCand.length = 0;
+    for (let i = 0; i < N; i++) {
+      if (!vis[i] || isHub[i] || lit[i] > 0.05 || i === hovered) continue;
+      if (sx[i] < 0 || sx[i] > width || sy[i] < 0 || sy[i] > height) continue;
+      zlCand.push(i);
+    }
+    const score = (i: number) => {
+      const dx = sx[i] - fx;
+      const dy = sy[i] - fy;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      return wide ? d - degree[i] * 40 : d;
+    };
+    zlCand.sort((a, b) => score(a) - score(b));
+    zlBox.length = 0;
+    zlKeys.clear();
+    // Âncoras e acesos visíveis também ocupam lugar.
+    for (let k = 0; k < hubIdx.length; k++) {
+      const i = hubIdx[k];
+      if (vis[i]) zlBox.push(sx[i] + 6, sy[i] - 12, sx[i] + 10 + labelW(i), sy[i] + 8);
+    }
+    for (const i of litOrder) if (vis[i]) zlBox.push(sx[i] + 10, sy[i] - 14, sx[i] + 14 + labelW(i), sy[i] + 10);
+    let n = 0;
+    for (const i of zlCand) {
+      if (n >= ZL_MAX) break;
+      const x = sx[i] + 10;
+      const y = sy[i] - 8;
+      if (labelBlocked(x, y) || x + labelW(i) > width - 24 || hitsAvoid(x, y, x + labelW(i), y + 18)) continue;
+      if (!wide && score(i) > Math.min(width, height) * 0.45) break;
+      // Folga generosa em volta: rótulos vizinhos nunca encostam (o nome inteiro sai no hover).
+      const x1 = x - 10;
+      const y1 = y - 7;
+      const x2 = x + labelW(i) + 12;
+      const y2 = y + 23;
+      let hit = false;
+      for (let b = 0; b < zlBox.length; b += 4) {
+        if (x1 < zlBox[b + 2] && x2 > zlBox[b] && y1 < zlBox[b + 3] && y2 > zlBox[b + 1]) {
+          hit = true;
+          break;
+        }
+      }
+      // Chaves repetidas (o mesmo título em arquivos diferentes): um rótulo só.
+      if (hit || zlKeys.has(data.nodes[i].key)) continue;
+      zlKeys.add(data.nodes[i].key);
+      zlBox.push(x1, y1, x2, y2);
+      const el = zlEls[n];
+      if (zlNode[n] !== i) {
+        zlNode[n] = i;
+        el.textContent = shortKey(data.nodes[i].key);
+        el.style.setProperty("--kind", opts.colors[data.nodes[i].kind] ?? "#fff");
+      }
+      const fog = Math.min(1, Math.max(0, (shared.uFogFar.value - dep[i]) / (shared.uFogFar.value - shared.uFogNear.value)));
+      el.style.opacity = (t * (0.45 + 0.55 * fog)).toFixed(3);
+      el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      n++;
+    }
+    for (let k = n; k < ZL_MAX; k++) {
+      if (zlNode[k] !== -1) {
+        zlNode[k] = -1;
+        zlEls[k].style.opacity = "0";
+      }
     }
   }
 
@@ -681,7 +949,19 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   }
 
   const onDown = (e: PointerEvent) => {
+    if (zoomInput.down(e)) {
+      drag.active = false;
+      drag.moved = true;
+      return;
+    }
     const p = local(e);
+    // Modo explorar: Shift, botão do meio ou direito arrastam a vista.
+    if (explore && e.pointerType === "mouse" && (e.shiftKey || e.button === 1 || e.button === 2)) {
+      Object.assign(panDrag, { active: true, id: e.pointerId, x: p.x, y: p.y });
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = "move";
+      return;
+    }
     drag.active = true;
     drag.id = e.pointerId;
     drag.x = drag.sx = p.x;
@@ -693,7 +973,14 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     if (e.pointerType === "mouse") canvas.setPointerCapture(e.pointerId);
   };
   const onMove = (e: PointerEvent) => {
+    if (zoomInput.move(e)) return;
     const p = local(e);
+    if (panDrag.active && e.pointerId === panDrag.id) {
+      panBy(p.x - panDrag.x, p.y - panDrag.y);
+      panDrag.x = p.x;
+      panDrag.y = p.y;
+      return;
+    }
     pointer.x = p.x;
     pointer.y = p.y;
     pointer.inside = true;
@@ -705,7 +992,7 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       if (Math.abs(p.x - drag.sx) + Math.abs(p.y - drag.sy) > 6) drag.moved = true;
       if (drag.moved) {
         drag.vx = dx * 0.0055;
-        drag.vy = e.pointerType === "mouse" ? dy * 0.0055 : 0;
+        drag.vy = e.pointerType === "mouse" || explore ? dy * 0.0055 : 0;
         rotateBy(drag.vx, drag.vy);
         focusing = false;
         canvas.style.cursor = "grabbing";
@@ -716,6 +1003,13 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     dirty = true;
   };
   const onUp = (e: PointerEvent) => {
+    if (zoomInput.up(e)) return;
+    if (panDrag.active && e.pointerId === panDrag.id) {
+      panDrag.active = false;
+      if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+      canvas.style.cursor = "grab";
+      return;
+    }
     if (e.pointerId !== drag.id) return;
     const wasDrag = drag.moved;
     drag.active = false;
@@ -822,7 +1116,35 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
 
     // Câmera: aproxima no foco e volta ao soltar.
     const ck = reduced ? 1 : easeK(dt, 1.8);
-    const z = camera.position.z + (camDistTarget - camera.position.z) * ck;
+    baseZ += (camDistTarget - baseZ) * ck;
+    // Zoom do usuário, amortecido e ancorado: o ponto sob o ponteiro fica parado.
+    const prevLevel = level;
+    level += (levelTarget - level) * (reduced ? 1 : easeK(dt, zoomInput.pinching() ? 22 : 9));
+    if (Math.abs(levelTarget - level) < 0.0005) level = levelTarget;
+    if (level !== prevLevel) {
+      const hPrev = tanHalf * (baseZ / prevLevel);
+      const hNext = tanHalf * (baseZ / level);
+      pan.x += anchor.x * (hPrev - hNext) * camera.aspect;
+      pan.y += anchor.y * (hPrev - hNext);
+      changed = true;
+    }
+    if (panHome) {
+      const pk = reduced ? 1 : easeK(dt, 4);
+      pan.x -= pan.x * pk;
+      pan.y -= pan.y * pk;
+      if (Math.abs(pan.x) + Math.abs(pan.y) < 0.001) {
+        pan.x = pan.y = 0;
+        panHome = false;
+      }
+      changed = true;
+    }
+    const lim = 18;
+    pan.x = Math.max(-lim, Math.min(lim, pan.x));
+    pan.y = Math.max(-lim, Math.min(lim, pan.y));
+    if (Math.abs(camera.position.x - pan.x) + Math.abs(camera.position.y - pan.y) > 0.0001) changed = true;
+    camera.position.x = pan.x;
+    camera.position.y = pan.y;
+    const z = baseZ / level;
     // Com a gaveta do terminal aberta, o foco vai para o centro da área livre.
     const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * z;
     // Sem gaveta, o foco fica na área do grafo (à direita do texto no desktop).
@@ -837,12 +1159,35 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     shared.uFogFar.value = z + 12;
     rig.position.x = rigX;
     rig.position.y = rigY;
-    rig.rotation.y = parallax.x * 0.12;
-    rig.rotation.x = parallax.y * 0.08;
+    // Parallax só no enquadramento padrão: com zoom ele tiraria o ponto do lugar.
+    const px = explore || level > 1.05 ? 0 : 1;
+    rig.rotation.y = parallax.x * 0.12 * px;
+    rig.rotation.x = parallax.y * 0.08 * px;
     graph.quaternion.copy(q);
 
-    if (bloom) bloom.strength = 0.95 + anyLit * 0.3;
-    const pathT = litOrder.length > 1 ? anyLit : 0;
+    // Com zoom, os pontos crescem pela perspectiva: compensa o tamanho e o bloom
+    // para o fundo não virar névoa.
+    shared.uScale.value = 175 / Math.pow(level, 0.55);
+    // Os fios fracos entre tipos somam névoa quando ocupam a tela toda.
+    shared.uBoost.value = (mobile ? 1.25 : 1) / Math.pow(level, 1.4);
+    // Com o compositor, a cor de limpeza sai mais clara (névoa cinza-azulada).
+    // No enquadramento do hero ela faz parte do visual; com zoom ou no modo
+    // explorar o grafo ocupa a tela toda, então o fundo escurece aos poucos.
+    if (composer) {
+      const k = explore ? 1 : Math.min(1, Math.max(0, (level - 1) / 1.2));
+      if (Math.abs(k - clearMix) > 0.002) {
+        clearMix += (k - clearMix) * (reduced ? 1 : easeK(dt, 4));
+        clearTmp.setHex(0x05060b).lerp(BLACK, clearMix);
+        renderer.setClearColor(clearTmp, 1);
+        changed = true;
+      }
+    }
+    if (bloom) {
+      // Ranking curto: os acesos brilham mais. Busca ampla: menos bloom, para não tingir a tela.
+      bloom.strength = (0.95 + anyLit * (shared.uLitK.value < 1 ? -0.4 : 0.3)) / Math.pow(level, 1.3);
+      bloom.threshold = Math.min(0.5, 0.12 + (level - 1) * 0.14);
+    }
+    const pathT = litRanked && litOrder.length > 1 ? anyLit : 0;
     if (Math.abs(uPath.value - pathT) > 0.002) {
       uPath.value += (pathT - uPath.value) * (reduced ? 1 : easeK(dt, 4));
       changed = true;
@@ -860,8 +1205,32 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   raf = requestAnimationFrame(frame);
   opts.onReady?.();
 
-  return {
+  const api: GraphEngine = {
     setLit,
+    zoomBy(factor, at) {
+      zoomAt(factor, at?.x ?? width / 2, at?.y ?? height / 2);
+    },
+    resetView() {
+      levelTarget = 1;
+      panHome = true;
+      drag.vx = drag.vy = 0;
+      if (reduced) {
+        level = 1;
+        pan.x = pan.y = 0;
+      }
+      report();
+      dirty = true;
+    },
+    setExplore(on) {
+      explore = on;
+      if (!on && levelTarget > ZOOM_MAX) {
+        levelTarget = ZOOM_MAX;
+        report();
+      }
+      canvas.style.touchAction = on ? "none" : "";
+      resize();
+      dirty = true;
+    },
     setInsets(next) {
       insets.right = next.right;
       insets.bottom = next.bottom;
@@ -880,6 +1249,12 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onUp);
       canvas.removeEventListener("pointerleave", onLeave);
+      canvas.removeEventListener("dblclick", onDblClick);
+      canvas.removeEventListener("contextmenu", onContext);
+      zoomInput.dispose();
+      cancelAnimationFrame(avoidRaf);
+      window.removeEventListener("scroll", onAvoid);
+      window.removeEventListener("resize", onAvoid);
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose();
@@ -891,4 +1266,5 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       renderer.dispose();
     },
   };
+  return api;
 }

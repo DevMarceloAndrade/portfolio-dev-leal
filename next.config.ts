@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  images: {
+    // 480: o celular da vitrine (≈14rem em 2×) não precisa baixar a versão de 640.
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 480],
+  },
   // 404 de caminho sem rota renderizado no servidor (src/app/global-not-found.tsx).
   experimental: {
     globalNotFound: true,

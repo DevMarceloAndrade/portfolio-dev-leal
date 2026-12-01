@@ -55,12 +55,8 @@ export function Adr({ decision, number, labels, commitLabel, filesLabel }: AdrPr
     >
       <article aria-labelledby={headingId}>
         <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface/80 px-5 py-3 font-mono text-[0.8125rem] md:px-6">
-          <span className="flex gap-1.5" aria-hidden="true">
-            <span className="size-2.5 rounded-full bg-magenta/80" />
-            <span className="size-2.5 rounded-full bg-lime/80" />
-            <span className="size-2.5 rounded-full bg-cyan/80" />
-          </span>
           <span className="text-lime tabular">{number}</span>
+          <span aria-hidden="true" className="h-3 w-px bg-border-strong" />
           <span className="text-text-3">
             {commitLabel} <span className="text-violet-text">{decision.id}</span>
           </span>

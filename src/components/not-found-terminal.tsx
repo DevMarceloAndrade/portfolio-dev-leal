@@ -203,7 +203,7 @@ export function NotFoundTerminal({ lang, cases, homeHref }: { lang: Locale; case
             key={s}
             type="button"
             onClick={() => run(s)}
-            className="rounded-full border border-border bg-bg px-3 py-1 font-mono text-label text-text-2 transition-[border-color,color,box-shadow] duration-200 hover:border-cyan hover:text-text hover:shadow-glow-cyan"
+            className="btn btn-secondary btn-sm font-mono"
           >
             {s}
           </button>
@@ -211,7 +211,7 @@ export function NotFoundTerminal({ lang, cases, homeHref }: { lang: Locale; case
         <button
           type="button"
           onClick={() => openTerminal()}
-          className="ml-auto rounded-full border border-violet/60 bg-violet/15 px-3 py-1 font-mono text-label text-text transition-[border-color,box-shadow] duration-200 hover:border-violet hover:shadow-glow-violet"
+          className="btn btn-terminal btn-sm ml-auto"
         >
           {ui.openFullTerminal}
         </button>

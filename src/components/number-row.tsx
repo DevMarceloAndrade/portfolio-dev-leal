@@ -49,13 +49,9 @@ export function MetricValue({
   /** Valor principal com o gradiente-assinatura (só o número, não as partes). */
   gradient?: boolean;
 }) {
-  const main = gradient ? (
-    <span className="gradient-text">
-      <Count value={metric.value} lang={lang} />
-    </span>
-  ) : (
-    <Count value={metric.value} lang={lang} />
-  );
+  // O degradê fica só no nome do hero: o número sai em branco sólido.
+  void gradient;
+  const main = <Count value={metric.value} lang={lang} />;
   if (!metric.parts?.length) return main;
   if (!inline) {
     return (
@@ -64,7 +60,7 @@ export function MetricValue({
         <span className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-label tracking-normal text-text-2">
           {metric.parts.map((p, i) => (
             <Fragment key={i}>
-              <span className="tabular text-right text-cyan">
+              <span className="tabular text-right text-text-2">
                 <Count value={p.value} lang={lang} />
               </span>
               <span>{p.unit}</span>
@@ -105,7 +101,7 @@ type NumberRowProps = {
 export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: NumberRowProps) {
   const main = metrics.filter((m) => !m.minor);
   const minor = metrics.filter((m) => m.minor);
-  const accents = ["var(--violet)", "var(--cyan)", "var(--lime)", "var(--magenta)"];
+  const accents = ["var(--text-2)"];
 
   return (
     <div>
@@ -118,17 +114,17 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
           >
             <span
               aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-px opacity-60 gradient-bg transition-opacity duration-300 group-hover:opacity-100"
+              className="absolute inset-x-0 top-0 h-px bg-border-strong transition-colors duration-300 group-hover:bg-lime/60"
             />
             <dt className="font-display text-[clamp(2.25rem,1.6rem+2.4vw,3.25rem)] leading-none font-semibold tracking-[-0.03em] break-words">
-              <MetricValue metric={m} lang={lang} gradient />
+              <MetricValue metric={m} lang={lang} />
             </dt>
             <dd className="mt-4">
               <p className="text-text">
                 <Rich text={m.label} />
               </p>
               <p className="mt-3 border-t border-border pt-3 font-mono text-[0.8125rem] leading-relaxed text-text-3">
-                <span className="text-violet-text">{methodLabel}:</span> {m.method}
+                <span className="text-text-2">{methodLabel}:</span> {m.method}
               </p>
             </dd>
           </SpotlightCard>
@@ -144,7 +140,7 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
                 key={`${m.value}-${m.label}`}
                 className="grid gap-x-6 gap-y-1 py-4 transition-colors duration-200 hover:bg-surface/50 sm:grid-cols-[13rem_minmax(0,1fr)]"
               >
-                <dt className="font-display text-h3 font-semibold text-lime tabular">
+                <dt className="font-display text-h3 font-semibold text-text tabular">
                   <MetricValue metric={m} inline lang={lang} />
                 </dt>
                 <dd>
@@ -152,7 +148,7 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
                     <Rich text={m.label} />
                   </p>
                   <p className="mt-1 font-mono text-label text-text-3">
-                    <span className="text-violet-text">{methodLabel}:</span> {m.method}
+                    <span className="text-text-2">{methodLabel}:</span> {m.method}
                   </p>
                 </dd>
               </div>
@@ -169,11 +165,11 @@ export function MarginNote({ metric, methodLabel, lang = "pt" }: { metric: Metri
   return (
     <div className="rounded-card border border-border bg-surface/70 p-5">
       <div className="font-display text-h2 font-semibold">
-        <MetricValue metric={metric} lang={lang} gradient />
+        <MetricValue metric={metric} lang={lang} />
       </div>
       <p className="mt-2 text-small">{metric.label}</p>
       <p className="mt-2 font-mono text-label text-text-3">
-        <span className="text-violet-text">{methodLabel}:</span> {metric.method}
+        <span className="text-text-2">{methodLabel}:</span> {metric.method}
       </p>
     </div>
   );

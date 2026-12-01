@@ -6,7 +6,7 @@ import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
  *
  * Só o subconjunto latin (cobre os acentos do português).
  * - Space Grotesk (display): pinta o nome gigante do hero, que é o LCP. Preload.
- * - Inter (corpo): texto corrido. Preload.
+ * - Inter (corpo): texto corrido. Preload, com display "optional" (ver abaixo).
  * - JetBrains Mono (terminal, rótulos, números): sem preload; chega com swap e o
  *   fallback ajustado do next/font segura o layout.
  *
@@ -20,10 +20,14 @@ const display = Space_Grotesk({
   display: "swap",
 });
 
+// "optional": o parágrafo do hero (candidato a LCP) pinta uma vez só, com o
+// fallback métrico do next/font se a Inter não chegar a tempo; sem a troca
+// tardia que repintava o texto e empurrava o LCP. Na próxima página ela já
+// está no cache.
 const sans = Inter({
   subsets: ["latin"],
   variable: "--ff-sans",
-  display: "swap",
+  display: "optional",
 });
 
 const mono = JetBrains_Mono({

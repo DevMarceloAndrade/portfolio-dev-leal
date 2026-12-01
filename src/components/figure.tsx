@@ -50,10 +50,8 @@ export function Figure({ figure, number, label, lang, zoomLabels }: FigureProps)
   if (figure.kind === "code") {
     const chrome = (
       <div className="flex items-center gap-3 border-b border-border bg-surface/80 px-4 py-2.5">
-        <span className="flex gap-1.5" aria-hidden="true">
-          <span className="size-2.5 rounded-full bg-magenta/80" />
-          <span className="size-2.5 rounded-full bg-lime/80" />
-          <span className="size-2.5 rounded-full bg-cyan/80" />
+        <span className="font-mono text-label text-lime" aria-hidden="true">
+          {"</>"}
         </span>
         <span className="font-mono text-label text-text-3">{figure.language}</span>
       </div>
@@ -104,7 +102,9 @@ export function Figure({ figure, number, label, lang, zoomLabels }: FigureProps)
                   <span aria-hidden="true" className="pr-3 text-right text-text-3/60 select-none tabular">
                     {i + 1}
                   </span>
-                  <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{line || " "}</span>
+                  <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    <CodeLine line={line} language={figure.language} />
+                  </span>
                 </span>
               ))}
             </code>
@@ -161,6 +161,47 @@ function AnimatedImage({ img, alt }: { img: FigureImage; alt: string }) {
       <img {...props} className="block h-auto w-full" />
     </picture>
   );
+}
+
+/**
+ * Realce mínimo e sem dependência: frontmatter e títulos de Markdown, prompt
+ * e tipo do registro na saída do query_map. O resto fica no tom do texto.
+ */
+function CodeLine({ line, language }: { line: string; language: string }) {
+  if (!line) return <>{"\u00a0"}</>;
+  if (language === "markdown") {
+    if (line === "---") return <span className="text-text-3">{line}</span>;
+    if (/^#{1,6} /.test(line)) return <span className="font-medium text-violet-text">{line}</span>;
+    const m = line.match(/^([a-z_]+):(.*)$/);
+    if (m)
+      return (
+        <>
+          <span className="text-cyan">{m[1]}</span>
+          <span className="text-text-3">:</span>
+          <span className="text-text">{m[2]}</span>
+        </>
+      );
+    return <>{line}</>;
+  }
+  if (line.startsWith("$ ")) {
+    return (
+      <>
+        <span className="text-lime">$ </span>
+        <span className="text-text">{line.slice(2)}</span>
+      </>
+    );
+  }
+  const k = line.match(/^(symbols|fact|route|dependency|domain|doc|script|section|env) (.*)$/);
+  if (k) {
+    const [head, ...rest] = k[2].split(" | ");
+    return (
+      <>
+        <span className="text-cyan">{k[1]}</span> <span className="text-text">{head}</span>
+        {rest.length ? <span className="text-text-3"> | {rest.join(" | ")}</span> : null}
+      </>
+    );
+  }
+  return <>{line}</>;
 }
 
 function Caption({ id, label, number, text }: { id: string; label: string; number: number; text: string }) {

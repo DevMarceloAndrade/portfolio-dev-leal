@@ -16,11 +16,31 @@ export type GraphEngineOptions = {
   onNodeClick: (node: GraphNode) => void;
   onLitChange: (count: number) => void;
   onReady?: () => void;
+  /** Nível de zoom (1 = enquadramento padrão; maior = mais perto). */
+  onZoom?: (level: number) => void;
+  /** Roda sem Ctrl/⌘ sobre o grafo do hero: a interface mostra a dica. */
+  onWheelHint?: () => void;
+  /** A roda pura passou a dar zoom no hero (grafo ativo) ou deixou de dar. */
+  onWheelEngage?: (on: boolean) => void;
+  /** Ponto (coordenadas do cliente) sobre o texto do hero: ali a roda não ativa o zoom. */
+  wheelBlocked?: (clientX: number, clientY: number) => boolean;
 };
+
+/** Limites do zoom (nível 1 = enquadramento padrão). */
+export const ZOOM_MIN = 0.6;
+export const ZOOM_MAX = 6;
+/** No modo explorar (tela cheia) dá para chegar mais perto. */
+export const ZOOM_MAX_EXPLORE = 8;
 
 export type GraphEngine = {
   /** Lima em todos os ids conhecidos; pesos 0..1 alinhados. Lista vazia apaga. */
-  setLit: (ids: string[], weights?: number[], labels?: string[]) => void;
+  setLit: (ids: string[], weights?: number[], labels?: string[], keepView?: boolean) => void;
+  /** Zoom pelos botões: factor > 1 aproxima; sem ponto, no centro. */
+  zoomBy: (factor: number, at?: { x: number; y: number }) => void;
+  /** Volta ao enquadramento padrão (zoom 1, sem deslocamento). */
+  resetView: () => void;
+  /** Modo explorar: tela cheia, roda dá zoom sem modificador, arrasto com Shift move. */
+  setExplore: (on: boolean) => void;
   /** Fração da tela coberta por painéis (gaveta do terminal): o foco desvia para a área livre. */
   setInsets: (insets: { right: number; bottom: number }) => void;
   setRunning: (running: boolean) => void;

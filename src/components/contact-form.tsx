@@ -193,14 +193,16 @@ export function ContactForm({ strings, privacyHref }: ContactFormProps) {
           <button
             type="submit"
             disabled={sending}
-            className="group inline-flex items-center gap-3 rounded-full gradient-bg px-6 py-3 font-semibold text-bg transition-[box-shadow,filter,opacity] duration-200 hover:glow hover:brightness-110 disabled:cursor-progress disabled:opacity-70"
+            aria-busy={sending || undefined}
+            data-loading={sending || undefined}
+            className="btn btn-primary btn-lg disabled:cursor-progress"
           >
             <span aria-hidden="true" className="font-mono">
               $
             </span>
             {sending ? strings.sending : strings.submit}
-            <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">
-              {sending ? "…" : "↵"}
+            <span aria-hidden="true" className="btn-glyph">
+              ↵
             </span>
           </button>
         </Magnetic>

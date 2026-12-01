@@ -6,6 +6,7 @@ import { HeroGraph, type HeroGraphStrings } from "./hero-graph";
 import { HeroTerminalButton } from "./hero-terminal-button";
 import { ScrambleName } from "./scramble-name";
 import styles from "./hero.module.css";
+import { Glyph } from "@/components/icons";
 
 export type HeroProps = {
   lang: Locale;
@@ -46,6 +47,10 @@ export function Hero({ lang, dict }: HeroProps) {
     litStatus: s.litStatus,
     litClear: s.litClear,
     legendMore: s.legendMore,
+    legendMoreShort: s.legendMoreShort,
+    legendFilter: s.legendFilter,
+    explore: s.explore,
+    total: (records as unknown[]).length,
   };
 
   return (
@@ -77,25 +82,33 @@ export function Hero({ lang, dict }: HeroProps) {
 
         <p className={styles.positioning}>{h.positioning}</p>
 
-        <p className={styles.status}>
-          <span className={styles.statusDot} aria-hidden="true" />
-          <span className="text-text-3">status:</span> {h.current}
-        </p>
+        <ul className={styles.proof}>
+          {s.proof.map((item) => (
+            <li key={item.label}>
+              <span className={styles.proofValue}>{item.value}</span> {item.label}
+            </li>
+          ))}
+          {/* Status na mesma linha das provas: uma faixa mono só entre o texto e os botões. */}
+          <li className={styles.statusItem}>
+            <span className={styles.statusDot} aria-hidden="true" />
+            <span className="text-text-3">status:</span> {h.current}
+          </li>
+        </ul>
 
-        <div className={styles.ctas}>
-          <a href={workHref} className={styles.ctaPrimary}>
+        <div className={styles.ctas} data-graph-avoid="">
+          <a href={workHref} className={`btn btn-primary btn-lg ${styles.ctaPrimary}`}>
             {s.ctaWork}
-            <span aria-hidden="true" className={styles.arrow}>
-              →
-            </span>
+            <Glyph dir="down" />
           </a>
-          <HeroTerminalButton label={s.ctaTerminal} className={styles.ctaGhost} />
-          <a href={contactHref} className={`${styles.ctaLink} link-underline`}>
+          <HeroTerminalButton label={s.ctaTerminal} hint={s.ctaTerminalHint} className={`btn btn-terminal btn-lg ${styles.ctaGhost}`} />
+          <a href={contactHref} className={`btn-link ${styles.ctaLink}`} data-contact="">
             {s.ctaContact}
+            <Glyph dir="right" />
           </a>
           {h.links.cv ? (
-            <a href={h.links.cv.href} className={`${styles.ctaLink} link-underline`}>
+            <a href={h.links.cv.href} className={`btn-link ${styles.ctaLink}`}>
               {h.links.cv.label}
+              <Glyph dir="out" />
             </a>
           ) : null}
           <span className={styles.ctaSocial}>
@@ -103,9 +116,8 @@ export function Hero({ lang, dict }: HeroProps) {
               href={h.links.linkedin.href}
               target="_blank"
               rel="noopener noreferrer"
-              className={styles.iconBtn}
+              className={`btn btn-ghost btn-sm btn-icon ${styles.iconBtn}`}
               aria-label={h.links.linkedin.label}
-              title={h.links.linkedin.label}
             >
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
                 <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4v11H3v-11Zm6.5 0h3.8v1.6h.06c.53-.95 1.83-1.95 3.77-1.95 4.03 0 4.77 2.5 4.77 5.76v5.59h-4v-4.96c0-1.18-.02-2.7-1.7-2.7-1.7 0-1.96 1.28-1.96 2.61v5.05h-4v-11Z" />
@@ -115,9 +127,8 @@ export function Hero({ lang, dict }: HeroProps) {
               href={h.links.github.href}
               target="_blank"
               rel="noopener noreferrer"
-              className={styles.iconBtn}
+              className={`btn btn-ghost btn-sm btn-icon ${styles.iconBtn}`}
               aria-label={h.links.github.label}
-              title={h.links.github.label}
             >
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
                 <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.1-1.47-1.1-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.3 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
@@ -126,22 +137,11 @@ export function Hero({ lang, dict }: HeroProps) {
           </span>
         </div>
 
-        <ul className={styles.meta} aria-label="Stack">
-          {h.meta.flat().slice(0, 6).map((m) => (
-            <li key={m}>{m}</li>
-          ))}
-        </ul>
       </div>
 
       {/* Depois do texto no DOM: na tabulação, os CTAs vêm antes da legenda do grafo. */}
       <HeroGraph strings={graphStrings} />
 
-      <a href={workHref} className={styles.scroll}>
-        <span className={styles.scrollTrack} aria-hidden="true">
-          <span className={styles.scrollDot} />
-        </span>
-        <span className={styles.scrollLabel}>{s.scroll}</span>
-      </a>
     </section>
   );
 }

@@ -57,6 +57,8 @@ O `--text-3` do brief (#6B7194) foi ajustado para #7A80A6, porque o original dav
 - grão em `body::after`;
 - `scroll-padding-top` igual à altura do header.
 
+**Botões (v3, `@layer components` em `globals.css`):** use sempre o sistema, nada de pílula feita à mão. `.btn` + uma variante: `.btn-primary` (tecla clara; o halo com o gradiente-assinatura aparece no hover), `.btn-secondary` (vidro escuro, borda ciano no hover), `.btn-terminal` (mono, lima: ações que abrem o terminal), `.btn-ghost` (sem moldura) ou `.btn-link` (texto com sublinhado em gradiente). Tamanhos `.btn-sm` / `.btn-lg`; `.btn-icon` para botão só de ícone (com `aria-label`). O ícone à direita vai num `<span class="btn-glyph">`, que desliza no hover. Estados prontos: `:active` afunda 1px, `:disabled`/`aria-disabled`, `[data-loading]` vira spinner no encaixe. CSS Modules não têm camada e vencem o `.btn`: no módulo, só layout (margem, `display`), nunca a aparência.
+
 ## 3. Fontes (`src/lib/fonts.ts`)
 
 | Família | Variável next/font | Utilitário | Uso |

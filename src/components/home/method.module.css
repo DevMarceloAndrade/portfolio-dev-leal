@@ -59,11 +59,15 @@
     transform 300ms var(--curve-spring, ease-out);
 }
 
+/* Etapa ativa: anel em gradiente com núcleo escuro (mais sóbrio que o disco cheio). */
 .tab[aria-selected="true"] .node {
-  color: var(--bg);
+  color: var(--text);
   border-color: transparent;
-  background: var(--gradient-signature);
-  box-shadow: var(--glow-violet);
+  background:
+    linear-gradient(var(--bg-2), var(--bg-2)) padding-box,
+    var(--gradient-signature) border-box;
+  border: 2px solid transparent;
+  box-shadow: 0 0 22px -6px rgb(124 92 255 / 0.55);
   transform: scale(1.08);
 }
 
