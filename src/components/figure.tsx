@@ -53,7 +53,7 @@ export function Figure({ figure, number, label, lang, zoomLabels }: FigureProps)
         <span className="font-mono text-label text-lime" aria-hidden="true">
           {"</>"}
         </span>
-        <span className="font-mono text-label text-text-3">{figure.language}</span>
+        <span className="font-mono text-label text-text-3">{figure.title ?? figure.language}</span>
       </div>
     );
     if (figure.language === "tsv") {

@@ -503,7 +503,25 @@
 .name {
   margin-top: 0.35rem;
   text-shadow: none;
+}
+
+/* Brilho e pan do gradiente só depois do load (data-lit, posto pelo ScrambleName): a
+   primeira pintura do h1 (o LCP) sai sem filtro nem animação, que custam caro em CPU lenta. */
+.name[data-lit] {
   filter: drop-shadow(0 0 28px rgb(124 92 255 / 0.35));
+  animation: var(--animate-gradient-pan);
+}
+
+/* Toque (celulares): o pan do gradiente roda um ciclo e para; não repinta para sempre. */
+@media (pointer: coarse) {
+  .name[data-lit] {
+    animation-iteration-count: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .name[data-lit] {
+    animation: none;
+  }
 }
 
 .scramble {
@@ -551,42 +569,160 @@
   color: var(--text);
 }
 
-.proof {
+.proofBlock {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  color: var(--text-2);
+  flex-direction: column;
+  gap: 0.7rem;
+  max-width: 40rem;
+}
+
+/* Três colunas iguais: número grande em cima, rótulo mono curto embaixo. */
+.proof {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .proof li {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.7rem 1rem 0.75rem;
+}
+.proof li:first-child {
+  padding-left: 0;
+}
+.proof li + li {
+  border-left: 1px solid var(--border);
 }
 
-.proof li + li::before {
-  content: "";
-  align-self: center;
-  width: 4px;
-  height: 4px;
-  margin-right: 0.85rem;
-  border-radius: 50%;
-  background: var(--border-strong);
+.proofLabel {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.statusLine {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-2);
 }
 
 @media (max-width: 639px) {
-  .proof {
-    flex-direction: column;
+  .proof li {
+    padding: 0.55rem 0.6rem 0.6rem;
   }
-  .proof li + li::before {
-    display: none;
+  .proofLabel {
+    font-size: 0.6875rem;
+  }
+}
+
+.agents {
+  max-width: 40rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  row-gap: 0.35rem;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.agentsLabel {
+  color: var(--text-3);
+}
+
+/* Os nomes quebram alinhados ao primeiro nome (coluna própria), nunca sob o rótulo. */
+.agentList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Marcador antes de cada nome (inclusive o primeiro): a quebra nunca deixa um separador órfão. */
+.agentItem {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+.agentItem::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-3);
+  flex-shrink: 0;
+  align-self: center;
+}
+.agentFull {
+  margin-left: -0.15rem;
+  font-size: 0.8em;
+  color: var(--text-2);
+}
+.agentFull::before {
+  content: "(";
+}
+.agentFull::after {
+  content: ")";
+}
+
+/* Nome em texto claro: o ciano fica reservado ao que é clicável (o link logo abaixo). */
+.agentName {
+  color: var(--text);
+}
+
+/* CTA de texto numa linha própria, alinhado aos nomes (coluna 2). */
+.agentsMore {
+  grid-column: 2;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--cyan);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: rgb(44 229 255 / 0.35);
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color 0.2s;
+}
+.agentsMore:hover,
+.agentsMore:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+/* Celular: o alvo de toque de 44px vem de uma área invisível em volta (::after). */
+@media (max-width: 640px) {
+  .agentsMore {
+    position: relative;
+  }
+  .agentsMore::after {
+    content: "";
+    position: absolute;
+    inset: 50% -0.5rem auto -0.5rem;
+    height: 44px;
+    transform: translateY(-50%);
   }
 }
 
 .proofValue {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
   color: var(--text);
 }
 
@@ -608,7 +744,7 @@
 }
 
 .positioning {
-  max-width: 54ch;
+  max-width: min(54ch, 36rem);
   font-size: clamp(1rem, 0.9rem + 0.4vw, 1.1875rem);
   line-height: 1.6;
   color: var(--text-2);
@@ -733,6 +869,16 @@
   .content > * {
     max-width: 46rem;
   }
+  /* O parágrafo e a grade de números param antes do grafo (~720 px de coluna). */
+  .content > .positioning {
+    max-width: 36rem;
+  }
+  .content > .proofBlock {
+    max-width: 40rem;
+  }
+  .content > .agents {
+    max-width: 40rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -755,8 +901,16 @@
   .content {
     justify-content: flex-start;
     gap: 0.8rem;
-    padding-top: calc(var(--header-h) + 16svh);
+    /* Faixa curta do grafo no alto (~110 px em 390×844): os dois CTAs cabem na dobra. */
+    padding-top: calc(var(--header-h) + 5svh);
     padding-bottom: 4.5rem;
+  }
+  /* Telas baixas (iPhone SE): menos respiro entre blocos para o CTA principal caber. */
+  @media (max-height: 720px) {
+    .content {
+      gap: 0.6rem;
+      padding-top: calc(var(--header-h) + 2svh);
+    }
   }
 
   .meta {
@@ -1376,23 +1530,6 @@
 @media (prefers-reduced-motion: reduce) {
   .zoomMaxed {
     animation: none;
-  }
-}
-
-/* Status dentro da faixa das provas: ponto lima no lugar do separador. */
-.proof .statusItem {
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--text-2);
-}
-
-.proof .statusItem::before {
-  display: none;
-}
-
-@media (min-width: 640px) {
-  .proof .statusItem {
-    margin-left: 0.6rem;
   }
 }
 

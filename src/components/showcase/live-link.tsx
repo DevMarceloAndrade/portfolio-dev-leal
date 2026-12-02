@@ -1,6 +1,5 @@
 import type { LiveUi } from "@/content/showcase";
 import { Arrow } from "@/components/icons";
-import styles from "./live-link.module.css";
 
 /*
  * Peças leves do modo ao vivo, fora do chunk do LiveFrame (que só baixa
@@ -9,18 +8,15 @@ import styles from "./live-link.module.css";
 
 export type LiveStatus = "loading" | "slow" | "ready" | "failed";
 
-/** Link sempre visível para o site publicado. */
+/** Link sempre visível para o site publicado (abre em outra aba, e diz isso ao leitor de tela). */
 export function LiveLink({
   url,
   ui,
   className,
-  short = false,
 }: {
   url: string;
   ui: LiveUi;
   className?: string;
-  /** Só o rótulo curto (faixa estreita da moldura). */
-  short?: boolean;
 }) {
   return (
     <a
@@ -29,16 +25,12 @@ export function LiveLink({
       rel="noopener noreferrer"
       className={className ?? "btn btn-secondary btn-sm"}
     >
-      {short ? (
-        ui.newTabShort
-      ) : (
-        <>
-          <span className={styles.lblLong}>{ui.newTab}</span>
-          <span className={styles.lblShort}>{ui.newTabShort}</span>
-        </>
-      )}
+      {ui.newTab}
       <Arrow dir="out" />
-      <span className="sr-only"> ({url.replace(/^https?:\/\//, "")})</span>
+      <span className="sr-only">
+        {" "}
+        ({url.replace(/^https?:\/\//, "")}, {ui.newTabSr})
+      </span>
     </a>
   );
 }

@@ -28,15 +28,17 @@ function StackText({ text }: { text: string }) {
             {part}
           </span>
         ) : (
-          <span key={i}>{part}</span>
+          part
         ),
       )}
     </>
   );
 }
 
-// Grade assimétrica (12 colunas no desktop).
-const SPANS = ["lg:col-span-7", "lg:col-span-5", "lg:col-span-5", "lg:col-span-7", "lg:col-span-7", "lg:col-span-5"];
+// Grade de 12 colunas no desktop, com larguras pelo conteúdo: em cada linha o card
+// de texto mais longo fica mais largo, para as alturas casarem sem vazios
+// (Front 6/Back 6, Dados 5/Mobile 7, IA 7/Infra 5).
+const SPANS = ["lg:col-span-6", "lg:col-span-6", "lg:col-span-5", "lg:col-span-7", "lg:col-span-7", "lg:col-span-5"];
 // Um acento só (ciano, no hover) para todos os grupos: a seção vem logo depois
 // da Trajetória dessaturada e não pode virar arco-íris (mesma regra do SectionHead).
 const SPOT = "rgb(44 229 255)";
@@ -44,14 +46,10 @@ const SPOT = "rgb(44 229 255)";
 function Marquee({ items, reverse, label }: { items: string[]; reverse?: boolean; label?: string }) {
   const row = (hidden: boolean) => (
     <ul className="flex shrink-0 items-center gap-10 pr-10" aria-hidden={hidden || undefined} aria-label={hidden ? undefined : label}>
+      {/* Um nó por termo (o ✦ vem do CSS): a faixa repete tudo duas vezes. */}
       {items.map((t) => (
-        <li key={t} className="flex items-center gap-10 whitespace-nowrap">
-          <span className={styles.word}>
-            {t}
-          </span>
-          <span aria-hidden="true" className="text-text-3">
-            ✦
-          </span>
+        <li key={t} className={styles.word}>
+          {t}
         </li>
       ))}
     </ul>
@@ -103,7 +101,7 @@ export function StackSection({ lang }: { lang: Locale }) {
               <RevealItem as="li" key={g.id} variant={i % 2 ? "scale" : "up"} className={`min-w-0 ${SPANS[i % SPANS.length]}`}>
                 <SpotlightCard
                   color={SPOT}
-                  className={`${styles.card} group h-full rounded-panel border border-border bg-surface/60 p-6 backdrop-blur-sm md:p-8`}
+                  className={`${styles.card} group h-full rounded-panel border border-border bg-surface/60 p-6 sm:backdrop-blur-sm md:p-8`}
                 >
                   <div className="flex items-baseline justify-between gap-4">
                     <h3 className="text-h3 font-bold text-text">{g.title}</h3>
@@ -111,7 +109,7 @@ export function StackSection({ lang }: { lang: Locale }) {
                       {String(i + 1).padStart(2, "0")}
                     </span>
                   </div>
-                  <ul className="mt-4 flex flex-wrap gap-2" aria-label="Stack">
+                  <ul className="mt-4 flex flex-wrap gap-2">
                     {chips.map((t) => (
                       <li key={t} className={styles.chip}>
                         {t}

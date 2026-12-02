@@ -33,6 +33,7 @@ export function Hero({ lang, dict }: HeroProps) {
   const s = heroStrings[lang];
   const workHref = sectionHref(lang, dict.sectionAnchors.trabalho);
   const contactHref = sectionHref(lang, dict.sectionAnchors.contato);
+  const methodHref = sectionHref(lang, dict.sectionAnchors.metodo);
 
   const graphStrings: HeroGraphStrings = {
     caption: s.graphCaption,
@@ -68,7 +69,7 @@ export function Hero({ lang, dict }: HeroProps) {
           {s.eyebrow}
         </p>
 
-        <h1 id="hero-titulo" data-graph-avoid-text="" className={`${styles.name} font-display text-mega font-bold gradient-text animate-gradient-pan`}>
+        <h1 id="hero-titulo" data-graph-avoid-text="" className={`${styles.name} font-display text-mega font-bold gradient-text`}>
           <span className="sr-only">{h.name}</span>
           <span aria-hidden="true" className={styles.interactive}>
             <ScrambleName text={h.name} />
@@ -87,18 +88,64 @@ export function Hero({ lang, dict }: HeroProps) {
           <span className={styles.posShort}>{h.positioningShort}</span>
         </p>
 
-        <ul className={styles.proof} data-graph-avoid-text="">
-          {s.proof.map((item) => (
-            <li key={item.label}>
-              <span className={styles.proofValue}>{item.value}</span> {item.label}
-            </li>
-          ))}
-          {/* Status na mesma linha das provas: uma faixa mono só entre o texto e os botões. */}
-          <li className={styles.statusItem}>
+        {/* Os agentes com nome já na dobra (o detalhe de cada um fica no Método). Grade de
+            duas colunas: o rótulo à esquerda; os nomes quebram alinhados ao primeiro nome, e o
+            link "na prática" fica numa linha própria, como CTA, em vez de pendurado no fim. */}
+        <div className={styles.agents} data-graph-avoid-text="">
+          <span id="hero-agentes" className={styles.agentsLabel}>
+            {s.agentsLabel}
+          </span>
+          <ul className={styles.agentList} aria-labelledby="hero-agentes">
+            {(h.meta[1] ?? []).map((name) => {
+              const full = s.agentsFull[name];
+              return (
+                <li key={name} className={styles.agentItem}>
+                  <span className={styles.agentName}>{name}</span>
+                  {/* Nome completo à vista (o toque não abre title): curto na tela, inteiro no leitor. */}
+                  {full ? (
+                    <>
+                      <span aria-hidden="true" className={styles.agentFull}>
+                        {full.split(",")[0]}
+                      </span>
+                      <span className="sr-only"> ({full})</span>
+                    </>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          <a href={methodHref} className={styles.agentsMore}>
+            {s.agentsMore}
+            <span className="sr-only"> {s.agentsMoreSr}</span>
+            <Glyph dir="right" />
+          </a>
+        </div>
+
+        {/* Números numa grade de 3 colunas iguais (número grande, rótulo curto embaixo);
+            o status vira um rodapé discreto da grade. */}
+        <div className={styles.proofBlock} data-graph-avoid-text="">
+          <ul className={styles.proof}>
+            {s.proof.map((item) => (
+              <li key={item.label}>
+                <span className={styles.proofValue}>{item.value}</span>
+                {item.labelShort ? (
+                  <span className={styles.proofLabel}>
+                    <span className={styles.posLong}>{item.label}</span>
+                    <span className={styles.posShort}>{item.labelShort}</span>
+                  </span>
+                ) : (
+                  <span className={styles.proofLabel}>{item.label}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.statusLine}>
             <span className={styles.statusDot} aria-hidden="true" />
-            <span className="text-text-3">status:</span> {h.current}
-          </li>
-        </ul>
+            <span>
+              <span className="text-text-3">status:</span> {h.current}
+            </span>
+          </p>
+        </div>
 
         <div className={styles.ctas} data-graph-avoid="">
           <a href={workHref} className={`btn btn-primary btn-lg ${styles.ctaPrimary}`}>

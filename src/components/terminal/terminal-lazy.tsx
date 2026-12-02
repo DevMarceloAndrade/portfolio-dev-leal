@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
-import type { TerminalData } from "./terminal-data";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { TerminalCareer, TerminalData } from "./terminal-data";
 import { useTerminal } from "./terminal-provider";
 import styles from "./terminal.module.css";
 
@@ -20,6 +20,41 @@ const TerminalClient = dynamic(() => import("./terminal-client").then((m) => m.T
 
 type Props = { data: TerminalData; variant: "inline" | "overlay"; className?: string };
 
+// Cargo e trajetória chegam à parte (ver terminal-data.ts): uma busca por URL,
+// compartilhada entre o overlay e o terminal inline.
+const careerCache = new Map<string, Promise<TerminalCareer | null>>();
+function loadCareer(url: string): Promise<TerminalCareer | null> {
+  let p = careerCache.get(url);
+  if (!p) {
+    p = fetch(url)
+      .then((r) => (r.ok ? (r.json() as Promise<TerminalCareer>) : null))
+      .catch(() => null);
+    careerCache.set(url, p);
+  }
+  return p;
+}
+
+/**
+ * Busca a trajetória quando `enabled` e devolve os dados completos. `ready`
+ * só fica true depois da resposta (ou da falha): o terminal monta já com ela,
+ * e um `timeline` vindo da paleta não cai no aviso de "carregando".
+ */
+function useCareer(data: TerminalData, enabled: boolean): { full: TerminalData; ready: boolean } {
+  const [state, setState] = useState<{ career: TerminalCareer | null; ready: boolean }>({ career: null, ready: false });
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    loadCareer(data.careerUrl).then((career) => {
+      if (alive) setState({ career, ready: true });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [data.careerUrl, enabled]);
+  const full = useMemo(() => (state.career ? { ...data, career: state.career } : data), [data, state.career]);
+  return { full, ready: state.ready };
+}
+
 export function TerminalLazy({ data, variant, className }: Props) {
   return variant === "overlay" ? <OverlayLazy data={data} /> : <InlineLazy data={data} className={className} />;
 }
@@ -35,7 +70,9 @@ function OverlayLazy({ data }: { data: TerminalData }) {
     return () => cancel(id);
   }, []);
 
-  return idle || isOpen || pending ? <TerminalClient data={data} variant="overlay" /> : null;
+  const wanted = idle || isOpen || !!pending;
+  const { full, ready } = useCareer(data, wanted);
+  return wanted && ready ? <TerminalClient data={full} variant="overlay" /> : null;
 }
 
 function InlineLazy({ data, className }: { data: TerminalData; className?: string }) {
@@ -57,7 +94,8 @@ function InlineLazy({ data, className }: { data: TerminalData; className?: strin
     return () => io.disconnect();
   }, []);
 
-  if (near) return <TerminalClient data={data} variant="inline" className={className} />;
+  const { full, ready } = useCareer(data, near);
+  if (near && ready) return <TerminalClient data={full} variant="inline" className={className} />;
   return (
     <div ref={ref}>
       <InlineShell data={data} className={className} />

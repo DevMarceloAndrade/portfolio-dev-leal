@@ -1,4 +1,4 @@
-/* Camadas do Community Memory: grafo de dependências vivo. */
+/* Grafo vivo em caixas: camadas do motor da memória e ecossistema do time. */
 
 .root {
   min-width: 0;
@@ -178,8 +178,12 @@
   font-size: 0.75rem;
   line-height: 1.3;
   color: var(--text-3);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Quebra em até 2 linhas em vez de cortar com reticências (as palavras-chave ficam visíveis). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .bar {
@@ -302,11 +306,11 @@
   padding-top: 0.1rem;
 }
 
-.rels div:first-child dd {
+.rels div[data-rel="deps"] dd {
   color: var(--cyan);
 }
 
-.rels div:last-child dd {
+.rels div[data-rel="users"] dd {
   color: var(--violet-text);
 }
 

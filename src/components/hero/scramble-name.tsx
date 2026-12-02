@@ -40,6 +40,35 @@ export function ScrambleName({ text }: { text: string }) {
     rafRef.current = requestAnimationFrame(tick);
   }, [text]);
 
+  // O pan do gradiente no h1 repinta a cada quadro: pausa quando o hero sai da tela.
+  const selfRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const h1 = selfRef.current?.closest("h1");
+    if (!h1) return;
+    // Brilho e pan entram depois do load e de um quadro: fora do caminho do LCP.
+    let raf = 0;
+    const light = () => {
+      raf = requestAnimationFrame(() => h1.setAttribute("data-lit", ""));
+    };
+    if (document.readyState === "complete") light();
+    else window.addEventListener("load", light, { once: true });
+    if (typeof IntersectionObserver === "undefined") {
+      return () => {
+        window.removeEventListener("load", light);
+        cancelAnimationFrame(raf);
+      };
+    }
+    const io = new IntersectionObserver(([e]) => {
+      h1.style.animationPlayState = e?.isIntersecting ? "" : "paused";
+    });
+    io.observe(h1);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("load", light);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // No celular o nome pinta limpo (LCP); o embaralhamento fica para o toque.
@@ -63,7 +92,7 @@ export function ScrambleName({ text }: { text: string }) {
   };
 
   return (
-    <span className={styles.scramble} onPointerEnter={onEnter}>
+    <span ref={selfRef} className={styles.scramble} onPointerEnter={onEnter}>
       {chars.map((ch, i) =>
         ch === " " ? (
           <span key={i}> </span>

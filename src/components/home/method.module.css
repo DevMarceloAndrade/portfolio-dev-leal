@@ -15,7 +15,9 @@
   transform-origin: left center;
   background: var(--gradient-signature);
   box-shadow: var(--glow-cyan);
-  transition: transform 700ms var(--curve-out-expo, ease-out);
+  transition:
+    transform 700ms var(--curve-out-expo, ease-out),
+    opacity 300ms;
 }
 
 .pulse {
@@ -80,6 +82,58 @@
   border-color: var(--cyan);
 }
 
+/* Quem ocupa o papel no passo (fichas em mono, abaixo do título). */
+.tabAgents {
+  color: var(--text-3);
+  transition: color 200ms;
+}
+
+/* Passo do agente escolhido na bancada: sinal de outro tipo que o da etapa aberta (anel em
+   gradiente). Aqui, só um ponto ciano no canto do nó e o nome do agente em ciano, sem anel
+   nem brilho: "etapa aberta" e "etapas do agente" não se confundem. */
+.tab[data-agent="true"] .node::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--cyan);
+  box-shadow: 0 0 0 2px var(--bg-2);
+}
+.tab[data-agent="true"] .tabAgents {
+  color: var(--cyan);
+}
+
+/* Agente escolhido que não entrou no Foco: os nós esmaecem sem sumir (o painel mostra o
+   estado próprio) e o trilho perde o progresso lima: nenhuma etapa é "a atual". */
+[data-dim="true"] .fill,
+[data-dim="true"] .pulse {
+  opacity: 0;
+}
+[data-dim="true"] .tab:not([aria-selected="true"]) .node {
+  opacity: 0.55;
+}
+[data-dim="true"] .tab[data-done="true"] .node {
+  color: var(--text-2);
+  border-color: var(--border-strong);
+}
+[data-dim="true"] .tab[aria-selected="true"] .node {
+  color: var(--text-2);
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-2);
+  box-shadow: none;
+  transform: none;
+}
+[data-dim="true"] .tab[aria-selected="true"] .ring {
+  animation: none;
+}
+[data-dim="true"] .tab:hover .node,
+[data-dim="true"] .tab:focus-visible .node {
+  opacity: 1;
+}
+
 .ring {
   position: absolute;
   inset: -6px;
@@ -90,6 +144,37 @@
 
 .tab[aria-selected="true"] .ring {
   animation: ping 1.8s var(--curve-out-expo, ease-out) infinite;
+}
+
+/* Celular: cinco passos em ~360px. Nós menores e anel mais curto, para o halo do passo
+   aberto não invadir o vizinho. */
+@media (max-width: 639px) {
+  .node {
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 0.95rem;
+  }
+  .tab[aria-selected="true"] .node {
+    transform: none;
+    box-shadow: 0 0 14px -6px rgb(124 92 255 / 0.55);
+  }
+  .ring {
+    inset: -3px;
+  }
+  .tab[aria-selected="true"] .ring {
+    animation-name: ping-sm;
+  }
+}
+
+@keyframes ping-sm {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
 }
 
 @keyframes ping {

@@ -28,7 +28,15 @@ export const kindColors: Record<GraphKind, string> = {
 export type HeroStrings = {
   eyebrow: string;
   /** Linha de prova sob o posicionamento: números que estão nos estudos. */
-  proof: { value: string; label: string }[];
+  /** labelShort: versão de uma ou duas linhas para telas < 640 px. */
+  proof: { value: string; label: string; labelShort?: string }[];
+  /** Rótulo da linha mono com os agentes, na dobra. */
+  agentsLabel: string;
+  /** Sufixo da linha de agentes (link para o Método) e o complemento para leitor de tela. */
+  agentsMore: string;
+  agentsMoreSr: string;
+  /** Nome completo de agentes de nome curto (title e leitor de tela no chip). */
+  agentsFull: Record<string, string>;
   tagline: string;
   ctaWork: string;
   ctaTerminal: string;
@@ -98,11 +106,15 @@ export const heroStrings: Record<Locale, HeroStrings> = {
   pt: {
     eyebrow: "sistema online · grafo do mapa de código",
     proof: [
-      { value: "3", label: "estudos de caso" },
-      { value: "6", label: "aplicações no Foco" },
-      { value: "≈67×", label: "menos tokens com o mapa (estimados)" },
+      { value: "11", label: "repositórios do time ligados ao ecossistema", labelShort: "repos do time no ecossistema" },
+      { value: "7", label: "projetos na empresa: IA, APIs, AWS, NFC-e", labelShort: "projetos na empresa: APIs, AWS, NFC-e" },
+      { value: "≈67×", label: "menos tokens com o mapa (estimado)", labelShort: "menos tokens (estimado)" },
     ],
-    tagline: "Full stack · IA aplicada: LLM, MCP, RAG",
+    agentsLabel: "agentes:",
+    agentsMore: "como uso cada um, na prática",
+    agentsMoreSr: "no Método: são 7 agentes, 6 validados na memória do time e o Hermes em validação",
+    agentsFull: { agy: "Antigravity, com Gemini" },
+    tagline: "Full stack · IA aplicada: multiagente, MCP, RAG",
     ctaWork: "Ver projetos",
     ctaTerminal: "Abrir terminal",
     ctaTerminalHint: "Atalho: tecla `",
@@ -162,7 +174,7 @@ export const heroStrings: Record<Locale, HeroStrings> = {
       label: "Inicializando",
       skip: "pular (qualquer tecla)",
       lines: [
-        { tag: "ok", text: "carregando memória técnica versionada" },
+        { tag: "ok", text: "memória do time · 7 agentes · hooks + MCP" },
         { tag: "ok", text: `rag lexical · ${MAP_RECORD_COUNT} registros · 9 tipos` },
         { tag: "ok", text: "orçamento de evidência · 350 tokens por consulta" },
         { tag: "info", text: "benchmark · 18 cenários · ≈67× menos tokens estimados vs. busca ingênua" },
@@ -174,11 +186,15 @@ export const heroStrings: Record<Locale, HeroStrings> = {
   en: {
     eyebrow: "system online · code map graph",
     proof: [
-      { value: "3", label: "case studies" },
-      { value: "6", label: "apps for Foco" },
-      { value: "≈67×", label: "fewer tokens with the map (estimated)" },
+      { value: "11", label: "team repos wired into the AI ecosystem", labelShort: "team repos in the ecosystem" },
+      { value: "7", label: "projects at work: AI, APIs, AWS, NFC-e", labelShort: "projects at work: APIs, AWS, NFC-e" },
+      { value: "≈67×", label: "fewer tokens with the map (estimated)", labelShort: "fewer tokens (estimated)" },
     ],
-    tagline: "Full stack · Applied AI: LLMs, MCP, RAG",
+    agentsLabel: "agents:",
+    agentsMore: "how I use each one, in practice",
+    agentsMoreSr: "in the Method section: 7 agents, 6 validated in the team memory and Hermes in validation",
+    agentsFull: { agy: "Antigravity, with Gemini" },
+    tagline: "Full stack · Applied AI: multi-agent, MCP, RAG",
     ctaWork: "See projects",
     ctaTerminal: "Open terminal",
     ctaTerminalHint: "Shortcut: the ` key",
@@ -238,7 +254,7 @@ export const heroStrings: Record<Locale, HeroStrings> = {
       label: "Booting",
       skip: "skip (any key)",
       lines: [
-        { tag: "ok", text: "loading versioned technical memory" },
+        { tag: "ok", text: "team memory · 7 agents · hooks + MCP" },
         { tag: "ok", text: `lexical rag · ${MAP_RECORD_COUNT} records · 9 types` },
         { tag: "ok", text: "evidence budget · 350 tokens per query" },
         { tag: "info", text: "benchmark · 18 scenarios · ≈67× fewer estimated tokens vs. a naive baseline" },

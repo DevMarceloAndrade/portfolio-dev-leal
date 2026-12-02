@@ -717,7 +717,8 @@ export type LiveUi = {
   tagFailed: string;
   bar: string;
   newTab: string;
-  newTabShort: string;
+  /** Texto só para leitor de tela: o link abre outra aba. */
+  newTabSr: string;
   /** Botão da faixa que abre o site na moldura (só desktop com ponteiro fino). */
   open: string;
   loading: string;
@@ -730,10 +731,12 @@ export type LiveUi = {
   shieldHint: string;
   /** A mesma pílula quando o visitante veio de "Ver o Tino ao vivo". */
   shieldHintTino: string;
-  /** Engatado com o foco do lado de cá (no "Sair do site"): o Esc funciona. */
+  /**
+   * Engatado: uma regra só, com o foco de qualquer lado. O Esc aparece só como
+   * tecla dentro do botão de soltar, quando funciona; tirar o ponteiro também
+   * solta, como atalho silencioso.
+   */
   release: string;
-  /** Engatado com o foco dentro do site (outra origem): o Esc fica com o site. */
-  releaseFrame: string;
   releaseBtn: string;
   back: string;
   /** Dica do selo "ao vivo" (passar o ponteiro): é um ambiente de teste. */
@@ -808,22 +811,21 @@ export const showcaseUi: Record<Locale, ShowcaseUi> = {
       badgeRec: "gravação",
       badgeShot: "captura",
       tag: "no ar · homologação",
-      tagFailed: "homologação",
+      tagFailed: "homologação · não carregou",
       bar: "No ar para este portfólio. “Ver ao vivo aqui” carrega o site nesta moldura, com o Tino em 3D; nada baixa antes do clique.",
-      newTab: "Abrir em nova aba",
-      newTabShort: "Abrir o site",
+      newTab: "Abrir o site",
+      newTabSr: "abre em nova aba",
       open: "Ver ao vivo aqui",
       loading: "Conectando à homologação… a gravação segue tocando enquanto isso.",
       slow: "Está demorando. A gravação segue tocando enquanto isso.",
-      failed: "Não consegui carregar o site aqui; voltamos à gravação. Tente de novo ou abra em nova aba.",
+      failed: "Não consegui carregar o site aqui; voltamos à gravação. Tente de novo ou abra o site numa nova aba.",
       retry: "Tentar de novo",
-      interact: "Clique na moldura para usar o site; depois, no Tino, para abrir o chat.",
+      interact: "Clique na moldura para usar o site.",
       interactLabel: "Usar o site",
       shieldHint: "Clique para usar o site",
-      shieldHintTino: "Clique para usar o site e falar com o Tino",
-      release: "Usando o site · Esc ou tire o ponteiro da moldura para sair.",
-      releaseFrame: "Usando o site · para sair, tire o ponteiro da moldura ou use “Sair do site”.",
-      releaseBtn: "Sair do site",
+      shieldHintTino: "Clique para usar o site; depois, clique no Tino",
+      release: "Usando o site · para soltar, clique fora da moldura ou use “Soltar o site”.",
+      releaseBtn: "Soltar o site",
       back: "Voltar à gravação",
       badgeNote: "Homologação: ambiente de teste, sem dados reais.",
       phoneRec: "celular · gravação",
@@ -895,22 +897,21 @@ export const showcaseUi: Record<Locale, ShowcaseUi> = {
       badgeRec: "recording",
       badgeShot: "capture",
       tag: "online · staging",
-      tagFailed: "staging",
+      tagFailed: "staging · didn't load",
       bar: "Kept online for this portfolio. “View it live here” loads the site in this frame, 3D Tino included; nothing downloads before you click.",
-      newTab: "Open in a new tab",
-      newTabShort: "Open the site",
+      newTab: "Open the site",
+      newTabSr: "opens in a new tab",
       open: "View it live here",
       loading: "Connecting to staging… the recording keeps playing meanwhile.",
       slow: "This is taking a while. The recording keeps playing meanwhile.",
-      failed: "Couldn't load the site here; back to the recording. Try again or open it in a new tab.",
+      failed: "Couldn't load the site here; back to the recording. Try again or open the site in a new tab.",
       retry: "Try again",
-      interact: "Click the frame to use the site, then click Tino to chat.",
+      interact: "Click the frame to use the site.",
       interactLabel: "Use the site",
       shieldHint: "Click to use the site",
-      shieldHintTino: "Click to use the site and talk to Tino",
-      release: "Using the site · Esc or move the pointer out of the frame to exit.",
-      releaseFrame: "Using the site · to exit, move the pointer out of the frame or use “Exit site”.",
-      releaseBtn: "Exit site",
+      shieldHintTino: "Click to use the site, then click Tino",
+      release: "Using the site · to release it, click outside the frame or use “Release site”.",
+      releaseBtn: "Release site",
       back: "Back to the recording",
       badgeNote: "Staging: a test environment, no real data.",
       phoneRec: "phone · recording",

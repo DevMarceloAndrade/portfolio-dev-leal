@@ -69,3 +69,209 @@
     opacity: 0.7;
   }
 }
+
+/* Régua de evolução da abordagem: horizontal no desktop, vertical no celular. */
+.evo {
+  position: relative;
+  display: grid;
+  gap: 1.1rem;
+  padding-left: 1.5rem;
+}
+.evo::before {
+  content: "";
+  position: absolute;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  left: 0.3rem;
+  width: 1px;
+  background: linear-gradient(to bottom, var(--border-strong), color-mix(in srgb, var(--lime) 60%, transparent));
+}
+.evoStep {
+  position: relative;
+  min-width: 0;
+}
+.evoDot {
+  position: absolute;
+  top: 0.35rem;
+  left: -1.5rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg);
+}
+.evoStep[data-last] .evoDot {
+  border-color: var(--lime);
+  background: var(--lime);
+  box-shadow: var(--glow-lime, 0 0 12px rgb(198 255 61 / 0.6));
+}
+@media (min-width: 768px) {
+  .evo {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
+    padding-left: 0;
+    padding-top: 1.4rem;
+  }
+  .evo::before {
+    top: 0.3rem;
+    bottom: auto;
+    left: 0.3rem;
+    right: 0;
+    width: auto;
+    height: 1px;
+    background: linear-gradient(to right, var(--border-strong), color-mix(in srgb, var(--lime) 60%, transparent));
+  }
+  .evoDot {
+    top: -1.4rem;
+    left: 0;
+  }
+}
+
+/* Marco da régua como link para o grupo de cartões dele. */
+.evoLink {
+  display: block;
+  border-radius: 0.5rem;
+  transition: color 0.2s;
+}
+.evoLabel {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.2s;
+}
+.evoLink:hover .evoLabel,
+.evoLink:focus-visible .evoLabel {
+  text-decoration-color: var(--cyan);
+}
+.evoLink:hover .evoDot,
+.evoLink:focus-visible .evoDot {
+  border-color: var(--cyan);
+  box-shadow: 0 0 10px rgb(44 229 255 / 0.6);
+}
+.evoLink:hover > span:nth-child(2),
+.evoLink:focus-visible > span:nth-child(2) {
+  text-decoration: underline;
+  text-decoration-color: rgb(44 229 255 / 0.6);
+  text-underline-offset: 0.25em;
+}
+
+/* Grupos da abordagem sob cada marco: um fio vertical continua a régua. */
+.stages {
+  position: relative;
+  display: grid;
+  gap: 2.5rem;
+  padding-left: 1.75rem;
+}
+.stages::before {
+  content: "";
+  position: absolute;
+  top: 0.55rem;
+  bottom: 0;
+  left: 0.3rem;
+  width: 1px;
+  background: linear-gradient(to bottom, var(--border-strong), color-mix(in srgb, var(--lime) 60%, transparent));
+}
+.stage {
+  position: relative;
+  min-width: 0;
+}
+.stageDot {
+  position: absolute;
+  top: 0.45rem;
+  left: -1.75rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg);
+}
+.stage:target .stageDot,
+.stage[data-last] .stageDot {
+  border-color: var(--lime);
+  background: var(--lime);
+  box-shadow: var(--glow-lime, 0 0 12px rgb(198 255 61 / 0.6));
+}
+.stage:target .stageDot {
+  border-color: var(--cyan);
+  background: var(--cyan);
+  box-shadow: 0 0 12px rgb(44 229 255 / 0.7);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage:target > h3 {
+    animation: stage-flash 1.2s ease-out;
+  }
+}
+@keyframes stage-flash {
+  from {
+    color: var(--cyan);
+    text-shadow: 0 0 18px rgb(44 229 255 / 0.6);
+  }
+}
+
+/* Detalhe recolhido dos cartões da abordagem. */
+.more summary {
+  list-style: none;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.moreChev {
+  display: inline-block;
+  transition: transform 0.2s;
+}
+.more[open] .moreChev {
+  transform: rotate(90deg);
+}
+
+/* Tabela larga no celular: 1ª coluna presa e sombra na borda direita enquanto houver
+   mais tabela para rolar (a sombra some no fim, pela linha do tempo da rolagem). */
+.tableWrap {
+  position: relative;
+  timeline-scope: --table-x;
+}
+.tableScroll {
+  scroll-timeline: --table-x inline;
+}
+.tableFade {
+  display: none;
+}
+@media (max-width: 639px) {
+  .stickyCol {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--bg-2);
+    box-shadow: 1px 0 0 var(--border);
+    /* Coluna presa estreita: o nome quebra em vez de tomar metade da tela. */
+    white-space: normal;
+    min-width: 6.5rem;
+    max-width: 8.5rem;
+  }
+  thead .stickyCol {
+    background: var(--surface);
+  }
+  @supports (animation-timeline: scroll()) {
+    .tableFade {
+      display: block;
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      bottom: 1px;
+      width: 2.5rem;
+      pointer-events: none;
+      border-radius: 0 var(--radius-card, 0.75rem) var(--radius-card, 0.75rem) 0;
+      background: linear-gradient(to left, var(--bg-2), transparent);
+      animation: table-fade linear both;
+      animation-timeline: --table-x;
+    }
+  }
+}
+@keyframes table-fade {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

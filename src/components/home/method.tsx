@@ -4,6 +4,7 @@ import { homeUi } from "@/content/home-ui";
 import type { Locale } from "@/lib/i18n";
 import { Reveal, RevealItem, SpotlightCard } from "@/components/fx";
 import { Rich, SmartLink } from "@/components/smart-link";
+import { AgentRail } from "./agent-rail";
 import { GateRun } from "./gate-run";
 import { MetricBlock } from "./metric";
 import { Pipeline } from "./pipeline";
@@ -37,6 +38,19 @@ export function MethodSection({ lang }: { lang: Locale }) {
             <span className="min-w-0 break-words">{step.artifact}</span>
           </p>
         ) : null}
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.75rem]">
+          <span className="uppercase tracking-[0.08em] text-text-3">{ui.method.stepAgents}:</span>
+          <span className="text-text">{step.role}</span>
+          {step.agents?.length ? (
+            <>
+              <span aria-hidden="true" className="text-text-3">
+                ·
+              </span>
+              <span className="uppercase tracking-[0.08em] text-text-3">{ui.method.stepWho}:</span>
+              <span className="text-cyan">{step.agents.join(", ")}</span>
+            </>
+          ) : null}
+        </p>
       </div>
       {step.notes?.length ? (
         <div className="min-w-0 lg:col-span-5">
@@ -97,19 +111,31 @@ export function MethodSection({ lang }: { lang: Locale }) {
       <span aria-hidden="true" className={`${styles.edgePulse} ${styles.edgePulseReverse} bottom-0`} />
       <div className="container-page relative">
         <SectionHead heading={m.heading} titleId={titleId} variant="left" accent="violet-text" highlight={lang === "en" ? "agents" : "agentes"} />
-        <Reveal variant="up" delay={0.06} duration={0.5}>
-          <p className="mt-8 max-w-measure text-h3 font-normal leading-snug text-text">{m.lead}</p>
+        {/* A bancada de agentes vem logo abaixo do título: é a peça-assinatura da seção. */}
+        <Reveal variant="up" className="mt-10">
+          <AgentRail data={m.agents} steps={m.steps.map((s) => ({ number: s.number, title: s.title, agents: s.agents }))} />
         </Reveal>
 
-        <Reveal variant="up" className="mt-14">
-          <div className="rounded-panel border border-border bg-surface/60 p-5 backdrop-blur-md sm:p-8 lg:p-10">
+        <Reveal variant="up" delay={0.06} duration={0.5}>
+          <p className="mt-10 max-w-measure text-h3 font-normal leading-snug text-text">{m.lead}</p>
+        </Reveal>
+
+        <Reveal variant="up" className="mt-8">
+          <div className="rounded-panel border border-border bg-surface/60 p-5 sm:p-8 sm:backdrop-blur-md lg:p-10">
             <Pipeline
-              steps={m.steps.map((s) => ({ number: s.number, title: s.title }))}
+              steps={m.steps.map((s) => ({ number: s.number, title: s.title, role: s.role, agents: s.agents }))}
+              agentHere={ui.method.agentHere}
+              agentNotHere={ui.method.agentNotHere}
+              agentNotHereBody={ui.method.agentNotHereBody}
+              agentNotHereHint={ui.method.agentNotHereHint}
+              agentNotHereCta={ui.method.agentNotHereCta}
               panels={panels}
               label={ui.method.pipelineLabel}
               stepOf={ui.method.stepOf}
               pauseLabel={ui.method.autoplayPause}
               playLabel={ui.method.autoplayPlay}
+              pauseShort={ui.method.autoplayPauseShort}
+              playShort={ui.method.autoplayPlayShort}
             />
           </div>
         </Reveal>
@@ -132,6 +158,7 @@ export function MethodSection({ lang }: { lang: Locale }) {
                 </RevealItem>
               ))}
             </Reveal>
+            {m.rolesNote ? <p className="mt-4 text-small text-text-3">{m.rolesNote}</p> : null}
           </div>
           <Reveal variant="right" className="min-w-0 lg:col-span-6">
             <GateRun

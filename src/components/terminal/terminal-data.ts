@@ -24,6 +24,24 @@ export type TerminalCase = {
   href: string;
 };
 
+export type TerminalTimelineItem = {
+  period: string;
+  role: string;
+  org?: string;
+  summary: string;
+  projects?: { title: string; items: { label: string; what: string; tags: string[]; highlight?: boolean }[] };
+};
+
+/**
+ * Cargo atual e trajetória (com o nome do empregador). Não vai no payload das
+ * páginas: o terminal busca em `careerUrl` quando monta, para que o HTML dos
+ * estudos não carregue o nome da empresa (ver src/app/api/terminal/[lang]).
+ */
+export type TerminalCareer = {
+  current: string;
+  timeline: TerminalTimelineItem[];
+};
+
 export type TerminalData = {
   lang: Locale;
   other: Locale;
@@ -35,13 +53,20 @@ export type TerminalData = {
     name: string;
     role: string;
     positioning: string;
-    current: string;
     meta: string[][];
     links: LinkOut[];
   };
   cases: TerminalCase[];
   stack: { title: string; body: string }[];
-  timeline: { period: string; role: string; org?: string; summary: string }[];
+  /** Endereço de `TerminalCareer`; `career` chega dele, depois de montar. */
+  careerUrl: string;
+  career?: TerminalCareer;
+  agents: {
+    legend: { ok: string; testing: string };
+    items: { id: string; name: string; short: string; status: "ok" | "testing"; roles: string[]; where: { context: string; text: string }[] }[];
+    note: string;
+    methodHref: string;
+  };
   contact: { lead: string; links: LinkOut[]; href: string };
   query: { initial: string; suggestions: string[] };
 };
@@ -57,7 +82,7 @@ export type PaletteData = {
   showcase: { id: string; label: string; href: string }[];
   contactHref: string;
   querySample: string;
-  terminalCommands: { cmd: string; label: string }[];
+  terminalCommands: { cmd: string; label: string; keywords?: string }[];
 };
 
 function alternatesFor(lang: Locale): Record<string, string> {
@@ -81,7 +106,6 @@ export function buildTerminalData(lang: Locale): TerminalData {
       name: h.hero.name,
       role: h.hero.role,
       positioning: h.hero.positioning,
-      current: h.hero.current,
       meta: h.hero.meta,
       links: [h.hero.links.linkedin, h.hero.links.github].map((l) => ({ label: l.label, href: l.href, external: true })),
     },
@@ -101,7 +125,13 @@ export function buildTerminalData(lang: Locale): TerminalData {
       };
     }),
     stack: h.stack.groups.map((g) => ({ title: g.title, body: g.body })),
-    timeline: h.trajectory.items.map((t) => ({ period: t.period, role: t.role, org: t.org, summary: t.summary })),
+    careerUrl: `/api/terminal/${lang}`,
+    agents: {
+      legend: h.method.agents.legend,
+      items: h.method.agents.items.map((a) => ({ id: a.id, name: a.name, short: a.short, status: a.status, roles: a.roles, where: a.where })),
+      note: h.method.agents.note,
+      methodHref: sectionHref(lang, c.sectionAnchors.metodo),
+    },
     contact: {
       lead: h.contact.lead,
       links: h.contact.directLinks.map((l) => ({ label: l.label, href: l.href, external: true })),
@@ -111,6 +141,25 @@ export function buildTerminalData(lang: Locale): TerminalData {
       initial: h.query.initialQuery,
       suggestions: h.query.suggestions.map((s) => s.query),
     },
+  };
+}
+
+export function buildTerminalCareer(lang: Locale): TerminalCareer {
+  const h = content[lang].home;
+  return {
+    current: h.hero.current,
+    timeline: h.trajectory.items.map((t) => ({
+      period: t.period,
+      role: t.role,
+      org: t.org,
+      summary: t.summary,
+      projects: t.projects
+        ? {
+            title: t.projects.title,
+            items: t.projects.items.map((p) => ({ label: p.label, what: p.what, tags: p.tags, highlight: p.highlight })),
+          }
+        : undefined,
+    })),
   };
 }
 
@@ -154,6 +203,11 @@ export function buildPaletteData(lang: Locale): PaletteData {
     terminalCommands: [
       { cmd: "whoami", label: `whoami — ${t.descriptions.whoami}` },
       { cmd: t.aliases.projects[0], label: `${t.aliases.projects[0]} — ${t.descriptions.projects}` },
+      {
+        cmd: t.aliases.agents[0],
+        label: `${t.aliases.agents[0]} — ${t.descriptions.agents}`,
+        keywords: `${t.aliases.agents.join(" ")} ${h.method.agents.items.map((a) => a.name).join(" ")} ia ai openclaude`,
+      },
       { cmd: "stack", label: `stack — ${t.descriptions.stack}` },
       { cmd: t.aliases.timeline[0], label: `${t.aliases.timeline[0]} — ${t.descriptions.timeline}` },
       { cmd: `${q} ${h.query.initialQuery}`, label: `${q} ${h.query.initialQuery}` },

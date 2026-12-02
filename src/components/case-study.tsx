@@ -9,8 +9,10 @@ import { Adr } from "./adr";
 import { CaseToc } from "./case-toc";
 import { Diagram } from "./diagram";
 import { Figure, figureDisplay } from "./figure";
+import { IntentLink } from "./intent-link";
 import { FocoShowcase } from "./showcase/foco-showcase";
 import { MapaVisual, MemoryVisual } from "./showcase/case-visuals";
+import { EcosystemHero } from "./showcase/ecosystem-hero";
 import { focoShowcase } from "@/content/showcase";
 import { Magnetic, Reveal, SpotlightCard, type RevealVariant } from "./fx";
 import { Marginalia } from "./marginalia";
@@ -19,6 +21,9 @@ import { SectionHeading } from "./section-heading";
 import { Rich, SmartLink } from "./smart-link";
 import styles from "./case-study.module.css";
 import { Arrow } from "@/components/icons";
+
+/** Quantos ADRs abrem por inteiro; os demais ficam numa linha cada, expansíveis. */
+const OPEN_ADRS = 2;
 
 type CaseSectionKey = keyof (typeof content)["pt"]["caseUi"]["sections"];
 
@@ -59,44 +64,223 @@ function CaseSection({
   );
 }
 
-/** Parágrafos da abordagem: cada um num bloco numerado, com a nota em mono. */
-function Paragraphs({ items }: { items: Paragraph[] }) {
+type ParagraphObj = { head?: string; text: string; note?: string; more?: string; layer?: string; stage?: number };
+
+function toObj(item: Paragraph): ParagraphObj {
+  return typeof item === "string" ? { text: item } : item;
+}
+
+/**
+ * Um cartão da abordagem: número, título, 2–3 linhas, nota em mono e o detalhe
+ * recolhido. Sob um subtítulo numerado (camada ou marco), o cartão vai sem número
+ * próprio: uma numeração só, a do grupo.
+ */
+function ParagraphCard({ item, n, moreLabel, compact = false }: { item: ParagraphObj; n?: number; moreLabel?: string; compact?: boolean }) {
   return (
-    <ol className="space-y-3">
-      {items.map((item, i) => {
-        const text = typeof item === "string" ? item : item.text;
-        const head = typeof item === "string" ? undefined : item.head;
-        const note = typeof item === "string" ? undefined : item.note;
-        return (
-          <li
-            key={text}
-            className="group grid gap-x-5 gap-y-2 rounded-card border border-border bg-surface/40 p-5 transition-[border-color,background-color] duration-300 hover:border-violet/50 hover:bg-surface/80 sm:grid-cols-[2.5rem_minmax(0,1fr)] md:p-6"
-          >
-            <span aria-hidden="true" className="font-mono text-small text-violet-text tabular transition-colors group-hover:text-lime">
-              {String(i + 1).padStart(2, "0")}
+    <li
+      className={`group grid gap-x-5 gap-y-2 rounded-card border border-border bg-surface/40 p-5 transition-[border-color,background-color] duration-300 hover:border-violet/50 hover:bg-surface/80 md:p-6 ${compact ? "content-start" : "sm:grid-cols-[2.5rem_minmax(0,1fr)]"}`}
+    >
+      {n !== undefined ? (
+        <span aria-hidden="true" className="font-mono text-small text-violet-text tabular transition-colors group-hover:text-lime">
+          {String(n).padStart(2, "0")}
+        </span>
+      ) : null}
+      <div className="min-w-0">
+        <p className="text-text-2">
+          {item.head ? (
+            <>
+              <strong className="font-semibold text-text">{item.head}</strong>{" "}
+            </>
+          ) : null}
+          <Rich text={item.text} />
+        </p>
+        {item.note ? (
+          <p className="mt-3 font-mono text-label text-cyan">
+            <span aria-hidden="true" className="text-text-3">
+              {"// "}
             </span>
-            <div className="min-w-0">
-              <p className="text-text-2">
-                {head ? (
-                  <>
-                    <strong className="font-semibold text-text">{head}</strong>{" "}
-                  </>
-                ) : null}
-                <Rich text={text} />
-              </p>
-              {note ? (
-                <p className="mt-3 font-mono text-label text-cyan">
-                  <span aria-hidden="true" className="text-text-3">
-                    {"// "}
+            {item.note}
+          </p>
+        ) : null}
+        {item.more ? (
+          <details className={`${styles.more} mt-3`}>
+            <summary className="inline-flex min-h-9 cursor-pointer items-center gap-2 font-mono text-small text-text-2 hover:text-text">
+              <span aria-hidden="true" className={styles.moreChev}>
+                ›
+              </span>
+              {moreLabel}
+              {item.head ? <span className="sr-only">: {item.head}</span> : null}
+            </summary>
+            <p className="mt-2 text-small text-text-2">
+              <Rich text={item.more} />
+            </p>
+          </details>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * Abordagem: blocos numerados. Quando os parágrafos têm camada, cada camada
+ * abre com um subtítulo e um fio, e os cartões vão em duas colunas.
+ */
+function Paragraphs({ items, moreLabel }: { items: Paragraph[]; moreLabel?: string }) {
+  const objs = items.map(toObj);
+  if (!objs.some((o) => o.layer)) {
+    return (
+      <ol className="space-y-3">
+        {objs.map((item, i) => (
+          <ParagraphCard key={item.text} item={item} n={i + 1} moreLabel={moreLabel} />
+        ))}
+      </ol>
+    );
+  }
+  const groups: { layer: string; items: { item: ParagraphObj }[] }[] = [];
+  objs.forEach((item) => {
+    const layer = item.layer ?? "";
+    const last = groups.at(-1);
+    if (last && last.layer === layer) last.items.push({ item });
+    else groups.push({ layer, items: [{ item }] });
+  });
+  return (
+    <div className="space-y-10">
+      {groups.map((g, gi) => (
+        <div key={g.layer}>
+          <h3 className="flex items-center gap-3 font-mono text-label tracking-[0.08em] uppercase">
+            <span className="text-text-3 tabular">{String(gi + 1).padStart(2, "0")}</span>
+            <span className="text-violet-text">{g.layer}</span>
+            <span aria-hidden="true" className="h-px flex-1 bg-border" />
+          </h3>
+          <ol className="mt-4 grid gap-3 md:grid-cols-2">
+            {g.items.map(({ item }) => (
+              <ParagraphCard key={item.text} item={item} moreLabel={moreLabel} compact />
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Régua de evolução: marcos em ordem, ligados por um fio (vertical no celular).
+ * Com `anchor`, cada marco é um link para o grupo de cartões dele, logo abaixo.
+ */
+function EvolutionRuler({ evolution, anchor }: { evolution: NonNullable<CaseData["evolution"]>; anchor?: (i: number) => string }) {
+  const last = evolution.steps.length - 1;
+  return (
+    <figure className="mb-12">
+      <figcaption className="label-mono text-text-2">{evolution.title}</figcaption>
+      <ol className={`${styles.evo} mt-5`}>
+        {evolution.steps.map((st, i) => {
+          const body = (
+            <>
+              <span aria-hidden="true" className={styles.evoDot} />
+              <span className={`block font-display text-[1.0625rem] leading-tight font-semibold ${i === last ? "text-lime" : "text-text"}`}>
+                {anchor ? <span className="mr-1.5 font-mono text-[0.75rem] font-normal text-violet-text tabular">{String(i + 1).padStart(2, "0")}</span> : null}
+                <span className={anchor ? styles.evoLabel : undefined}>{st.label}</span>
+                {/* Com âncora, a seta diz que o marco leva ao grupo de cartões dele, logo abaixo. */}
+                {anchor ? (
+                  <span aria-hidden="true" className="ml-1.5 font-mono text-[0.8125rem] font-normal text-cyan">
+                    ↓
                   </span>
-                  {note}
-                </p>
-              ) : null}
-            </div>
+                ) : null}
+              </span>
+              {st.sub ? <span className="mt-1 block font-mono text-[0.75rem] text-text-3">{st.sub}</span> : null}
+            </>
+          );
+          return (
+            <li key={st.label} className={styles.evoStep} data-last={i === last || undefined}>
+              {anchor ? (
+                <a href={`#${anchor(i)}`} className={styles.evoLink}>
+                  {body}
+                </a>
+              ) : (
+                body
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </figure>
+  );
+}
+
+/**
+ * Abordagem presa à régua: em vez de uma grade solta, os cartões ficam sob o
+ * marco a que pertencem, num fio vertical que continua a régua de cima.
+ */
+function StagedApproach({
+  items,
+  evolution,
+  anchor,
+  moreLabel,
+}: {
+  items: Paragraph[];
+  evolution: NonNullable<CaseData["evolution"]>;
+  anchor: (i: number) => string;
+  moreLabel?: string;
+}) {
+  const objs = items.map(toObj);
+  const last = evolution.steps.length - 1;
+  return (
+    <ol className={styles.stages}>
+      {evolution.steps.map((st, si) => {
+        const cards = objs.filter((item) => item.stage === si).map((item) => ({ item }));
+        if (!cards.length) return null;
+        return (
+          <li key={st.label} id={anchor(si)} className={`${styles.stage} scroll-mt-[calc(var(--header-h)+1.5rem)]`} data-last={si === last || undefined}>
+            <span aria-hidden="true" className={styles.stageDot} />
+            <h3 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-mono text-label text-violet-text tabular">{String(si + 1).padStart(2, "0")}</span>
+              <span className={`font-display text-[1.25rem] leading-tight font-semibold ${si === last ? "text-lime" : "text-text"}`}>{st.label}</span>
+              {st.sub ? <span className="font-mono text-[0.75rem] text-text-3">{st.sub}</span> : null}
+            </h3>
+            {/* Sempre a grade de 2 colunas: o marco de cartão único ocupa uma coluna, no
+                mesmo ritmo dos pares, em vez de um cartão largo com o texto curto à esquerda. */}
+            <ol className="mt-4 grid gap-3 md:grid-cols-2">
+              {cards.map(({ item }) => (
+                <ParagraphCard key={item.text} item={item} moreLabel={moreLabel} compact />
+              ))}
+            </ol>
           </li>
         );
       })}
     </ol>
+  );
+}
+
+/** Régua de números grandes: um número, uma legenda (sem valor composto). */
+function HeadlineStats({ headline, methodLabel }: { headline: NonNullable<CaseData["headline"]>; methodLabel: string }) {
+  const three = headline.stats.length === 3;
+  return (
+    <div className="mb-10">
+      {/* Três números ficam numa linha só em qualquer largura; quatro viram 2×2 no celular. */}
+      <dl className={`grid border-y border-border ${three ? "grid-cols-3" : "grid-cols-2 lg:grid-cols-4"}`}>
+        {headline.stats.map((st, i) => (
+          <div
+            key={st.unit}
+            className={
+              three
+                ? `flex min-w-0 flex-col gap-2 py-6 pr-3 ${i > 0 ? "border-l border-border pl-4 lg:pl-6" : ""}`
+                : `flex flex-col gap-2 py-6 pr-4 ${i % 2 ? "pl-5 border-l border-border" : ""} ${i > 0 ? "lg:border-l lg:border-border lg:pl-6" : ""} ${i > 1 ? "border-t border-border lg:border-t-0" : ""}`
+            }
+          >
+            <dt className="font-display text-[clamp(2.5rem,1.8rem+2.6vw,3.75rem)] leading-none font-semibold tracking-[-0.03em] text-text tabular">
+              {st.value}
+            </dt>
+            <dd className="min-w-0">
+              <span className="block text-text-2">{st.unit}</span>
+              {st.sub ? <span className="mt-1 block font-mono text-[0.75rem] text-text-3">{st.sub}</span> : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 font-mono text-label leading-relaxed text-text-3">
+        <span className="uppercase tracking-[0.08em]">{methodLabel}:</span> {headline.method}
+      </p>
+    </div>
   );
 }
 
@@ -144,6 +328,8 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
       <MapaVisual lang={lang} />
     ) : null;
 
+  const heroVisual = id === "community-memory" ? <EcosystemHero lang={lang} /> : null;
+
   const toc: [CaseSectionKey, boolean][] = [
     ["problem", true],
     ["approach", true],
@@ -180,12 +366,15 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
             <div className="grid-floor absolute inset-0" />
           </div>
         </div>
-        <span aria-hidden="true" className={`text-outline ${styles.bigNum}`}>
-          {String(index).padStart(2, "0")}
-        </span>
+        {/* Ecossistema: a miniatura viva do diagrama ocupa o lugar do número contornado. */}
+        {heroVisual ? null : (
+          <span aria-hidden="true" className={`text-outline ${styles.bigNum}`}>
+            {String(index).padStart(2, "0")}
+          </span>
+        )}
 
         <div className="container-page relative">
-          <Link
+          <IntentLink
             href={getPath("home", lang)}
             className="btn btn-secondary btn-sm font-mono"
           >
@@ -194,8 +383,10 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
             </span>
             <span className="sr-only">{ui.backToIndex.replace(/^←\s*/, "")}: </span>
             <span aria-hidden="true">{x.backCommand}</span>
-          </Link>
+          </IntentLink>
 
+          <div className={heroVisual ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-x-12" : undefined}>
+          <div className="min-w-0">
           <p className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-label tracking-[0.08em] uppercase md:mt-14">
             <span className="inline-flex items-center gap-2 text-lime">
               <span className="size-2 rounded-full bg-lime shadow-glow-lime animate-pulse-glow" aria-hidden="true" />
@@ -209,6 +400,9 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
             {h.title}
           </h1>
           <p className="mt-8 max-w-measure text-body-lg text-text-2">{h.dek}</p>
+          </div>
+          {heroVisual ? <div className="mt-10 lg:mt-14">{heroVisual}</div> : null}
+          </div>
 
           <Marginalia
             label={h.kicker}
@@ -265,7 +459,22 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
           </CaseSection>
 
           <CaseSection {...section("approach")}>
-            <Paragraphs items={data.approach} />
+            {data.evolution && data.approach.some((p) => typeof p !== "string" && p.stage !== undefined) ? (
+              <>
+                <EvolutionRuler evolution={data.evolution} anchor={(i) => `${data.slug}-marco-${i + 1}`} />
+                <StagedApproach
+                  items={data.approach}
+                  evolution={data.evolution}
+                  anchor={(i) => `${data.slug}-marco-${i + 1}`}
+                  moreLabel={data.approachMore}
+                />
+              </>
+            ) : (
+              <>
+                {data.evolution ? <EvolutionRuler evolution={data.evolution} /> : null}
+                <Paragraphs items={data.approach} moreLabel={data.approachMore} />
+              </>
+            )}
           </CaseSection>
 
           <CaseSection {...section("architecture")}>
@@ -297,8 +506,9 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
           </CaseSection>
 
           <CaseSection {...section("decisions")}>
+            {/* As duas primeiras decisões abertas; as demais como `git log --oneline`, expansíveis. */}
             <div className="space-y-6">
-              {data.decisions.map((d, i) => (
+              {data.decisions.slice(0, OPEN_ADRS).map((d, i) => (
                 <Reveal key={d.id} variant={i % 2 ? "right" : "left"} amount={0.15}>
                   <Adr
                     decision={d}
@@ -310,12 +520,37 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
                 </Reveal>
               ))}
             </div>
+            {data.decisions.length > OPEN_ADRS ? (
+              <Reveal variant="up" amount={0.15} className="mt-10">
+                <p className="font-mono text-label text-text-3">
+                  <span aria-hidden="true" className="text-lime">
+                    ${" "}
+                  </span>
+                  <span aria-hidden="true">git log --oneline · </span>
+                  {x.adrLog(data.decisions.length - OPEN_ADRS)}
+                </p>
+                <div className="mt-4 space-y-2">
+                  {data.decisions.slice(OPEN_ADRS).map((d, j) => (
+                    <Adr
+                      key={d.id}
+                      decision={d}
+                      number={`ADR-${String(OPEN_ADRS + j + 1).padStart(2, "0")}`}
+                      labels={ui.decision}
+                      commitLabel={x.adrCommit}
+                      filesLabel={x.filesChanged}
+                      collapsed
+                    />
+                  ))}
+                </div>
+              </Reveal>
+            ) : null}
           </CaseSection>
 
           <CaseSection {...section("numbers")}>
             {data.numbersNote ? (
               <p className="mb-8 max-w-measure border-l-2 border-violet pl-4 text-small text-text-2">{data.numbersNote}</p>
             ) : null}
+            {data.headline ? <HeadlineStats headline={data.headline} methodLabel={ui.metric.method} /> : null}
             <NumberRow metrics={data.numbers} methodLabel={ui.metric.method} moreLabel={ui.metric.more} lang={lang} />
             {data.table ? <DataTableView table={data.table} label={ui.tableLabel} id={`${data.slug}-tabela`} /> : null}
           </CaseSection>
@@ -411,8 +646,11 @@ function DataTableView({ table, label, id }: { table: NonNullable<CaseData["tabl
         </span>
         {table.caption}
       </p>
+      {/* No celular: a 1ª coluna fica presa ao rolar e uma sombra na borda direita avisa que
+          há mais tabela (some no fim da rolagem, via scroll-timeline). */}
+      <div className={styles.tableWrap}>
       <div
-        className="overflow-x-auto rounded-card border border-border bg-bg-2/80"
+        className={`${styles.tableScroll} overflow-x-auto rounded-card border border-border bg-bg-2/80`}
         tabIndex={0}
         role="group"
         aria-labelledby={`${id}-legenda`}
@@ -424,7 +662,7 @@ function DataTableView({ table, label, id }: { table: NonNullable<CaseData["tabl
                 <th
                   key={col}
                   scope="col"
-                  className={`border-b border-border px-4 py-3 font-mono text-label font-medium tracking-[0.06em] whitespace-nowrap text-text-3 uppercase ${numeric(i) ? "text-right" : "text-left"}`}
+                  className={`border-b border-border px-4 py-3 font-mono text-label font-medium tracking-[0.06em] whitespace-nowrap text-text-3 uppercase ${numeric(i) ? "text-right" : "text-left"} ${i === 0 ? styles.stickyCol : ""}`}
                 >
                   {col}
                 </th>
@@ -445,7 +683,7 @@ function DataTableView({ table, label, id }: { table: NonNullable<CaseData["tabl
                 >
                   {row.cells.map((cell, i) =>
                     i === 0 ? (
-                      <th key={i} scope="row" className="border-b border-border/60 px-4 py-2.5 text-left font-medium whitespace-nowrap text-text">
+                      <th key={i} scope="row" className={`${styles.stickyCol} border-b border-border/60 px-4 py-2.5 text-left font-medium whitespace-nowrap text-text`}>
                         {cell}
                       </th>
                     ) : (
@@ -474,6 +712,8 @@ function DataTableView({ table, label, id }: { table: NonNullable<CaseData["tabl
             })}
           </tbody>
         </table>
+      </div>
+      <span aria-hidden="true" className={styles.tableFade} />
       </div>
       <p className="mt-3 max-w-measure font-mono text-label leading-relaxed text-text-3">{table.note}</p>
     </div>

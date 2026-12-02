@@ -7,6 +7,7 @@ import type { ChromeStrings } from "@/content/chrome";
 import { useTerminal } from "../terminal/terminal-provider";
 import styles from "./site-header.module.css";
 import { Arrow, Glyph } from "@/components/icons";
+import { IntentLink } from "@/components/intent-link";
 
 export type HeaderNavItem = { id: string; label: string; anchor: string; href: string };
 export type AlternateLink = { href: string; prefetch: boolean };
@@ -101,17 +102,19 @@ export function SiteHeader(props: SiteHeaderProps) {
       .map((item) => document.getElementById(item.anchor))
       .filter((el): el is HTMLElement => el !== null);
     if (targets.length === 0) return;
-    // Ativa a última seção cujo título (h2, não o topo com padding) já passou
-    // da metade da janela: o que está no meio da tela é o que se lê. Acima da
-    // primeira, nada.
-    const heads = targets.map((t) => t.querySelector<HTMLElement>("h2") ?? t);
+    // Ativa a última seção cujo título já passou da metade da janela: o que
+    // está no meio da tela é o que se lê. Acima da primeira, nada.
+    // O título é estimado pelo topo da seção mais o padding de cima: ler o h2
+    // de uma seção com content-visibility ainda pulada obrigava o navegador a
+    // montar a seção inteira (~56 ms de reflow no celular logo após a carga).
     let raf = 0;
     const update = () => {
       raf = 0;
       const line = window.innerHeight * 0.5;
       let id: string | null = null;
-      heads.forEach((h, i) => {
-        if (h.getBoundingClientRect().top <= line) id = targets[i].id;
+      targets.forEach((t) => {
+        const pad = parseFloat(getComputedStyle(t).paddingTop) || 0;
+        if (t.getBoundingClientRect().top + pad <= line) id = t.id;
       });
       setActive(id);
     };
@@ -208,17 +211,29 @@ export function SiteHeader(props: SiteHeaderProps) {
   }
 
   const contactActive = isHome && active === contactAnchor;
+  const brand = (
+    <>
+      <span className={styles.mark} aria-hidden="true">
+        <span className={styles.markPrompt}>&gt;</span>
+        <span className={styles.markCaret} />
+      </span>
+      <span className={styles.name}>{name}</span>
+    </>
+  );
 
   return (
     <header className={styles.header} data-scrolled={scrolled || undefined} data-menu={menuOpen || undefined}>
       <div className={styles.bar}>
-        <Link href={homeHref} aria-label={homeAriaLabel} className={styles.brand}>
-          <span className={styles.mark} aria-hidden="true">
-            <span className={styles.markPrompt}>&gt;</span>
-            <span className={styles.markCaret} />
-          </span>
-          <span className={styles.name}>{name}</span>
-        </Link>
+        {/* Fora da home, a marca só pré-carrega a home com intenção (ver IntentLink). */}
+        {isHome ? (
+          <Link href={homeHref} aria-label={homeAriaLabel} className={styles.brand}>
+            {brand}
+          </Link>
+        ) : (
+          <IntentLink href={homeHref} aria-label={homeAriaLabel} className={styles.brand}>
+            {brand}
+          </IntentLink>
+        )}
 
         <nav aria-label={primaryAriaLabel} className={styles.nav} onMouseLeave={() => setHovered(null)}>
           <span ref={indicatorRef} aria-hidden="true" className={styles.indicator} />

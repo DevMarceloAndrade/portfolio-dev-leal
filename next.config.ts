@@ -24,6 +24,9 @@ const nextConfig: NextConfig = {
       { source: "/doc/privacy", destination: "/privacidade", permanent: true },
       { source: "/doc/terms", destination: "/termos", permanent: true },
       { source: "/project/:id", destination: "/#arquivo", permanent: true },
+      // O estudo 02 mudou de slug quando passou a contar o ecossistema do time (308).
+      { source: "/trabalho/community-memory", destination: "/trabalho/ecossistema-de-ia", permanent: true },
+      { source: "/en/work/community-memory", destination: "/en/work/team-ai-ecosystem", permanent: true },
     ];
   },
 };

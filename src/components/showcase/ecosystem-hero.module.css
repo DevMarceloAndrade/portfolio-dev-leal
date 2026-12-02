@@ -1,0 +1,205 @@
+.wrap {
+  position: relative;
+  width: 100%;
+  max-width: 33rem;
+  margin-inline: auto;
+}
+
+/* Desktop e tablet: o layout largo; abaixo de 640 px, o alto (escala ~1 no celular). */
+.svg.tall {
+  display: none;
+}
+@media (max-width: 639px) {
+  .svg.wide {
+    display: none;
+  }
+  .svg.tall {
+    display: block;
+    max-width: 22rem;
+    margin-inline: auto;
+  }
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.mono,
+.hubText,
+.engineText,
+.outText,
+.caption {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.mono {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  fill: var(--text);
+}
+
+.agentBox {
+  fill: color-mix(in srgb, var(--bg-2) 88%, transparent);
+  stroke: var(--border-strong);
+}
+.agentBoxTesting {
+  fill: color-mix(in srgb, var(--bg-2) 88%, transparent);
+  stroke: var(--cyan);
+  stroke-dasharray: 3 3;
+}
+.dotOk {
+  fill: var(--lime);
+}
+.dotTesting {
+  fill: none;
+  stroke: var(--cyan);
+}
+
+.wire {
+  fill: none;
+  stroke: rgb(44 229 255 / 0.45);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 7;
+  /* Três voltas (4,8 s) e para: movimento automático abaixo de 5 s (WCAG 2.2.2) e nada
+     repintando enquanto se lê a página. Passar o mouse ou focar o diagrama retoma. */
+  animation: flow 1.6s linear 3;
+}
+.wireTesting {
+  stroke: rgb(44 229 255 / 0.25);
+}
+.wireStrong {
+  stroke: rgb(124 92 255 / 0.85);
+  stroke-width: 1.6;
+}
+.wireOut {
+  stroke: rgb(198 255 61 / 0.6);
+  stroke-width: 1.4;
+}
+
+.hub {
+  fill: color-mix(in srgb, var(--surface) 92%, transparent);
+  stroke: rgb(124 92 255 / 0.8);
+}
+.hubText {
+  font-size: 12.5px;
+  font-weight: 600;
+  fill: var(--text);
+}
+
+.engine {
+  fill: var(--bg-2);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 10px rgb(124 92 255 / 0.55));
+}
+.engineText {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--text);
+}
+.pulse {
+  fill: none;
+  stroke: rgb(198 255 61 / 0.5);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 2.4s var(--curve-out-expo, ease-out) 2 forwards;
+}
+
+/* Só o mouse retoma o movimento (enfeite, nada some sem ele); teclado e toque ficam no estado parado. */
+.wrap:hover .wire,
+.wrap:hover .pulse {
+  animation-iteration-count: infinite;
+}
+
+.out {
+  fill: color-mix(in srgb, var(--bg-2) 88%, transparent);
+  stroke: rgb(198 255 61 / 0.55);
+}
+.outText {
+  font-size: 12px;
+  fill: var(--text);
+}
+
+.captionTag {
+  fill: var(--bg-2);
+  stroke: var(--border);
+}
+
+.caption {
+  font-size: 11.5px;
+  fill: var(--text-2);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.agent {
+  animation: enter 0.6s var(--curve-out-expo, ease-out) both;
+}
+
+.legend {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+@keyframes pulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wire,
+  .pulse,
+  .agent {
+    animation: none;
+  }
+  .pulse {
+    opacity: 0;
+  }
+}
+
+/* Layout alto (celular): fontes um pouco maiores no viewBox, para ficarem >= 12 px na tela. */
+.tall .mono {
+  font-size: 13px;
+}
+.tall .hubText,
+.tall .engineText,
+.tall .outText {
+  font-size: 13.5px;
+}
+.tall .caption {
+  font-size: 11.5px;
+}
+/* Layout largo (~0,95 de escala no desktop): 13 px no viewBox para passar de 12 px na tela. */
+.wide .caption {
+  font-size: 13px;
+}
+.wide .engineText,
+.wide .outText {
+  font-size: 12.75px;
+}

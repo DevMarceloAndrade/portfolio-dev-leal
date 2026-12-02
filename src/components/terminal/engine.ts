@@ -19,6 +19,8 @@ export type Seg = {
   external?: boolean;
   /** Papel no layout de colunas (help): no celular o pad some e a descrição desce. */
   part?: "pad" | "desc";
+  /** Recuo pendurado: as linhas quebradas alinham depois deste segmento. */
+  hang?: boolean;
 };
 
 export type Line = Seg[];
@@ -55,6 +57,7 @@ const ORDER: CommandName[] = [
   "help",
   "whoami",
   "projects",
+  "agents",
   "open",
   "stack",
   "timeline",
@@ -88,6 +91,8 @@ function argCandidates(data: TerminalData, name: CommandName | null): string[] {
       return data.query.suggestions;
     case "lang":
       return ["en", "pt"];
+    case "agents":
+      return data.agents.items.map((a) => a.id);
     default:
       return [];
   }
@@ -174,8 +179,19 @@ export function run(
         lines: [
           [{ t: p.name, tone: "head" }, { t: "  ·  " , tone: "dim" }, { t: p.role, tone: "cyan" }],
           [{ t: p.positioning }],
-          [{ t: "▸ ", tone: "lime" }, { t: p.current, tone: "text" }],
-          ...p.meta.map((row) => [{ t: "  " }, { t: row.join(" · "), tone: "violet" as Tone }]),
+          // Linhas semânticas curtas, cada uma com rótulo e recuo pendente (nada de nome órfão).
+          ...(data.career ? [[{ t: "▸ ", tone: "lime" as Tone, hang: true }, { t: data.career.current, tone: "text" as Tone }]] : []),
+          [{ t: "▸ ", tone: "lime", hang: true }, { t: s.whoamiWork, tone: "muted" }],
+          ...p.meta.map((row, i): Line => {
+            const label = `${s.whoamiMeta[i] ?? ""}:`.padEnd(Math.max(...s.whoamiMeta.map((m) => m.length)) + 2, " ");
+            // Nomes compostos (Claude Code) não quebram no meio.
+            return [{ t: "  " }, { t: label, tone: "dim", hang: true }, { t: row.map((x) => x.replace(/ /g, "\u00a0")).join(" · "), tone: "violet" }];
+          }),
+          [
+            { t: "▸ ", tone: "lime" },
+            { t: `${s.whoamiMore} `, tone: "muted" },
+            { t: `${s.whoamiMoreLink} →`, tone: "lime", cmd: s.aliases.timeline[0] },
+          ],
           [
             { t: "  " },
             ...p.links.flatMap((l, i) => [
@@ -199,6 +215,52 @@ export function run(
         lines.push([{ t: "    " }, { t: c.tags.join(" · "), tone: "violet" }, { t: "   " }, { t: `open ${c.slug}`, tone: "lime", cmd: `open ${c.slug}` }]);
       }
       lines.push([{ t: s.projectsHint, tone: "dim" }]);
+      return { lines };
+    }
+    case "agents": {
+      const a = data.agents;
+      const dot = (x: (typeof a.items)[number]): Seg => ({ t: x.status === "ok" ? "● " : "◌ ", tone: x.status === "ok" ? "lime" : "cyan" });
+      if (arg) {
+        const q = fold(arg.trim()).replace(/\s+/g, "-");
+        const x =
+          a.items.find((it) => it.id === q || fold(it.name).replace(/\s+/g, "-") === q) ??
+          a.items.find((it) => it.id.startsWith(q) || fold(it.name).startsWith(fold(arg.trim())));
+        if (!x)
+          return {
+            lines: [
+              [{ t: fill(s.agentsUnknown, { arg }), tone: "error" }],
+              [{ t: "  " }, ...a.items.flatMap((it) => [{ t: it.id, tone: "lime" as Tone, cmd: `${s.aliases.agents[0]} ${it.id}` }, { t: "  " }])],
+            ],
+          };
+        const lines: Line[] = [
+          [dot(x), { t: x.name, tone: "head" }, { t: "  " }, { t: x.roles.join(" · "), tone: "cyan" }, ...(x.status === "testing" ? [{ t: `  (${a.legend.testing})`, tone: "dim" as Tone }] : [])],
+        ];
+        const w = Math.max(...x.where.map((it) => it.context.length)) + 2;
+        for (const it of x.where) {
+          lines.push([{ t: "  " }, { t: it.context.padEnd(w, " "), tone: "violet", hang: true }, { t: it.text, tone: "muted" }]);
+        }
+        lines.push([{ t: `${s.agentsFooter} `, tone: "muted" }, { t: s.agentsMethod, tone: "lime", href: a.methodHref }]);
+        return { lines };
+      }
+      const width = Math.max(...a.items.map((x) => x.name.length)) + 2;
+      const lines: Line[] = [[{ t: s.agentsTitle, tone: "head" }]];
+      for (const x of a.items) {
+        lines.push([
+          dot(x),
+          { t: x.name, tone: "text", cmd: `${s.aliases.agents[0]} ${x.id}` },
+          { t: " ".repeat(width - x.name.length), hang: true },
+          { t: x.short, tone: "muted" },
+        ]);
+      }
+      lines.push([
+        { t: "● ", tone: "lime" },
+        { t: a.legend.ok, tone: "dim" },
+        { t: "   ◌ ", tone: "cyan" },
+        { t: a.legend.testing, tone: "dim" },
+      ]);
+      const example = `${s.aliases.agents[0]} ${a.items[0]?.id ?? ""}`;
+      lines.push([{ t: `${s.agentsMore} `, tone: "dim" }, { t: example, tone: "lime", cmd: example }]);
+      lines.push([{ t: `${s.agentsFooter} `, tone: "muted" }, { t: s.agentsMethod, tone: "lime", href: a.methodHref }]);
       return { lines };
     }
     case "open": {
@@ -238,13 +300,25 @@ export function run(
     }
     case "timeline": {
       const lines: Line[] = [[{ t: s.timelineTitle, tone: "head" }]];
-      for (const t of data.timeline) {
+      if (!data.career) lines.push([{ t: s.careerLoading, tone: "dim" }]);
+      for (const t of data.career?.timeline ?? []) {
         lines.push([
           { t: t.period.padEnd(14, " "), tone: "cyan" },
           { t: t.role, tone: "text" },
           ...(t.org ? [{ t: ` · ${t.org}`, tone: "violet" as Tone }] : []),
         ]);
         lines.push([{ t: " ".repeat(14) }, { t: t.summary, tone: "muted" }]);
+        if (t.projects) {
+          lines.push([{ t: " ".repeat(14) }, { t: t.projects.title, tone: "violet" }]);
+          for (const p of t.projects.items) {
+            lines.push([
+              { t: " ".repeat(14) },
+              { t: p.highlight ? "◆ " : "· ", tone: p.highlight ? "lime" : "dim", hang: true },
+              { t: p.what, tone: p.highlight ? "text" : "muted" },
+              { t: `  ${p.tags.join(" · ")}`, tone: "dim" },
+            ]);
+          }
+        }
       }
       return { lines };
     }

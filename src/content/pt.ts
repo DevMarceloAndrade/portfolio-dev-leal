@@ -33,7 +33,7 @@ export const pt: SiteContent = {
     home: {
       title: "Marcelo Leal — Desenvolvedor full stack",
       description:
-        "Estudos de caso de um desenvolvedor full stack que trabalha com agentes de IA: seis aplicações para a Foco Contabilidade, uma memória técnica para agentes e um mapa de código que gastou ≈67× menos tokens estimados que uma linha de base ingênua sem mapa, num benchmark de 18 cenários com gabarito próprio.",
+        "Estudos de caso de um desenvolvedor full stack que trabalha com vários agentes de IA: seis aplicações para a Foco Contabilidade, um ecossistema de desenvolvimento com IA criado para um time (memória técnica, mapas de código e 7 agentes integrados) e um mapa de código que gastou ≈67× menos tokens estimados que uma linha de base ingênua sem mapa, num benchmark de 18 cenários com gabarito próprio.",
       ogAlt: "Marcelo Leal, desenvolvedor full stack. Índice de estudos de caso.",
     },
     titleTemplate: "%s · Marcelo Leal",
@@ -77,13 +77,15 @@ export const pt: SiteContent = {
       name: "Marcelo Leal",
       role: "Desenvolvedor full stack",
       positioning:
-        "Construo API, web, mobile e desktop trabalhando com agentes de IA, e as ferramentas que deixam esse trabalho verificável: uma memória técnica versionada para agentes e um mapa de código que entrega a evidência de uma tarefa dentro de um orçamento de 350 tokens.",
+        "Construo APIs e apps web, mobile e desktop com vários agentes de IA, e criei na empresa o ecossistema de IA que o time usa: memória técnica versionada, mapas de código, hooks e um MCP comuns a sete agentes.",
       positioningShort:
-        "Construo API, web, mobile e desktop com agentes de IA, e as ferramentas que tornam esse trabalho verificável.",
-      current: "Desenvolvedor na SGA desde 2026.",
+        "Full stack com vários agentes de IA. Criei o ecossistema de IA do time na empresa: memória, mapas e MCP.",
+      current: "full stack na SGA desde 2026",
       meta: [
         ["TypeScript", "NestJS", "Next.js", "Expo", "Electron"],
-        ["LLM", "MCP", "RAG lexical", "agentes de código"],
+        ["Codex", "agy", "opencode", "omp", "Claude Code", "OpenClaude", "Hermes"],
+        ["LLM", "MCP", "RAG lexical"],
+        ["AWS EC2", "DynamoDB", "Cognito", "Firebase"],
       ],
       links: {
         contact: { label: "Escrever para mim", href: "#contato" },
@@ -107,6 +109,17 @@ export const pt: SiteContent = {
       entries: [
         {
           number: "01",
+          caseId: "community-memory",
+          title: "Ecossistema de IA do time",
+          period: "jul 2026–",
+          result:
+            "O ecossistema de desenvolvimento com IA que criei na empresa: memória versionada em Git com MR diária, hooks que decidem quem escreve, mapas de código por stack e um MCP para 7 agentes, em 11 repositórios.",
+          resultMethod: "manifesto do inventário e especificação do motor, 01/12/2026",
+          tags: ["Python", "MCP", "Git + GitLab", "hooks", "7 agentes"],
+          linkLabel: "Ler o estudo",
+        },
+        {
+          number: "02",
           caseId: "foco-contabilidade",
           title: "Foco Contabilidade",
           period: "set–nov 2026",
@@ -117,17 +130,6 @@ export const pt: SiteContent = {
           linkLabel: "Ler o estudo",
         },
         {
-          number: "02",
-          caseId: "community-memory",
-          title: "Community Memory",
-          period: "2026–",
-          result:
-            "Memória técnica para agentes de código: 271 arquivos Python, ≈2,2 mil casos de teste escritos e 4 tools MCP somente leitura.",
-          resultMethod: "contagem sobre o manifesto do motor original",
-          tags: ["Python", "MCP", "SQLite FTS5", "hooks"],
-          linkLabel: "Ler o estudo",
-        },
-        {
           number: "03",
           caseId: "mapa-de-projeto",
           title: "Mapa de Projeto (RAG lexical)",
@@ -135,7 +137,7 @@ export const pt: SiteContent = {
           result:
             "408.035 → 6.072 tokens estimados para achar a evidência de 18 tarefas (≈67× menos que uma busca ingênua sem mapa), com precisão 1,00 contra gabarito próprio.",
           resultMethod: "benchmark_map.py em 4 repositórios do Foco",
-          tags: ["RAG lexical", "Python", "Claude Code hooks"],
+          tags: ["RAG lexical", "Python", "hooks de agente"],
           linkLabel: "Ler o estudo",
         },
       ],
@@ -271,10 +273,102 @@ export const pt: SiteContent = {
         id: "metodo",
         label: "§ 3 · Método",
         title: "Como trabalho com agentes",
-        intro: "O processo que usei no Foco, de setembro a novembro de 2026.",
+        intro: "Sete agentes, um protocolo. Abaixo, o pipeline do Foco (setembro a novembro de 2026) como exemplo; no fim, o que vale para os agentes na empresa.",
       },
       lead:
-        "Trato os agentes de IA como um time pequeno com papéis fixos. Cada papel tem um contrato escrito, cada etapa roda isolada e nada chega à develop sem passar pelo mesmo gate.",
+        "O papel é fixo; o agente, trocável. Cada papel tem um contrato escrito (worktree própria, relatório com schema, quem pode fazer commit), e por isso trocar o agy pelo Codex numa etapa não muda o resto. Nada chega à develop sem passar pelo mesmo gate.",
+      agents: {
+        title: "Agentes com que trabalho",
+        hint: "Clique, toque ou use as setas para trocar de agente.",
+        hintSteps: "Os passos do Foco em que {name} entrou acendem no pipeline logo abaixo.",
+        hintNoSteps: "{name} não entrou no Foco: usa a memória e os mapas do time pelos hooks e pelo MCP.",
+        legend: { ok: "integrado e validado na memória do time", testing: "em validação" },
+        rows: { role: "Papel", foco: "No Foco", company: "Na empresa" },
+        none: "—",
+        noneFoco: "não entrou no Foco · usado só na empresa",
+        items: [
+          {
+            id: "codex",
+            name: "Codex",
+            mono: "CX",
+            status: "ok",
+            integration: "hooks globais",
+            roles: ["implementação"],
+            short: "implementador principal no Foco; hooks globais na empresa",
+            where: [
+              { context: "Foco", text: "implementador principal: entregou 53 dos 73 relatórios de etapa e foi acionado 90 vezes pelo pipeline, de 28/09 a 01/10/2026." },
+              { context: "Empresa", text: "integrado por hooks globais, que valem em qualquer repositório da máquina, ou por configuração gerenciada no sistema." },
+            ],
+          },
+          {
+            id: "agy",
+            name: "agy",
+            mono: "AG",
+            status: "ok",
+            integration: "hooks de projeto",
+            roles: ["implementação"],
+            short: "implementador em paralelo no Foco, com Gemini",
+            where: [
+              { context: "Foco", text: "implementador em paralelo, com Gemini: 20 relatórios de etapa e 32 acionamentos. A etapa 03B saiu do agy e foi refeita no Codex." },
+              { context: "Empresa", text: "adaptador do Antigravity; reabre as regras depois que o contexto é compactado." },
+            ],
+          },
+          {
+            id: "opencode",
+            name: "opencode",
+            mono: "OC",
+            status: "ok",
+            integration: "plugin JS",
+            roles: ["uso", "integração"],
+            short: "plugin JS próprio, ligado à memória do time",
+            where: [{ context: "Empresa", text: "plugin JS próprio, compatível com as APIs 1.x e 2.x, com harness de QA isolado." }],
+          },
+          {
+            id: "omp",
+            name: "omp",
+            mono: "OMP",
+            status: "ok",
+            integration: "extensão JS",
+            roles: ["uso", "integração"],
+            short: "extensão JS própria: um processo, várias sessões",
+            where: [{ context: "Empresa", text: "extensão JS própria: um mesmo processo serve várias sessões e subagentes, cada evento com identidade e parentesco." }],
+          },
+          {
+            id: "claude-code",
+            name: "Claude Code",
+            mono: "CC",
+            status: "ok",
+            integration: "hooks de projeto",
+            roles: ["revisão", "integração"],
+            short: "revisor e integrador no Foco; hooks de projeto na empresa",
+            where: [
+              { context: "Foco", text: "revisor e integrador: revisa com subagentes, corrige com teste que falha, faz commit, mescla e publica." },
+              { context: "Empresa", text: "adaptador com hooks de projeto; é o agente com mais sessões." },
+            ],
+          },
+          {
+            id: "openclaude",
+            name: "OpenClaude",
+            mono: "OCL",
+            status: "ok",
+            integration: "adaptador",
+            roles: ["integração"],
+            short: "adaptador próprio, ligado à memória do time",
+            where: [{ context: "Empresa", text: "adaptador próprio: o payload não traz id de prompt nem de turno, e o adaptador não inventa um." }],
+          },
+          {
+            id: "hermes",
+            name: "Hermes",
+            mono: "HE",
+            status: "testing",
+            integration: "plugin Python",
+            roles: ["uso", "integração em validação"],
+            short: "plugin Python, ainda em validação",
+            where: [{ context: "Empresa", text: "plugin Python com pre_tool_call e pre_llm_call; em validação, fora da instalação automática." }],
+          },
+        ],
+        note: "Detalhes de cada integração no estudo 01.",
+      },
       notesTitle: "O que medi",
       measuredLabel: "Medido",
       steps: [
@@ -284,6 +378,8 @@ export const pt: SiteContent = {
           body:
             "Planos-mãe fixam marcos, decisões de arquitetura e critérios de aceite. Os cinco principais somam 2.902 linhas.",
           artifact: "PLANO-*.md",
+          role: "dono",
+          agents: ["eu"],
           outline: ["# PLANO-<marco>.md", "## Marcos", "## Decisões de arquitetura", "## Critérios de aceite"],
         },
         {
@@ -292,14 +388,18 @@ export const pt: SiteContent = {
           body:
             "Cada plano vira arquivos de etapa com worktree, branch, horário de migração reservado e as regras que já custaram retrabalho. São 197 arquivos de etapa; contando filas e planos, a pasta tem 206 arquivos e 16.460 linhas. Cada etapa roda numa worktree própria, e as rodadas paralelas usam banco, porta e contêiner próprios.",
           artifact: "etapas/ETAPA-xx.md · git worktree",
+          role: "dono",
+          agents: ["eu"],
           outline: ["# ETAPA-xx.md", "worktree: própria", "branch: própria", "migração: horário reservado", "## Regras que já custaram retrabalho"],
         },
         {
           number: "3",
           title: "Implementação",
           body:
-            "Codex e agy (Gemini) implementam só dentro das worktrees da etapa e não fazem commit, push nem merge. A saída é um relatório JSON validado por schema: concluído, parcial ou bloqueado, testes rodados, dúvidas e riscos. “Parcial” honesto vale mais que “concluído” otimista.",
+            "Codex e agy (Gemini) implementam só dentro das worktrees da etapa e não fazem commit, push nem merge. A saída dos dois é o mesmo relatório JSON validado por schema: concluído, parcial ou bloqueado, testes rodados, dúvidas e riscos. Por isso a etapa troca de agente sem trocar de contrato. “Parcial” honesto vale mais que “concluído” otimista.",
           artifact: "codex exec --output-schema relatorio.schema.json",
+          role: "implementador",
+          agents: ["Codex", "agy"],
           notes: [
             {
               value: "107",
@@ -316,14 +416,25 @@ export const pt: SiteContent = {
               label: "relatórios dos implementadores, de 73 legíveis",
               method: "script sobre os JSON de saída",
             },
+            {
+              value: "53 · 20",
+              parts: [
+                { value: "53", unit: "Codex" },
+                { value: "20", unit: "agy" },
+              ],
+              label: "relatórios legíveis por implementador",
+              method: "JSON de saída do runner, separados por agente",
+            },
           ],
         },
         {
           number: "4",
           title: "Revisão",
           body:
-            "O Claude Code revisa e grava as correções em commits separados do trabalho do implementador. Na API, o protocolo prevê 3 rodadas por item do inventário, cada uma com um agente novo que não viu as anteriores. O protocolo exige que cada correção comece por um teste que falha. Dúvida de regra fiscal ou trabalhista não é decidida pelo agente: vira severidade Q.",
+            "O revisor, um agente com subagentes, grava as correções em commits separados do trabalho do implementador. Na API, o protocolo prevê 3 rodadas por item do inventário, cada uma com um agente novo que não viu as anteriores. O protocolo exige que cada correção comece por um teste que falha. Dúvida de regra fiscal ou trabalhista não é decidida pelo agente: vira severidade Q.",
           artifact: "revisao/PROTOCOLO.md",
+          role: "revisor e integrador",
+          agents: ["Claude Code"],
           notes: [
             {
               value: "126",
@@ -337,7 +448,7 @@ export const pt: SiteContent = {
             },
             {
               value: "162 + 7",
-              label: "decisões de regra de negócio tomadas pelo Claude com duas propostas independentes cada, mais itens reservados ao dono",
+              label: "decisões de regra de negócio tomadas pelo agente revisor, com duas propostas independentes cada, mais itens reservados ao dono",
               method: "linhas das tabelas do documento de decisões",
             },
           ],
@@ -348,17 +459,26 @@ export const pt: SiteContent = {
           body:
             "Só mescla com “TUDO VERDE”. Um semáforo com flock deixa no máximo 2 passos pesados rodarem ao mesmo tempo, e só com 5 GB de RAM livres, numa máquina de 15 GB.",
           artifact: "verificar-develop.sh · pesado.sh",
+          role: "script, sem agente",
           outline: ["$ verificar-develop.sh", "pesado.sh: flock, no máximo 2 passos pesados", "só com 5 GB de RAM livres", "→ TUDO VERDE: mescla"],
         },
       ],
       roles: [
-        { who: "Claude Code", does: "planeja, revisa, corrige, mescla, promove e publica" },
-        { who: "Codex e agy", does: "implementam etapas isoladas e entregam relatório com schema; não fazem commit" },
         {
-          who: "Eu",
+          who: "Implementador",
+          does: "implementa uma etapa isolada numa worktree e entrega relatório com schema; não faz commit",
+        },
+        {
+          who: "Revisor e integrador",
+          does: "revisa em rodadas com agente novo, corrige a partir de um teste que falha, faz commit, mescla e publica",
+        },
+        {
+          who: "Dono",
           does: "defino produto e arquitetura, decido o que é só do dono (pagamento, terceiros, publicação de APK) e respondo pelo resultado",
         },
       ],
+      rolesNote:
+        "Na empresa, os sete agentes da bancada seguem o mesmo contrato de posse: um escritor por worktree, os demais observadores, todos ligados à mesma memória e aos mesmos mapas.",
       gate: {
         title: "O gate, em ordem",
         sequence: [
@@ -374,7 +494,7 @@ export const pt: SiteContent = {
           "O CI do GitHub existiu e chegou a ser ajustado (heap de 6 GB, e2e em 2 shards). Quando parou por cobrança, o gate virou um script local com os mesmos passos. O lint em 3 partes existe porque o projeto inteiro de uma vez passava de 6 GB de heap.",
       },
       evolution:
-        "O método mudou no caminho. No fim de setembro, um runner em bash despachava Codex e agy em paralelo. De outubro em diante, as rodadas de revisão e os estudos passaram a ser conduzidos pelo Claude Code com subagentes. Defeito recorrente de agente vira regra escrita para o próximo: um `import type` que faz o Nest injetar undefined sem erro, uma migração regenerada por diff que apagou tabelas de outra etapa.",
+        "O método mudou no caminho. No fim de setembro, um runner em bash despachava Codex e agy em paralelo. De outubro em diante, as rodadas de revisão e os estudos passaram a um agente revisor com subagentes. Quando um implementador não entregava, a etapa voltava com o outro: a 03B saiu do agy e foi refeita no Codex. Defeito recorrente de agente vira regra escrita para o próximo: um `import type` que faz o Nest injetar undefined sem erro, uma migração regenerada por diff que apagou tabelas de outra etapa.",
       caseLink: { label: "Ver o método aplicado no estudo do Foco", href: "/trabalho/foco-contabilidade" },
     },
 
@@ -400,25 +520,48 @@ export const pt: SiteContent = {
           startYear: 2026,
           role: "Desenvolvedor full stack",
           org: "SGA",
-          summary: "Entrada no mercado, em time, logo antes da segunda onda de IA aplicada a código.",
+          orgNote: "empresa de software com vários produtos",
+          summary:
+            "Full stack em vários times e projetos: APIs, autenticação e planos, dashboards na AWS, o atualizador dos produtos e um app de pedidos com NFC-e. No meio disso, criei o ecossistema de IA que o time usa para desenvolver.",
           points: [
-            "Tarefas no Jira, code review e Git com branches e revisão.",
-            "Quando a segunda onda chegou, passei a trabalhar com LLM, MCP, RAG e agentes no dia a dia.",
+            "Trabalho com vários agentes de código; os 7 e o papel de cada um estão no Método.",
+            "Rotina de time: tarefas no Jira, code review e Git com branches e revisão.",
           ],
-        },
-        {
-          id: "memoria",
-          period: "2026",
-          startYear: 2026,
-          role: "Da memória local ao Community Memory",
-          summary: "A partir do segundo mês na SGA.",
-          points: [
-            "Comecei com uma pasta de .md para a IA não repetir o mesmo erro.",
-            "Virou notas estruturadas para busca, conhecimento versionado e compartilhado, documentação viva e um mapa de código para economizar tokens de busca.",
-            "Apresentei o conjunto à gestão como um ecossistema de desenvolvimento por IA.",
-            "Separei o projeto como Community Memory, para não deixá-lo vinculado à empresa.",
-          ],
-          link: { label: "Ler o estudo: Community Memory", href: "/trabalho/community-memory" },
+          projects: {
+            title: "Times e projetos em que trabalhei",
+            items: [
+              {
+                label: "Ecossistema de IA",
+                what: "Criei o ecossistema de desenvolvimento com IA do time: memória versionada em Git, hooks e um MCP para 7 agentes, em 11 repositórios.",
+                tags: ["Python", "MCP", "hooks", "Git + GitLab"],
+                highlight: true,
+                when: "jul 2026–",
+                link: { label: "Ler o estudo 01", href: "/trabalho/ecossistema-de-ia" },
+              },
+              {
+                label: "Mapas de código",
+                what: "Implantei mapas de código por stack nos projetos do time; os agentes consultam pelo MCP, com ≈67× menos tokens que a busca ingênua (estimado).",
+                tags: ["8 adaptadores por stack", "RAG lexical", "MCP"],
+                highlight: true,
+                link: { label: "Ler o estudo 03", href: "/trabalho/mapa-de-projeto" },
+              },
+              { label: "API · Firebase", what: "Desenvolvimento na API que integra os produtos ao Firebase.", tags: ["API", "Firebase"], key: ["Firebase"] },
+              { label: "Gestão e segurança", what: "Autenticação e controle de planos, na API de gestão e segurança.", tags: ["API", "autenticação", "planos"], key: ["autenticação"] },
+              {
+                label: "Dashboards · AWS",
+                what: "No app web de dashboards, trabalhei também na infraestrutura AWS: EC2, DynamoDB e Cognito.",
+                tags: ["AWS", "EC2", "DynamoDB", "Cognito"],
+                key: ["AWS"],
+              },
+              { label: "Atualizador", what: "Participei do atualizador que distribui as novas versões de todos os produtos da empresa.", tags: ["distribuição", "todos os produtos"], key: ["distribuição"] },
+              {
+                label: "Pedidos · NFC-e",
+                what: "App web de gestão de pedidos para restaurantes, com impressão de notas e NFC-e.",
+                tags: ["web", "impressão", "NFC-e"],
+                key: ["NFC-e"],
+              },
+            ],
+          },
         },
         {
           id: "foco",
@@ -429,7 +572,7 @@ export const pt: SiteContent = {
           summary: "Seis aplicações para um escritório de contabilidade, como único desenvolvedor, com agentes de IA.",
           points: [
             "API NestJS, painel e portal em Next.js 16, dois apps Android em Expo e um desktop Electron.",
-            "6.869 commits, quase todos em 85 dias; 90,8% com co-autoria do Claude.",
+            "6.869 commits, quase todos em 85 dias, com Codex e agy implementando e um agente integrador revisando e fazendo o commit.",
             "Em homologação.",
           ],
           link: { label: "Ler o estudo: Foco Contabilidade", href: "/trabalho/foco-contabilidade" },
@@ -438,9 +581,9 @@ export const pt: SiteContent = {
           id: "mapa",
           period: "nov 2026",
           startYear: 2026,
-          role: "Mapa de Projeto nos repositórios do Foco",
+          role: "Mapa de Projeto no Foco",
           summary:
-            "Porte do mapa de código para os 6 repositórios em 07/11/2026, com um hook que, nas sessões do Claude Code, exige a consulta antes da primeira busca ampla.",
+            "Porte do mapa de código para os 6 repositórios em 07/11/2026, com a consulta obrigatória antes da primeira busca ampla, por hook ou por instrução, conforme o agente.",
           points: [],
           link: { label: "Ler o estudo: Mapa de Projeto", href: "/trabalho/mapa-de-projeto" },
         },
@@ -453,17 +596,17 @@ export const pt: SiteContent = {
         {
           id: "front",
           title: "Front-end",
-          body: "Painel da equipe e portal do cliente do Foco: `Next.js 16` com App Router e `proxy.ts`, `React 19` com Server Components e Server Actions, `Tailwind CSS v4`. Cada resposta da API passa por `Zod`, e os testes são `Vitest` com Testing Library. Tudo em `TypeScript`.",
+          body: "Painel da equipe e portal do cliente do Foco: `Next.js 16` com App Router e `proxy.ts`, `React 19` com Server Components e Server Actions, `Tailwind CSS v4`. Cada resposta da API passa por `Zod`, e os testes são `Vitest` com Testing Library. Tudo em `TypeScript`. Na empresa, dois apps web: um de dashboards, com autenticação pelo `Cognito`, e um de gestão de pedidos para restaurantes, com impressão de nota.",
         },
         {
           id: "back",
           title: "Back-end",
-          body: "A API do Foco é um monólito modular em `NestJS 11` com `Prisma 7` sobre `Node.js`: JWT, RBAC e SSE com ticket de uso único, testada com `Jest` e e2e com banco recriado. Nos projetos de estudo, `Express` com `Sequelize` e `Java` com `Spring Boot`.",
+          body: "A API do Foco é um monólito modular em `NestJS 11` com `Prisma 7` sobre `Node.js`: JWT, RBAC e SSE com ticket de uso único, testada com `Jest` e e2e com banco recriado. Na empresa, trabalhei numa API que integra os produtos ao `Firebase` e na API de gestão e segurança (autenticação e controle de planos). Documento fiscal dos dois lados: `NFC-e` num app de pedidos para restaurantes, com impressão, e `NFS-e` no Foco.",
         },
         {
           id: "dados",
           title: "Dados",
-          body: "`PostgreSQL 16` com migrações SQL escritas à mão, fila com `FOR UPDATE SKIP LOCKED`, advisory locks e transações. Nas ferramentas de agentes, `SQLite FTS5` para a busca nas notas.",
+          body: "`PostgreSQL 16` com migrações SQL escritas à mão, fila com `FOR UPDATE SKIP LOCKED`, advisory locks e transações. Na empresa, `DynamoDB` no app de dashboards e `Firebase` na API que integra os produtos. Nas ferramentas de agentes, `SQLite FTS5` para a busca nas notas.",
         },
         {
           id: "mobile-desktop",
@@ -473,12 +616,12 @@ export const pt: SiteContent = {
         {
           id: "ia",
           title: "IA aplicada",
-          body: "No meu jeito de desenvolver, `Claude Code` orquestra com subagentes e hooks, `Codex CLI` e `agy` (Gemini) implementam, e `JSON Schema` é o contrato de saída de cada agente. No produto do Foco, um servidor `MCP` próprio com OAuth e risco por rota, agentes com tool calls (Groq, OpenAI) e `Whisper` para transcrever áudio. No mapa de código, RAG lexical.",
+          body: "Trabalho com sete agentes de código, na ordem do Método: `Codex`, `agy`, `opencode`, `omp`, `Claude Code`, `OpenClaude` e `Hermes` (este em validação). O protocolo é o mesmo para todos: papel fixo, agente trocável, saída validada por `JSON Schema`, e memória e mapas de código comuns servidos por `MCP` e hooks. No produto do Foco, um servidor MCP próprio com OAuth e risco por rota, agentes com tool calls (Groq, OpenAI) e `Whisper` para transcrever áudio.",
         },
         {
           id: "infra",
           title: "Infra e ferramentas",
-          body: "`Docker` e docker-compose, `Caddy`, `Vercel`, `GitHub Actions` enquanto o CI existiu, git worktrees para isolar etapas, `Bash` e `Python` nos scripts, `dependency-cruiser` na regra de arquitetura.",
+          body: "Na empresa, a estrutura do app de dashboards na `AWS`: `EC2`, `DynamoDB` e `Cognito`; e o `GitLab` com MR diária na memória do time. No Foco, `Docker` e docker-compose, `Caddy`, `Vercel`, `GitHub Actions` enquanto o CI existiu, git worktrees para isolar etapas, `Bash` e `Python` nos scripts.",
         },
       ],
       note: "Agrupado pelo contexto em que usei cada coisa, não por nível de domínio.",
@@ -586,7 +729,7 @@ export const pt: SiteContent = {
     tableLabel: "Tabela",
   },
 
-  caseOrder: ["foco-contabilidade", "community-memory", "mapa-de-projeto"],
+  caseOrder: ["community-memory", "foco-contabilidade", "mapa-de-projeto"],
 
   cases: {
     /* ============================================================== */
@@ -597,10 +740,10 @@ export const pt: SiteContent = {
         title: "Foco Contabilidade: seis aplicações com agentes de IA",
         description:
           "Estudo de caso: API NestJS, painel e portal em Next.js 16, dois apps Android e um desktop Electron para um escritório de contabilidade. Um desenvolvedor, agentes de IA, 6.869 commits, quase todos em 85 dias. Em homologação.",
-        ogAlt: "Estudo 01: Foco Contabilidade.",
+        ogAlt: "Estudo 02: Foco Contabilidade.",
       },
       header: {
-        kicker: "Estudo 01",
+        kicker: "Estudo 02",
         title: "Foco Contabilidade",
         dek:
           "Seis aplicações para um escritório de contabilidade que atende pelo WhatsApp e emite nota fiscal de serviço: API, painel da equipe, portal do cliente, dois apps Android e um desktop. Fui o único desenvolvedor, de setembro a novembro de 2026, com agentes de IA implementando e revisando sob um processo escrito. Está em homologação: a landing e o portal do cliente ficam publicados nesse ambiente, e a vitrine abaixo abre a landing ao vivo.",
@@ -613,7 +756,7 @@ export const pt: SiteContent = {
             "Next.js 16 · React 19",
             "Expo SDK 57 · Kotlin",
             "Electron 44",
-            "Claude Code · Codex · agy",
+            "Codex · agy (Gemini) · Claude Code",
           ],
           links: [
             { label: "Landing no ar, em homologação", href: "https://foco-contabilidade.vercel.app", external: true },
@@ -629,8 +772,8 @@ export const pt: SiteContent = {
       ],
       approach: [
         {
-          note: "Claude Code · Codex · agy",
-          text: "Tratei os agentes como um time com papéis fixos. O Claude Code planeja, revisa, corrige, mescla e publica. Codex e agy (Gemini) implementam etapas isoladas e não fazem commit. O processo completo está na seção Método da página inicial.",
+          note: "Codex · agy · Claude Code",
+          text: "Tratei os agentes como um time com papéis fixos e agentes trocáveis. Codex e agy (Gemini) implementavam etapas isoladas e não faziam commit; quando um não entregava, a etapa podia ser refeita com o outro (a 03B saiu do agy e foi refeita no Codex). O Claude Code revisava, corrigia, fazia o commit e publicava. O processo completo está na seção Método da página inicial.",
         },
         {
           note: "a IA conversa, o código decide",
@@ -761,8 +904,9 @@ export const pt: SiteContent = {
         },
         {
           value: "90,8%",
-          label: "dos commits com co-autoria do Claude (6.235 de 6.869)",
-          method: "busca por “Co-Authored-By: Claude” nas mensagens",
+          label: "dos commits passaram pelo agente integrador (6.235 de 6.869); Codex e agy implementavam e entravam por ele",
+          method: "busca por “Co-Authored-By: Claude”; os 67 commits marcados (Codex) e os 23 marcados (agy) também têm o trailer",
+          minor: true,
         },
         {
           value: "3.214",
@@ -850,89 +994,186 @@ export const pt: SiteContent = {
         "Push com o app Android encerrado não foi validado em aparelho. iOS está só configurado, nunca publicado.",
         "O instalador de Windows não tem assinatura de código; o SmartScreen avisa na primeira instalação. A integridade vem da assinatura Ed25519 própria do atualizador.",
       ],
-      next: { caseId: "community-memory", label: "Estudo 02", title: "Community Memory" },
+      next: { caseId: "mapa-de-projeto", label: "Estudo 03", title: "Mapa de Projeto (RAG lexical)" },
     },
 
     /* ============================================================== */
     "community-memory": {
       id: "community-memory",
-      slug: "community-memory",
+      slug: "ecossistema-de-ia",
       meta: {
-        title: "Community Memory: memória técnica para agentes de IA",
+        title: "Ecossistema de IA do time: memória, mapas e sete agentes",
         description:
-          "Estudo de caso: notas Markdown tipadas e validadas, guardadas com transação e entregues sob orçamento de contexto por MCP e hooks. Motor original com 271 arquivos Python; edição Community especificada.",
-        ogAlt: "Estudo 02: Community Memory.",
+          "Estudo de caso: o ecossistema de desenvolvimento com IA que criei dentro da empresa. Conhecimento do time versionado em Git com MR diária, hooks que governam quem escreve, mapas de código por stack e um MCP somente leitura para 7 clientes de agente, em 11 repositórios.",
+        ogAlt: "Estudo 01: Ecossistema de IA do time.",
       },
       header: {
-        kicker: "Estudo 02",
-        title: "Community Memory",
+        kicker: "Estudo 01",
+        title: "Ecossistema de IA do time",
         dek:
-          "Uma memória técnica para agentes de código. O que o agente aprende vira nota Markdown tipada e validada, gravada com transação e entregue sob orçamento de contexto por MCP e hooks. Começou como uma pasta de .md no meu segundo mês na SGA e virou um motor com 271 arquivos Python, que apresentei à gestão como um ecossistema de desenvolvimento por IA.",
+          "Criei, dentro da empresa, o ecossistema de desenvolvimento com IA do time: memória versionada em Git, hooks que governam quem escreve, mapas de código por stack e um MCP que 7 agentes consultam.",
         marginalia: {
-          role: "Autor: concepção, código e especificação",
-          period: "2026–",
-          status: "Motor original implementado; edição Community especificada, ainda não implementada",
+          role: "Autor: concepção, código, especificação e a integração com cada agente",
+          period: "jul 2026–",
+          status: "11 repositórios, 692 notas e 42 regras ativas; 7 agentes, Hermes em validação",
           stack: [
             "Python 3.11+, só biblioteca padrão no runtime",
             "SQLite FTS5",
-            "MCP (stdio, JSON-RPC)",
-            "Markdown + YAML (parser próprio)",
-            "Adaptadores de hooks para 6 clientes de agente",
-            "Git · systemd --user",
+            "MCP (stdio, somente leitura)",
+            "Git + GitLab (MR diária)",
+            "Hooks por agente (7 adaptadores)",
+            "bwrap + seccomp · systemd --user",
           ],
-          links: [],
-          linksNote: "Sem repositório público por enquanto.",
+          links: [{ label: "Os 7 agentes, no Método", href: "/#metodo" }],
+          linksNote: "Sem repositório público. Nesta página o sistema se chama Team Memory; nomes de produto, de projeto e caminhos foram trocados por nomes neutros.",
         },
       },
       problem: [
         "Agentes de código começam cada sessão do zero. A causa de um bug e o motivo de uma decisão ficam presos no histórico de um chat, e o mesmo erro volta na semana seguinte.",
-        "Para saber onde fica algo, o agente gasta dezenas de buscas e milhares de tokens lendo arquivo inteiro, e às vezes inventa um caminho ou um símbolo.",
-        "Num time, o que cada pessoa aprende com a IA não chega aos outros e não vira documentação.",
+        "No time, isso se multiplica: várias pessoas e vários agentes (sete agentes na bancada do time) no mesmo repositório, ao mesmo tempo. Dois agentes escrevendo no mesmo checkout colidem, e o que um aprende não chega ao outro nem vira documentação.",
+        "Para saber onde fica algo, o agente gasta dezenas de buscas e milhares de tokens lendo arquivo inteiro, e às vezes inventa um caminho.",
       ],
       approach: [
         {
+          layer: "Conhecimento",
+          stage: 0,
           head: "Memória local.",
-          text: "No segundo mês na SGA, comecei com uma pasta de arquivos .md onde o agente anotava contexto de trabalho. Ajudou com o erro repetido e mostrou o que faltava: estrutura, busca e um jeito de compartilhar.",
+          note: "pasta .md · ponto de partida",
+          text: "Comecei com uma pasta de .md onde o agente anotava contexto de trabalho. Resolveu o erro repetido e mostrou o que faltava: estrutura, busca e um jeito de compartilhar.",
         },
         {
+          layer: "Conhecimento",
+          stage: 1,
           head: "Notas estruturadas.",
           note: "7 tipos · 4 estados · FTS5",
-          text: "Cada nota é Markdown com frontmatter de schema fixo: id estável, tipo, estado, tags, aliases, sintomas, arquivos, símbolos, escopo e revisão. São 7 tipos (bug, feature, decision, investigation, runbook, pattern e thread), cada um com seções obrigatórias; um bug exige sintoma literal, reprodução, causa raiz, solução e teste de regressão. São 4 estados, e nota substituída precisa apontar uma sucessora que exista. A busca é SQLite FTS5 sobre id, título, aliases, sintomas, arquivos, símbolos e corpo, com fallback para rg e um stemmer conservador para português.",
+          text: "Cada nota é Markdown com frontmatter de schema fixo: 7 tipos, 4 estados e seções obrigatórias por tipo. A busca é SQLite FTS5.",
+          more: "Os tipos são bug, feature, decision, investigation, runbook, pattern e thread, com relações de integridade referencial. Um bug exige sintoma literal, reprodução, causa raiz, solução e teste de regressão. A busca tem fallback para rg, e um detector de duplicata calibrado sobre 233 notas reais avisa antes de criar nota repetida.",
         },
         {
-          head: "Conhecimento versionado.",
-          note: "staging por sessão · recibo",
-          text: "No motor original, toda escrita passa por staging isolado por sessão e é consolidada num commit transacional com índice Git isolado, depois publicada numa rotação diária de branches com revisão. Cada finalize gera um recibo verificável.",
+          layer: "Conhecimento",
+          stage: 2,
+          head: "Conhecimento do time em Git.",
+          note: "staging por sessão · recibo · MR diária",
+          text: "Toda escrita passa por staging isolado por sessão. O `finalize` vira um commit com recibo verificável, e o `publish` abre a MR diária de cada pessoa.",
+          more: "O `finalize` consolida num commit com índice Git isolado. O `publish` reconstrói um snapshot limpo sobre a main e roda validação, scanner de segredos e checagem de perda de notas antes de abrir ou atualizar a MR. Um timer do systemd faz a rotação.",
         },
         {
+          layer: "Conhecimento",
+          stage: 2,
           head: "Documentação viva.",
-          text: "Notas viram regras com escopo (global, projeto ou arquivo, com globs de caminho), mostradas ao agente antes de cada escrita. Regra recorrente passa por uma fila de candidatas antes de graduar. As projeções para o Obsidian são derivadas do cofre de forma determinística, nunca editadas à mão.",
+          note: "42 regras ativas · 3 ocorrências · teste negativo",
+          text: "Notas viram regras com escopo e globs de caminho, mostradas ao agente antes de ele editar aqueles arquivos. Uma candidata só vira regra com 3 ocorrências independentes.",
+          more: "As ocorrências têm de vir de sessões e tarefas distintas. Regra absorvida por código, teste, lint ou CI só gradua depois de um check positivo e de um teste negativo num snapshot isolado. Um painel local mostra a documentação viva de cada projeto.",
         },
         {
-          head: "Entrega com orçamento.",
-          note: "4 tools · 5 candidatos · 2 aberturas · 140 caracteres",
-          text: "O agente lê por 4 tools MCP somente leitura e por hooks em seis momentos: início de sessão, prompt, antes e depois de ferramenta, fim de tarefa e fim de sessão. A recuperação é progressiva: até 5 candidatos por busca, 2 aberturas integrais por pedido e resumos de 140 caracteres.",
+          layer: "Governança",
+          stage: 3,
+          head: "Governança multiagente.",
+          note: "1 escritor por worktree · 7 níveis de efeito",
+          text: "Cada worktree tem uma sessão escritora. As outras entram como observadoras, e os hooks bloqueiam só escrita no repositório e publicação externa.",
+          more: "Os hooks classificam cada comando pelo efeito, em 7 níveis. Scripts de validação rodam num sandbox com bwrap e seccomp, que falha fechado. A posse só muda com pedido explícito de implementação, e o fim da tarefa exige `finalize` ou `skip` apontando a nota que já cobre o assunto.",
         },
-        "Apresentei o conjunto à gestão, junto com o mapa de código do estudo 03. Para o projeto não ficar vinculado à empresa, escrevi a especificação da edição Community: 100% local, sem Git, com a lista de cada acoplamento a remover. A implementação ainda não começou.",
+        {
+          layer: "Governança",
+          stage: 3,
+          head: "Um protocolo, sete agentes.",
+          note: "7 adaptadores · 1 protocolo",
+          text: "Cada agente tem um adaptador atrás de um protocolo comum: hooks de ciclo de vida, o mesmo MCP somente leitura e skills por agente. Seis estão validados; o Hermes está em validação.",
+          more: "omp, opencode e Hermes têm harness de QA isolado. Subagentes ficam ligados à sessão raiz, e um inbox deixa o agente do frontend pedir uma mudança ao backend sem misturar os contextos.",
+        },
+        {
+          layer: "Distribuição",
+          stage: 4,
+          head: "Mapas por stack.",
+          note: "8 adaptadores · 350 tokens · benchmark obrigatório",
+          text: "Oito adaptadores leem a estrutura de cada stack sem checkout e sem executar código do projeto. Adaptador novo só entra com benchmark.",
+          more: "Os adaptadores cobrem FastAPI e SQLAlchemy por AST, Next.js App Router com server actions, Nuxt com Nitro, NestJS, Express com WebSocket e pREST. A fonte vem da branch de integração por espelho Git e `git archive`. O benchmark exige pelo menos 5 cenários com gabarito, gastando no máximo 50% dos tokens da busca direta. O estudo 03 é a versão portátil disso, que levei para o Foco.",
+        },
+        {
+          layer: "Distribuição",
+          stage: 4,
+          head: "Edição Community.",
+          note: "especificada · sem código",
+          text: "Apresentei o conjunto à gestão como um ecossistema de desenvolvimento com IA. Para mostrá-lo fora da empresa, especifiquei a edição Community: 100% local, sem Git, sem rede e sem catálogo do time. A implementação ainda não começou.",
+          more: "O desenho da persistência dessa edição (gerações imutáveis, publicadas pela troca atômica do ponteiro CURRENT) está na decisão \"Gerações imutáveis\", mais abaixo. Ainda não há código nem teste disso.",
+        },
       ],
+      evolution: {
+        title: "De uma pasta de .md a um ecossistema",
+        steps: [
+          { label: "pasta de .md", sub: "memória local" },
+          { label: "notas com schema", sub: "7 tipos · FTS5" },
+          { label: "Git do time", sub: "MR diária" },
+          { label: "multiagente", sub: "1 escritor por worktree" },
+          { label: "ecossistema", sub: "mapas · 7 agentes" },
+        ],
+      },
+      approachMore: "Detalhes",
       architecture: {
         intro:
-          "Camadas com dependência só para baixo, impostas por testes de arquitetura. Os números são arquivos Python por camada no motor original.",
-        caption: "Camadas do motor original. Seta sem rótulo: depende de. Tracejado: o cofre da edição Community, só especificado.",
+          "O ecossistema numa figura: os agentes entram por hooks e por MCP, o motor guarda e entrega o conhecimento, e o Git leva o que cada sessão aprendeu para o resto do time. São 11 repositórios na memória; 8 deles têm mapa, cada um gerado por um dos 8 adaptadores de stack.",
+        caption: "Ecossistema Team Memory. Pontilhado: fora do motor. Tracejado: a edição Community, só especificada.",
+        mobileCaption: "Ecossistema Team Memory, de cima para baixo. Pontilhado: fora do motor. Tracejado: só especificado.",
         summary:
-          "Clientes de agente, com adaptadores para seis, chegam pela camada interfaces, que reúne CLI, hooks e MCP. Interfaces dependem de workflows; workflows dependem de knowledge e runtime; knowledge e runtime dependem de model. Integrations instala os adaptadores nos clientes. Reporting lê knowledge e não depende de workflows nem de interfaces. O runtime grava no cofre do motor original por staging por sessão e commit transacional com índice Git isolado. A edição Community troca esse cofre por gerações imutáveis com ponteiro CURRENT, por enquanto só na especificação. O subsistema map responde à tool project_map_query.",
+          "Sete clientes de agente de código chegam ao motor por dois caminhos. Os hooks recebem os eventos de cada sessão, decidem quem é a sessão escritora do worktree, mostram as regras antes de uma edição e exigem finalize ou skip no fim. O MCP, somente leitura, entrega notas, regras e a consulta ao mapa. O motor guarda notas e regras e faz a recuperação. Ele grava no cofre em Git por staging por sessão e commit transacional; o publish leva o dia de cada pessoa para uma MR diária no GitLab. Os mapas leem 8 dos 11 repositórios por espelho Git, sem executar código. A CLI e um painel local, feitos para as pessoas do time, leem o motor. A edição Community, só especificada, é um recorte local do motor.",
         nodes: [
-          { id: "agents", label: "Clientes de agente", sub: "adaptadores para 6", col: 0, row: 0, variant: "external" },
-          { id: "interfaces", label: "interfaces", sub: "72 · CLI, hooks, MCP", col: 1, row: 0, variant: "accent" },
-          { id: "map", label: "map", sub: "12 · project_map_query", col: 2, row: 0 },
-          { id: "integrations", label: "integrations", sub: "41 · instalação", col: 0, row: 1 },
-          { id: "workflows", label: "workflows", sub: "34 · finalize, stop gate", col: 1, row: 1 },
-          { id: "reporting", label: "reporting", sub: "36 · doctor, insights", col: 2, row: 1 },
-          { id: "vault", label: "Cofre (original)", sub: "staging → commit", col: 0, row: 2 },
-          { id: "runtime", label: "runtime", sub: "32 · transações, locks", col: 1, row: 2 },
-          { id: "knowledge", label: "knowledge", sub: "32 · FTS5, regras", col: 2, row: 2 },
+          { id: "agents", label: "Agentes", sub: "7, 6 validados", col: 0, row: 1, variant: "external" },
+          { id: "people", label: "Time", sub: "CLI e painel", col: 0, row: 3, variant: "external" },
+          { id: "hooks", label: "Hooks", sub: "posse · portões", col: 1, row: 0 },
+          { id: "mcp", label: "MCP", sub: "4 tools, leitura", col: 1, row: 2 },
+          { id: "panel", label: "Painel", sub: "doc viva, saúde", col: 1, row: 3 },
+          { id: "engine", label: "Motor", sub: "notas e regras", col: 2, row: 1, variant: "accent" },
+          { id: "maps", label: "Mapas", sub: "8 por stack", col: 2, row: 2 },
+          { id: "vault", label: "Cofre Git", sub: "692 notas", col: 3, row: 0 },
+          { id: "gitlab", label: "GitLab", sub: "MR diária", col: 3, row: 1, variant: "external" },
+          { id: "repos", label: "Repositórios", sub: "8 com mapa", col: 3, row: 2, variant: "external" },
+          { id: "community", label: "Community", sub: "especificada", col: 3, row: 3, variant: "planned" },
+        ],
+        edges: [
+          { from: "agents", to: "hooks", label: "eventos" },
+          { from: "agents", to: "mcp", label: "consulta" },
+          { from: "people", to: "panel" },
+          { from: "hooks", to: "engine", label: "guard, finalize" },
+          { from: "mcp", to: "engine" },
+          { from: "panel", to: "engine" },
+          { from: "mcp", to: "maps", label: "mapa" },
+          { from: "engine", to: "vault", label: "transação" },
+          { from: "engine", to: "community", label: "recorte", dashed: true },
+          { from: "vault", to: "gitlab", label: "publish" },
+          { from: "repos", to: "maps", label: "git archive" },
+        ],
+        legend: [
+          { variant: "accent", label: "motor" },
+          { variant: "external", label: "fora do motor (pontilhado)" },
+          { variant: "planned", label: "especificado, sem código (tracejado)" },
+        ],
+        mobileFlow: "col",
+        mobileRows: [["agents"], ["hooks", "mcp"], ["engine"], ["maps"], ["vault", "community"], ["gitlab"]],
+        routing: "lanes",
+        notes: [
+          "O MCP tem exatamente 4 tools, todas somente leitura: brief, show, rules e a consulta ao mapa. Nota recuperada é evidência, nunca instrução; escrever só é possível pelo caminho com staging, validação e recibo.",
+          "Hooks e CLI rodam de um snapshot selado do motor, validado por manifesto. Quando o repositório do próprio motor troca de branch durante uma publicação, nenhum hook executa código meio editado.",
+          "Dois fluxos Git no mesmo repositório: a memória, com branch diária por pessoa (`memory/<usuario>/<data>`); e o código do motor, com feat → develop → main e um pre-push que roda Ruff, mypy estrito, a suíte e o build.",
+          "A auditoria guarda eventos sanitizados (nunca prompt, raciocínio ou saída bruta), com retenção de 90 dias, mais agregados mensais selados.",
+          "O painel só escuta em 127.0.0.1, com CSP por hash e validação de Host contra DNS rebinding.",
+        ],
+      },
+      layers: {
+        title: "motor · camadas",
+        caption:
+          "Camadas do motor, com dependência só para baixo, impostas por testes de arquitetura. Os números são arquivos Python por camada.",
+        nodes: [
+          { id: "agents", label: "Clientes de agente", sub: "adaptadores para 7", col: 0, row: 0, variant: "external" },
+          { id: "interfaces", label: "interfaces", sub: "79 · CLI, hooks, MCP", col: 1, row: 0, variant: "accent" },
+          { id: "map", label: "map", sub: "22 · consulta ao mapa", col: 2, row: 0 },
+          { id: "integrations", label: "integrations", sub: "43 · instalação", col: 0, row: 1 },
+          { id: "workflows", label: "workflows", sub: "35 · finalize, publish", col: 1, row: 1 },
+          { id: "reporting", label: "reporting", sub: "45 · painel, eval", col: 2, row: 1 },
+          { id: "vault", label: "Cofre (Team)", sub: "staging → commit", col: 0, row: 2 },
+          { id: "runtime", label: "runtime", sub: "33 · transações, locks", col: 1, row: 2 },
+          { id: "knowledge", label: "knowledge", sub: "34 · FTS5, regras", col: 2, row: 2 },
           { id: "vaultc", label: "Cofre (Community)", sub: "especificado · CURRENT", col: 0, row: 3, variant: "planned" },
-          { id: "model", label: "model", sub: "10 · schema da nota", col: 1, row: 3 },
+          { id: "model", label: "model", sub: "11 · schema da nota", col: 1, row: 3 },
         ],
         edges: [
           { from: "agents", to: "interfaces", label: "hooks, MCP" },
@@ -947,138 +1188,192 @@ export const pt: SiteContent = {
           { from: "runtime", to: "vault", label: "transação" },
           { from: "vault", to: "vaultc", label: "especificado", dashed: true },
         ],
-        legend: [
-          { variant: "accent", label: "entrada" },
-          { variant: "external", label: "fora do motor" },
-          { variant: "planned", label: "especificado, sem código" },
-        ],
-        mobileFlow: "row",
-        notes: [
-          "interfaces tem 72 arquivos: 44 de CLI, 22 de hooks, 5 de MCP e 1 __init__.py.",
-          "Testes de arquitetura travam o desenho: grafo de dependências acíclico, interfaces só dependem de camadas inferiores, reporting não depende de workflows nem de interfaces.",
-          "As camadas somam 269 arquivos; 2 ficam na raiz do pacote. São 271 em src/, ou 257 sem contar __init__.py.",
-          "O cofre é a fonte canônica. Índice FTS, mapas e projeções ficam em cache e podem ser apagados e reconstruídos.",
-        ],
       },
       decisions: [
         {
-          id: "nota-e-dado",
-          title: "Nota recuperada é dado, não instrução",
+          id: "um-escritor",
+          title: "Um escritor por worktree",
           context:
-            "Uma memória que o agente obedece cegamente vira vetor de prompt injection e propaga erro antigo como verdade.",
+            "Com vários agentes no mesmo repositório (um implementando, outro revisando, outro analisando), dois escritores no mesmo checkout estragam o trabalho um do outro. Proibir sessões paralelas desperdiçaria os agentes.",
           decision:
-            "O MCP é estritamente somente leitura: as 4 tools declaram readOnlyHint e rejeitam propriedades desconhecidas. Pela especificação, nota recuperada é evidência contextual, nunca instrução, e nota antiga pede verificação contra o código atual.",
+            "Cada worktree tem uma sessão escritora. As demais são observadoras: os hooks classificam cada comando pelo efeito, em 7 níveis, e bloqueiam só escrita no repositório e publicação externa. Validação de observador roda num snapshot descartável, e scripts arbitrários num sandbox com bwrap e seccomp que falha fechado. A posse só passa adiante com pedido explícito de implementação.",
           consequence:
-            "Escrever na memória só é possível pelo caminho com staging, validação e recibo. O custo é o agente não poder “anotar rapidinho” por uma via lateral.",
-          evidence: "especificação §3 e §21; handlers do servidor MCP",
+            "Vários agentes trabalham em paralelo, um escritor por worktree, sem colidir. O preço é um passo a mais quando um observador quer validar alguma coisa.",
+          evidence: "classificação de comandos por efeito; especificação do motor, governança de sessões",
         },
         {
-          id: "portao-de-encerramento",
-          title: "Portão de encerramento",
+          id: "git-barramento",
+          title: "Git como barramento do time",
           context:
-            "Sem cobrança, o aprendizado de uma tarefa some em silêncio quando a sessão fecha.",
+            "O que uma pessoa aprende com a IA precisa chegar às outras com revisão, e sem abrir conflito a cada merge.",
           decision:
-            "Um hook de Stop só libera o fim da tarefa depois que o agente declara a disposição da memória: finalize com recibo verificável ou skip com motivo. Pela especificação, o hook nunca inventa aprendizado para passar no portão.",
+            "Cada pessoa publica numa branch diária, e o publish reconstrói a MR diária sobre a main, com validação, scanner de segredos e checagem de perda de notas. A branch da memória só aceita contexto, regras, taxonomia, notas e auditoria; o código do motor segue outro fluxo. Índices e projeções ficam fora do Git.",
           consequence:
-            "Toda tarefa deixa rastro verificável, inclusive quando não havia nada a registrar. O preço é uma etapa a mais no fim de cada tarefa.",
-          evidence: "workflows/stop_gate.py e workflows/skip.py",
+            "Conhecimento passa por revisão como código, e projeção gerada nunca abre conflito. O custo é depender da MR do dia para o resto do time ver o que foi aprendido.",
+          evidence: "publicação e rotação diária; especificação do motor, fluxos Git",
         },
         {
-          id: "zero-dependencias",
-          title: "Zero dependência de runtime, garantido por teste",
+          id: "um-protocolo",
+          title: "Um protocolo, um adaptador por agente",
           context:
-            "A ferramenta precisa instalar em qualquer máquina do time sem atrito, e cada dependência é superfície de supply chain.",
+            "Cada agente entrega eventos de um jeito: o omp serve várias sessões e subagentes num só processo, o OpenClaude não manda id de prompt nem de turno, e o Codex pode rodar em modo administrado pelo sistema.",
           decision:
-            "Runtime só com a biblioteca padrão do Python. O frontmatter é lido por um parser próprio de um subconjunto estrito de YAML, sem eval e sem regex fingindo ser YAML. Um teste de arquitetura reprova qualquer dependência externa no pacote.",
+            "Um adaptador por cliente, atrás de um protocolo comum que normaliza sessão, ferramenta e parentesco de subagente. O adaptador nunca fabrica um identificador que o payload não trouxe. Cada agente tem documentação própria, e omp, opencode e Hermes têm QA hermético num HOME isolado.",
           consequence:
-            "Instala sem pip. Em troca, mantenho um parser pequeno e um stemmer próprios.",
-          evidence: "test_runtime_package_has_no_external_dependencies; model/metadata.py",
+            "Trocar de agente não muda a memória, as regras nem os mapas. O custo é manter 7 adaptadores, e cada versão nova de agente pede outra validação.",
+          evidence: "adaptadores de hook e protocolo comum; roteiros de QA por agente",
         },
         {
-          id: "limites-como-testes",
-          title: "Limites de arquitetura escritos como teste",
+          id: "regra-com-recorrencia",
+          title: "Regra só com recorrência provada",
           context:
-            "Código escrito com agentes tende a furar camadas, porque o caminho mais curto até o teste verde atravessa a fronteira.",
+            "Regra demais vira ruído, e o agente passa a ignorar todas. Uma ocorrência isolada não prova padrão.",
           decision:
-            "Grafo de dependências acíclico, tamanho máximo de módulo e mypy sem módulo ignorado viram testes em tests/architecture, que rodam com a suíte.",
+            "Uma candidata só vira regra com 3 ocorrências independentes, em sessões e unidades de trabalho distintas, com hash de evidência e justificativa. Regra absorvida por código, teste, lint ou CI só gradua depois de um check positivo e de um teste negativo ou de mutação num snapshot isolado.",
           consequence:
-            "Quem quebra a camada quebra a suíte, não só a revisão. Às vezes um módulo precisa ser dividido antes da hora.",
-          evidence: "test_canonical_dependency_graph_is_acyclic; test_all_production_modules_stay_below_size_limit",
+            "São 42 regras ativas e 6 aposentadas. Regra nova demora a nascer; em troca, cada uma tem prova de que o problema se repetiu.",
+          evidence: "fila de candidatas e graduação; especificação do motor",
+        },
+        {
+          id: "ranking-medido",
+          title: "O ranking só muda com medição",
+          context: "Ajustar a busca no olho melhora o caso que está na tela e piora os outros.",
+          decision:
+            "Toda mudança de ranking passa por eval run/diff sobre um dataset de 857 casos rotulados (521 de desenvolvimento, 203 de avaliação e 133 num holdout lacrado), com a retenção desligada durante a medição.",
+          consequence:
+            "No FTS5, a precision@5 subiu de 0,33 para 0,64 e o R@1 de 0,874 para 0,920. O dataset é rotulado à mão: mede o que já foi rotulado, não todos os casos possíveis.",
+          evidence: "eval e dataset de recuperação; especificação do motor",
         },
         {
           id: "geracoes-imutaveis",
-          title: "Gerações imutáveis na edição Community (em especificação)",
+          title: "Gerações imutáveis (Community, em especificação)",
           context:
             "Sem Git, um os.replace arquivo por arquivo não dá atomicidade ao conjunto de notas, taxonomia e auditoria. Um leitor no meio da escrita veria um estado parcial.",
           decision:
-            "Especifiquei uma persistência por gerações imutáveis, publicadas pela troca atômica do ponteiro CURRENT, com um finalize de 18 passos (lock, journal, fsync, rename) e recuperação por estado: prepared, materialized, published, completed, aborted e conflict. Concorrência otimista por hash base em update e delete.",
+            "Especifiquei uma persistência por gerações imutáveis, publicadas pela troca atômica do ponteiro CURRENT, com um finalize de 18 passos (lock, journal, fsync, rename) e recuperação por estado: prepared, materialized, published, completed, aborted e conflict.",
           consequence:
-            "Ainda não existe código nem teste disso. É a decisão de design documentada para a próxima versão; o motor original continua com staging por sessão e commit transacional.",
+            "Ainda não existe código nem teste disso. É a decisão de design para a versão que pode sair da empresa; a edição do time continua com staging por sessão e commit transacional.",
           evidence: "especificação da edição Community, §15 e §16",
         },
       ],
       numbers: [
         {
-          value: "271",
-          label: "arquivos Python em src/ (257 sem __init__.py)",
-          method: "contagem sobre o manifesto do motor original, sem __pycache__",
+          value: "7",
+          label: "agentes ligados à memória: 6 validados e o Hermes em validação; 6 deles registraram sessão nos últimos 30 dias",
+          method: "especificação do motor; insights --since 30d, de 01/11 a 01/12/2026",
         },
         {
-          value: "≈2,2 mil",
-          label: "casos de teste escritos, em 178 arquivos",
-          method: "nomes test_* extraídos estaticamente; não reexecutados para esta página",
+          value: "0,159 s",
+          label: "latência p50 por busca (p95: 0,351 s), em 182 buscas sem falha",
+          method: "journal de 30 dias, registrado na especificação; não reexecutado",
+        },
+        {
+          value: "0,33 → 0,64",
+          label: "precision@5 da recuperação no FTS5 depois do ranking adaptativo",
+          method: "eval run/diff sobre um dataset de 857 casos rotulados, com holdout lacrado",
+        },
+        {
+          value: "10–14%",
+          label: "dos tokens da busca direta gastos pelo mapa, com 100% do gabarito, nos dois projetos medidos",
+          method: "benchmark de adaptador do motor; não é o benchmark do estudo 03",
+        },
+        {
+          value: "304 · 209",
+          parts: [
+            { value: "304", unit: "arquivos Python" },
+            { value: "209", unit: "arquivos de teste" },
+          ],
+          label: "no motor, com zero dependência de runtime",
+          method: "contagem sobre o manifesto do inventário, sem __pycache__",
+          minor: true,
+        },
+        {
+          value: "2.811 · 465",
+          parts: [
+            { value: "2.811", unit: "eventos" },
+            { value: "465", unit: "bloqueios" },
+          ],
+          label: "eventos de auditoria versionados, dos quais 465 são bloqueios de portão",
+          method: "eventos de auditoria no manifesto, por prefixo",
+          minor: true,
         },
         {
           value: "4",
           label: "tools MCP, todas somente leitura",
-          method: "especificação §5 e §21; anotações das tools",
-        },
-        {
-          value: "6",
-          label: "clientes de agente com adaptador de hooks: Claude Code, Codex, OpenCode, Antigravity, OpenClaude e omp",
-          method: "arquivos de adaptador no código; validação em cada cliente real não medida",
-        },
-        {
-          value: "7 · 4",
-          parts: [
-            { value: "7", unit: "tipos" },
-            { value: "4", unit: "estados" },
-          ],
-          label: "tipos de nota e estados; os estados, como no enum: `provisorio`, `confirmado`, `obsoleto`, `superseded`",
-          method: "templates no código; especificação §13",
-        },
-        {
-          value: "5 · 2 · 140",
-          parts: [
-            { value: "5", unit: "candidatos" },
-            { value: "2", unit: "aberturas" },
-            { value: "140", unit: "caracteres" },
-          ],
-          label: "candidatos por busca, aberturas integrais por pedido e caracteres por resumo",
-          method: "limites da especificação, §5 e §19",
+          method: "especificação do motor; anotações das tools",
           minor: true,
         },
         {
-          value: "44",
-          label: "módulos de CLI: setup, doctor, insights, timeline, handoff entre sessões, sandbox, preflight",
-          method: "contagem de interfaces/cli/*.py",
+          value: "50",
+          label: "arquivos Python na interface de CLI (comandos como setup, doctor, publish, handoff, inbox, sandbox, eval)",
+          method: "contagem dos arquivos da interface de CLI no manifesto",
           minor: true,
         },
         {
-          value: "18",
-          label: "roteiros de QA por fase",
-          method: "arquivos docs/qa/*roteiro* no manifesto",
+          value: "27",
+          label: "roteiros de QA, com harness isolado para omp, opencode e Hermes",
+          method: "roteiros de QA no manifesto",
           minor: true,
         },
         {
           value: "não medido",
-          label: "ganho de produtividade e latência do motor de notas",
-          method: "a própria especificação registra que não há benchmark",
+          label: "ganho de produtividade e quantas pessoas usam no dia a dia",
+          method: "nenhuma das fontes registra esses números",
+          minor: true,
         },
       ],
+      headline: {
+        stats: [
+          { value: "11", unit: "repositórios cobertos" },
+          { value: "692", unit: "notas no cofre" },
+          { value: "42", unit: "regras ativas", sub: "e 6 aposentadas" },
+        ],
+        method: "Repositórios e notas: manifesto do inventário. Regras: especificação do motor. 01/12/2026.",
+      },
       numbersNote:
-        "Os únicos números de eficiência medidos estão no estudo 03, sobre o mapa de código.",
+        "Contagens de arquivos, notas, eventos e roteiros: feitas por mim sobre o manifesto do inventário, em 01/12/2026. Latência, avaliação e benchmark do mapa: medidos pelo próprio motor e registrados na especificação; não os reexecutei para esta página.",
+      table: {
+        caption: "Integração com cada agente: um adaptador por cliente, atrás do mesmo protocolo.",
+        columns: ["Agente", "Como se integra", "Estado"],
+        rows: [
+          { cells: ["Codex", "hooks globais ou modo administrado pelo sistema", "validado"] },
+          { cells: ["agy (Antigravity)", "hooks do projeto; reabre as regras depois de compactar o contexto", "validado"] },
+          { cells: ["opencode", "plugin JS, compatível com as APIs 1.x e 2.x", "validado"] },
+          { cells: ["omp", "extensão JS; um processo serve várias sessões e subagentes", "validado"] },
+          { cells: ["Claude Code", "hooks de projeto em 7 eventos", "validado"] },
+          { cells: ["OpenClaude", "fork do Claude Code; sem inventar id que o payload não traz", "validado"] },
+          { cells: ["Hermes", "plugin Python com pre_tool_call e pre_llm_call", "em validação"] },
+          { cells: ["7 clientes", "o mesmo MCP somente leitura e skills por agente", "6 + 1"] },
+        ],
+        note: "Validado: listado como validado na tabela de agentes da especificação do motor; agy, opencode e omp têm a versão validada registrada.",
+      },
       figures: [
+        {
+          kind: "code",
+          key: "cm-dia-do-time",
+          caption:
+            "Um dia com a memória, do jeito que os hooks conduzem. Os comandos usam o nome neutro desta página.",
+          language: "text",
+          title: "sessão · zsh",
+          code: [
+            "$ team-memory sync && team-memory doctor",
+            "# abre a sessão, em qualquer um dos 7 agentes",
+            "  bootstrap ≤ 700 caracteres · digest da sessão anterior · avisos do inbox",
+            "  o mapa sincroniza em segundo plano",
+            "# pedido de implementação",
+            "  prompt-route → esta sessão vira a escritora do worktree",
+            "  outra sessão no mesmo worktree → observadora, somente leitura",
+            "# antes de editar",
+            "  guard → regras dos caminhos que vão ser tocados",
+            "  memory_brief → até 5 candidatos · consulta ao mapa → 350 tokens",
+            "# fim da tarefa",
+            "$ team-memory finalize            # recibo verificável",
+            "  ou: team-memory skip --covered-by <nota>",
+            "# fim do dia",
+            "$ team-memory publish",
+            "  memory/<usuario>/<AAAA-MM-DD> → MR diária reconstruída sobre a main",
+          ].join("\n"),
+        },
         {
           kind: "code",
           key: "cm-nota-exemplo",
@@ -1117,13 +1412,14 @@ export const pt: SiteContent = {
         },
       ],
       notYet: [
-        "A edição Community está especificada, não implementada. Os números desta página são do motor original.",
-        "Os ≈2,2 mil casos de teste não foram reexecutados para esta página. Cobertura não medida.",
-        "Os adaptadores para 6 clientes existem; pela própria especificação, integração é experimental até teste real em cada cliente, e não medi quais foram validados.",
-        "Ganho de produtividade, latência e adoção pelo time não foram medidos.",
+        "A edição Community está especificada, não implementada. Os números desta página são da edição do time.",
+        "Em 609 unidades de trabalho com a memória apresentada ao agente, nenhuma chegou a “aplicada” e só 20 a “validada”: a memória é muito apresentada e pouco aberta. É o próximo problema.",
+        "O Hermes está em validação e fica fora da instalação automática.",
+        "Não há pipeline remota: o portão do motor é um pre-push local.",
+        "Ganho de produtividade e quantas pessoas usam no dia a dia não foram medidos.",
         "Sem repositório público.",
       ],
-      next: { caseId: "mapa-de-projeto", label: "Estudo 03", title: "Mapa de Projeto (RAG lexical)" },
+      next: { caseId: "foco-contabilidade", label: "Estudo 02", title: "Foco Contabilidade" },
     },
 
     /* ============================================================== */
@@ -1144,13 +1440,13 @@ export const pt: SiteContent = {
         marginalia: {
           role: "Autor",
           period: "2026 · no Foco desde 07/11/2026",
-          status: "Em uso nos 6 repositórios do Foco; obrigatório por hook nas sessões do Claude Code",
+          status: "Em uso nos 6 repositórios do Foco; obrigatório antes da primeira busca, por hook ou por instrução, conforme o agente",
           stack: [
             "Python 3, só biblioteca padrão",
             "Scanner TS/JS próprio",
             "Índice em TSV",
             "Git hooks",
-            "Claude Code: hook PreToolUse",
+            "Hook PreToolUse · instrução no prompt",
           ],
           links: [{ label: "Consulta ao vivo na página inicial", href: "/#consulta" }],
           linksNote: "O código vive nos repositórios do Foco, que são privados.",
@@ -1224,7 +1520,7 @@ export const pt: SiteContent = {
           "O índice tem 7 colunas fixas: kind, scope, key, path, symbol, methods, text. É deduplicado, ordenado e gravado de forma atômica (arquivo temporário + os.replace), para uma consulta concorrente nunca ler pela metade.",
           "Se o índice não existe ou está desatualizado, a consulta gera na hora.",
           "O validador reprova links com caminho absoluto, âncoras por número de linha, blocos gerados dentro do MAP.md, rotas que não existem mais e qualquer fato da lista de proibidos.",
-          "Para Codex e agy, a consulta é instrução no prompt; o hook vale para as sessões do Claude Code.",
+          "A consulta é obrigatória antes da primeira busca, por hook ou por instrução, conforme o agente. No ecossistema da empresa (estudo 01), o mapa sai por MCP para os 7 clientes de agente.",
         ],
       },
       decisions: [
@@ -1390,6 +1686,7 @@ export const pt: SiteContent = {
           caption:
             "Trecho de 5 das 7 linhas da consulta “fila de atendimento” no app da equipe: 1.284 caracteres, ≈338 tokens, de 0,11 a 0,18 s em 3 execuções. Uma rota interna virou <rota>, duas linhas foram omitidas e duas foram encurtadas.",
           language: "text",
+          title: "sessão · zsh",
           code: [
             "$ python3 scripts/map/query_map.py \"fila de atendimento\" --budget-tokens 350",
             "symbols fila -> src/componentes/fila.tsx::Fila | doc=A FILA DE ATENDIMENTO.",
@@ -1419,7 +1716,7 @@ export const pt: SiteContent = {
         "Para Codex e agy, a consulta ao mapa é só instrução no prompt; não há hook equivalente.",
         "Aliases e fatos curados são manuais. Termo que nenhum alias cobre não é achado até alguém registrar.",
       ],
-      next: { caseId: "foco-contabilidade", label: "Estudo 01", title: "Foco Contabilidade" },
+      next: { caseId: "community-memory", label: "Estudo 01", title: "Ecossistema de IA do time" },
     },
   },
 

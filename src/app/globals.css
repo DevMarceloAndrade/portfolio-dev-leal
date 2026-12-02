@@ -570,6 +570,8 @@
     --btn-slot: 1.4rem;
     gap: 0.5rem;
     font-size: 0.8125rem;
+    /* No tamanho pequeno o 0.04em do .btn some no arredondamento ("Pausarfaixa"). */
+    word-spacing: 0.12em;
   }
   .btn-sm .btn-glyph {
     font-size: 0.875rem;
@@ -613,7 +615,7 @@
   font-size: 0.875rem;
   transform: translateY(-200%);
   transition: transform 160ms var(--curve-out-expo);
-  &:focus,
+  /* Só com foco de teclado: toque ou clique não deixam a pílula à vista. */
   &:focus-visible {
     transform: translateY(0);
   }

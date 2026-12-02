@@ -33,14 +33,31 @@ type Item = {
   run: () => void | "keep";
 };
 
+/* ------------------------------------------------------- palavras-chave */
+
+const AGENTS_KW = "codex agy antigravity gemini opencode omp oh-my-pi claude claude-code openclaude hermes agentes agents ia ai";
+/** Termos que levam a cada seção além do nome e da âncora (PT e EN juntos). */
+const SECTION_KW: Record<string, string> = {
+  trabalho: "estudos casos work cases projetos projects",
+  metodo: `${AGENTS_KW} pipeline protocolo protocol worktree gate memoria memory hooks mcp`,
+  trajetoria: "experiencia experience carreira career sga empresa company api firebase aws ec2 dynamodb cognito nfc-e nfce atualizador updater dashboards pedidos orders restaurante restaurant",
+  stack: "tecnologias technologies nestjs next react python aws firebase dynamodb postgresql nfc-e nfs-e",
+};
+/** Termos de cada estudo além do número. */
+const CASE_KW: Record<string, string> = {
+  "community-memory": `${AGENTS_KW} ecossistema ecosystem memoria memory hooks mcp time team mapas maps gitlab`,
+  "foco-contabilidade": "foco contabilidade accounting nestjs nfs-e nfse expo electron tino fator r",
+  "mapa-de-projeto": "mapa map rag lexical tokens benchmark",
+};
+
 /* ------------------------------------------------------------- fuzzy */
 
 type Match = { score: number; marks: number[] };
 
 /** Subsequência com bônus para início de palavra e sequência contígua. */
-function subseq(hay: string, needle: string): Match | null {
+function subseq(hay: string, needle: string, start = 0): Match | null {
   let score = 0;
-  let from = 0;
+  let from = start;
   let prev = -2;
   const marks: number[] = [];
   for (const ch of needle) {
@@ -55,6 +72,20 @@ function subseq(hay: string, needle: string): Match | null {
   return { score, marks };
 }
 
+/**
+ * A subsequência gulosa pega a primeira letra que achar ("h" de "oh-my-pi"
+ * antes de "hermes"); por isso também tenta começar em cada ocorrência
+ * literal do termo e fica com a melhor pontuação.
+ */
+function best(hay: string, needle: string): Match | null {
+  let top = subseq(hay, needle);
+  for (let i = hay.indexOf(needle); i !== -1; i = hay.indexOf(needle, i + 1)) {
+    const m = subseq(hay, needle, i);
+    if (m && (!top || m.score > top.score)) top = m;
+  }
+  return top;
+}
+
 function fuzzy(item: Item, q: string): Match | null {
   const words = q.split(/\s+/).filter(Boolean);
   if (words.length === 0) return { score: 0, marks: [] };
@@ -62,14 +93,15 @@ function fuzzy(item: Item, q: string): Match | null {
   const hay = `${label} ${fold(item.keywords)}`;
   let total = 0;
   for (const w of words) {
-    const m = subseq(hay, w);
-    if (!m) return null;
+    const m = best(hay, w);
+    // Letras soltas (o-m-p espalhado em "Copiar o link") não contam como resultado.
+    if (!m || m.score < w.length * 2.5) return null;
     total += m.score;
   }
   // Marcas só no rótulo, para destacar o que casou.
   const marks = new Set<number>();
   for (const w of words) {
-    const m = subseq(label, w);
+    const m = best(label, w);
     if (m) m.marks.forEach((i) => marks.add(i));
   }
   if (label.startsWith(words.join(" "))) total += 6;
@@ -158,7 +190,7 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
         hint: `#${sec.anchor}`,
         glyph: "§",
         tone: "text-cyan",
-        keywords: `${sec.anchor} ${sec.id}`,
+        keywords: `${sec.anchor} ${sec.id} ${SECTION_KW[sec.id] ?? ""}`,
         run: () => go(sec.href),
       });
     for (const c of data.cases)
@@ -169,7 +201,7 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
         hint: c.period,
         glyph: c.number,
         tone: "text-magenta",
-        keywords: `${c.id} ${c.number} estudo case study`,
+        keywords: `${c.id} ${c.number} estudo case study ${CASE_KW[c.id] ?? ""}`,
         run: () => router.push(c.href),
       });
     for (const v of data.showcase)
@@ -269,7 +301,7 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
         label: t.label,
         glyph: "$",
         tone: "text-lime",
-        keywords: `${t.cmd} terminal`,
+        keywords: `${t.cmd} terminal ${t.keywords ?? ""}`,
         run: () => runCommand(t.cmd),
       });
     return list;
@@ -278,16 +310,29 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
   const results = useMemo(() => {
     const fq = fold(q.trim());
     if (!fq) return items.map((item) => ({ item, marks: [] as number[] }));
-    const hits = items
+    const words = fq.split(/\s+/).filter(Boolean);
+    // Termo inteiro no começo de uma palavra ("omp", não o "omp" de "compartilhar").
+    const literal = (item: Item) => {
+      const hay = fold(`${item.label} ${item.keywords}`);
+      return words.every((w) => {
+        for (let i = hay.indexOf(w); i !== -1; i = hay.indexOf(w, i + 1)) {
+          if (i === 0 || /[\s\-·/—(]/.test(hay[i - 1] ?? "")) return true;
+        }
+        return false;
+      });
+    };
+    const all = items
       .map((item) => ({ item, m: fuzzy(item, fq) }))
-      .filter((r): r is { item: Item; m: Match } => r.m !== null)
+      .filter((r): r is { item: Item; m: Match } => r.m !== null);
+    // Se algum resultado tem o termo por inteiro, as letras espalhadas saem.
+    const hits = (all.some((r) => literal(r.item)) ? all.filter((r) => literal(r.item)) : all)
       // Sugestões de terminal só quando o termo aparece de fato nelas (nada de letras espalhadas).
       .filter((r) => r.item.group !== "terminal" || fold(`${r.item.label} ${r.item.keywords}`).includes(fq))
       .sort((a, b) => b.m.score - a.m.score);
     // Corta os casamentos fracos (letras espalhadas) e agrupa por grupo,
     // na ordem do melhor resultado de cada grupo.
-    const best = hits[0]?.m.score ?? 0;
-    const strong = hits.filter((h) => h.m.score >= best * 0.45);
+    const topScore = hits[0]?.m.score ?? 0;
+    const strong = hits.filter((h) => h.m.score >= topScore * 0.45);
     const order: Group[] = [];
     for (const h of strong) if (!order.includes(h.item.group)) order.push(h.item.group);
     return order.flatMap((g) => strong.filter((h) => h.item.group === g).map(({ item, m }) => ({ item, marks: m.marks })));
@@ -407,7 +452,18 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
               spellCheck={false}
               className="h-14 min-w-0 flex-1 bg-transparent text-base text-text caret-lime outline-none placeholder:text-text-3 focus-visible:shadow-none focus-visible:outline-none"
             />
-            <kbd className={styles.kbd}>esc</kbd>
+            {/* Teclado: "esc" como dica. Toque: um botão × de verdade, com nome acessível. */}
+            <kbd className={`${styles.kbd} ${styles.keyOnly}`}>esc</kbd>
+            <button
+              type="button"
+              onClick={closePalette}
+              aria-label={s.closeLabel}
+              className={`${styles.touchOnly} -mr-2 h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-2 hover:text-text`}
+            >
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                <path d="m4 4 8 8M12 4l-8 8" />
+              </svg>
+            </button>
           </div>
 
           <div
@@ -453,16 +509,16 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
           </div>
 
           <div className="relative z-[1] flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2.5 text-[11px] text-text-3">
-            <span className="flex items-center gap-1.5">
+            <span className={`${styles.keyOnly} items-center gap-1.5`}>
               <kbd className={styles.kbd}>↑</kbd>
               <kbd className={styles.kbd}>↓</kbd>
               {s.hints.navigate}
             </span>
-            <span className="flex items-center gap-1.5">
+            <span className={`${styles.keyOnly} items-center gap-1.5`}>
               <kbd className={styles.kbd}>↵</kbd>
               {s.hints.select}
             </span>
-            <span className="flex items-center gap-1.5">
+            <span className={`${styles.keyOnly} items-center gap-1.5`}>
               <kbd className={styles.kbd}>esc</kbd>
               {s.hints.close}
             </span>

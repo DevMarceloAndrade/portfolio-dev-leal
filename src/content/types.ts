@@ -221,6 +221,46 @@ export interface MethodStep {
   outline?: string[];
   /** Números medidos deste passo, mostrados na margem ao lado dele. */
   notes?: Metric[];
+  /** Papel deste passo ("dono", "implementador"...). É o que aparece sob o nó. */
+  role: string;
+  /** Quem ocupou o papel no Foco (agentes ou "eu"). Acende o passo quando o agente é escolhido. */
+  agents?: string[];
+}
+
+/** Um agente de código da faixa do Método e do comando `agentes`. */
+export interface AgentInfo {
+  id: string;
+  name: string;
+  /** Monograma de 2–3 letras da ficha. */
+  mono: string;
+  /** Uma linha para a listagem curta do terminal. */
+  short: string;
+  /** "ok": integração homologada na memória do time; "testing": em homologação. */
+  status: "ok" | "testing";
+  /** Tipo de integração com a memória do time (o rótulo curto da ficha). */
+  integration: string;
+  /** Papéis que já ocupou. */
+  roles: string[];
+  /** Onde entra, uma linha por contexto ("Foco: …", "Empresa: …"). */
+  where: { context: string; text: string }[];
+}
+
+export interface AgentRail {
+  title: string;
+  hint: string;
+  legend: { ok: string; testing: string };
+  items: AgentInfo[];
+  note: string;
+  /** Dica quando o agente entrou em passos do Foco ({name}). */
+  hintSteps: string;
+  /** Dica quando o agente não entrou no Foco ({name}). */
+  hintNoSteps: string;
+  /** Rótulos fixos das três linhas do detalhe (iguais para todos os agentes). */
+  rows: { role: string; foco: string; company: string };
+  /** Quando a linha não se aplica ao agente. */
+  none: string;
+  /** Linha "No Foco" de um agente que não entrou no Foco. */
+  noneFoco: string;
 }
 
 export interface MethodSection {
@@ -231,7 +271,11 @@ export interface MethodSection {
   notesTitle: string;
   /** Rótulo das notas logo abaixo do passo (celular), ex.: "Medido". */
   measuredLabel: string;
-  roles: { who: string; does: string }[];
+  /** Agentes com que trabalho: faixa entre o lead e o pipeline. */
+  agents: AgentRail;
+  roles: { who: string; does: string; agents?: string[] }[];
+  /** Linha abaixo dos papéis. */
+  rolesNote?: string;
   gate: { title: string; sequence: string[]; note: string };
   evolution: string;
   caseLink: LinkItem;
@@ -245,8 +289,26 @@ export interface Experience {
   startYear: number;
   role: string;
   org?: string;
+  /** Descritor curto e neutro da organização (porte/setor), sem nome de produto. */
+  orgNote?: string;
   summary: string;
   points: string[];
+  /** Times e projetos, descritos só por função. */
+  projects?: {
+    title: string;
+    items: {
+      /** Domínio, em caixa-alta mono ("API · FIREBASE"). */
+      label: string;
+      what: string;
+      tags: string[];
+      /** Tags que são diferencial (AWS, NFC-e): chip com acento. */
+      key?: string[];
+      /** Linha principal do cargo (ecossistema, mapas): vem primeiro, com acento. */
+      highlight?: boolean;
+      when?: string;
+      link?: LinkItem;
+    }[];
+  };
   link?: LinkItem;
 }
 
@@ -360,6 +422,11 @@ export interface Architecture {
    * Sem ela, vale `mobileFlow`.
    */
   mobileRows?: string[][];
+  /**
+   * "lanes": sem barramento de entrada (fan-in); cada ligação que chega a um
+   * mesmo nó tem o próprio corredor, e o rótulo das retas fica junto do destino.
+   */
+  routing?: "lanes";
   notes: string[];
 }
 
@@ -375,12 +442,24 @@ export interface Decision {
 }
 
 /** Parágrafo com cabeça embutida opcional e, opcionalmente, uma nota de margem. */
-export type Paragraph = string | { head?: string; text: string; note?: string };
+export type Paragraph =
+  | string
+  | {
+      head?: string;
+      text: string;
+      note?: string;
+      /** Detalhe recolhido num <details> (o cartão fica com 2–3 linhas). */
+      more?: string;
+      /** Camada da abordagem; um subtítulo abre cada camada nova. */
+      layer?: string;
+      /** Marco da régua de evolução (índice em `evolution.steps`): os cartões ficam sob o marco. */
+      stage?: number;
+    };
 
 export type Figure =
   /** Alt e legenda por idioma vêm de `figures.ts` (manifesto das capturas). */
   | { kind: "image"; key: string }
-  | { kind: "code"; key: string; caption: string; language: string; code: string };
+  | { kind: "code"; key: string; caption: string; language: string; code: string; /** Cabeçalho da janela no lugar da linguagem (ex.: "sessão · zsh"). */ title?: string };
 
 export interface DataTable {
   caption: string;
@@ -397,9 +476,17 @@ export interface CaseStudy {
   header: CaseHeader;
   problem: string[];
   approach: Paragraph[];
+  /** Régua de evolução acima da abordagem (marcos em ordem). */
+  evolution?: { title: string; steps: { label: string; sub?: string }[] };
+  /** Rótulo do <details> dos cartões da abordagem. */
+  approachMore?: string;
   architecture: Architecture;
+  /** Grafo de camadas do motor (figura interativa), quando o estudo tem um. */
+  layers?: { title: string; caption: string; nodes: DiagramNode[]; edges: DiagramEdge[] };
   decisions: Decision[];
   numbers: Metric[];
+  /** Régua de números grandes (um número, uma legenda) antes dos cartões. */
+  headline?: { stats: { value: string; unit: string; sub?: string }[]; method: string };
   numbersNote?: string;
   table?: DataTable;
   figures: Figure[];

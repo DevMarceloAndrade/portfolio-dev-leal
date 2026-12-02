@@ -17,8 +17,6 @@ export type MemoryLayersStrings = {
   play: string;
 };
 
-const W = 300;
-const H = 248;
 const BW = 88;
 const BH = 42;
 const cx = (n: DiagramNode) => n.col * 100 + 50;
@@ -51,22 +49,32 @@ function pathOf(a: DiagramNode, b: DiagramNode): string {
 }
 
 /**
- * Camadas do motor do Community Memory como um grafo de dependências vivo:
- * pulsos descem pelos fios (depende de), a camada em foco acende o que usa e
- * quem a usa, e a largura da barra é a contagem real de arquivos por camada.
+ * Grafo vivo em caixas: as camadas do motor da memória (estudo 01) ou o
+ * ecossistema do time (cena 02 da home). Pulsos correm pelos fios, a peça em
+ * foco acende com quem fala, e, quando o rótulo traz contagem ("79 · …"), a
+ * barra mostra a contagem real de arquivos por camada.
+ * A grade vem dos dados: 100 unidades por coluna e 62 por linha.
  */
 export function MemoryLayers({
   nodes,
   edges,
   strings,
+  tour,
 }: {
   nodes: DiagramNode[];
   edges: DiagramEdge[];
   strings: MemoryLayersStrings;
+  /** Ordem do passeio automático; sem ela, as peças com contagem. */
+  tour?: string[];
 }) {
   const reduced = usePrefersReducedMotion();
+  const W = (Math.max(...nodes.map((n) => n.col)) + 1) * 100;
+  const H = (Math.max(...nodes.map((n) => n.row)) + 1) * 62;
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
-  const order = useMemo(() => nodes.filter((n) => fileCount(n.sub) !== null).map((n) => n.id), [nodes]);
+  const order = useMemo(
+    () => tour?.filter((id) => byId.has(id)) ?? nodes.filter((n) => fileCount(n.sub) !== null).map((n) => n.id),
+    [nodes, tour, byId],
+  );
   const maxFiles = useMemo(() => Math.max(...nodes.map((n) => fileCount(n.sub) ?? 0), 1), [nodes]);
   const [active, setActive] = useState<string>(order[0] ?? nodes[0].id);
   const [touched, setTouched] = useState(false);
@@ -218,14 +226,19 @@ export function MemoryLayers({
             ) : null}
           </p>
           <dl className={styles.rels}>
-            <div>
-              <dt>{strings.dependsOn}</dt>
-              <dd>{deps.length ? deps.join(", ") : "—"}</dd>
-            </div>
-            <div>
-              <dt>{strings.usedBy}</dt>
-              <dd>{users.length ? users.join(", ") : "—"}</dd>
-            </div>
+            {/* Linha vazia some (um "—" solitário parecia dado faltando). */}
+            {deps.length ? (
+              <div data-rel="deps">
+                <dt>{strings.dependsOn}</dt>
+                <dd>{deps.join(", ")}</dd>
+              </div>
+            ) : null}
+            {users.length ? (
+              <div data-rel="users">
+                <dt>{strings.usedBy}</dt>
+                <dd>{users.join(", ")}</dd>
+              </div>
+            ) : null}
           </dl>
         </div>
       </div>

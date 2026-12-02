@@ -6,7 +6,7 @@ import type { CaseId, Metric, WorkIndexEntry } from "@/content/types";
 import type { Locale } from "@/lib/i18n";
 import { Magnetic, Reveal, RevealItem, SpotlightCard } from "@/components/fx";
 import { FocoShowcase } from "@/components/showcase/foco-showcase";
-import { MapaVisual, MemoryVisual } from "@/components/showcase/case-visuals";
+import { EcosystemVisual, MapaVisual } from "@/components/showcase/case-visuals";
 import { MetricBlock } from "./metric";
 import { SectionHead } from "./section-head";
 import styles from "./scenes.module.css";
@@ -51,7 +51,7 @@ function FocoVisual({ lang }: { lang: Locale }) {
 
 const VISUALS: Record<CaseId, (p: { lang: Locale }) => React.ReactNode> = {
   "foco-contabilidade": FocoVisual,
-  "community-memory": MemoryVisual,
+  "community-memory": EcosystemVisual,
   "mapa-de-projeto": MapaVisual,
 };
 
@@ -79,7 +79,14 @@ function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; in
   const href = casePath(lang, entry.caseId);
 
   return (
-    <li aria-labelledby={titleId} className="relative" style={{ "--accent": accent.css } as CSSProperties}>
+    // Do segundo estudo em diante, cada cartão pula o layout até chegar perto da
+    // vista: a seção encosta no hero e, com o content-visibility só nela, o
+    // celular montava os três cartões (~8 mil px) antes da primeira pintura.
+    <li
+      aria-labelledby={titleId}
+      className={index > 0 ? "cv-auto relative" : "relative"}
+      style={{ "--accent": accent.css, ...(index > 0 ? { "--cv-h": "1900px" } : null) } as CSSProperties}
+    >
       <SpotlightCard
         color={accent.spot}
         size={560}

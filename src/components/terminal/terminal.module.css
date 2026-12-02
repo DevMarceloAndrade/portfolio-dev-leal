@@ -88,6 +88,16 @@
   mask-image: linear-gradient(to bottom, #000 calc(100% - 3.25rem), rgb(0 0 0 / 0.08) calc(100% - 0.5rem));
 }
 
+/* Rolada para baixo: a linha que passa sob a barra de título some num degradê curto. */
+.output[data-scrolled] {
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem);
+}
+.output[data-scrolled][data-more] {
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 3.25rem), rgb(0 0 0 / 0.08) calc(100% - 0.5rem));
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 3.25rem), rgb(0 0 0 / 0.08) calc(100% - 0.5rem));
+}
+
 .entryIn {
   animation: entry-in 260ms var(--curve-out-expo) both;
 }
@@ -351,6 +361,22 @@
   font-size: 0.6875rem;
   line-height: 1.25rem;
   color: var(--text-2);
+}
+
+/* Dicas de teclado só onde há teclado; em tela de toque, o botão × no lugar. */
+.keyOnly {
+  display: inline-flex;
+}
+.touchOnly {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .keyOnly {
+    display: none;
+  }
+  .touchOnly {
+    display: inline-flex;
+  }
 }
 
 /* Lista com mais itens abaixo: esmaece o fim para indicar rolagem. */

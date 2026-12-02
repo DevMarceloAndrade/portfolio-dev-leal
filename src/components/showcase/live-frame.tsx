@@ -38,11 +38,16 @@ const SANDBOX =
  *
  * Rolagem: até o visitante clicar no site, um escudo transparente o cobre e a
  * roda rola a página do portfólio. Depois do clique, o site recebe o ponteiro;
- * sair da moldura com o ponteiro, tocar fora dela, focar algo do lado de cá ou
- * o botão "Sair do site" (Esc, com o foco nele) põem o escudo de volta. O foco nunca
- * é empurrado para dentro do iframe (de outra origem, ele engoliria o Esc).
- * Quando o próprio visitante põe o foco lá (clique ou Tab no site), a faixa
- * para de anunciar o Esc e aponta só as saídas que funcionam.
+ * clicar fora da moldura, focar algo do lado de cá ou o botão "Soltar o site"
+ * (Esc, com o foco do lado de cá) põem o escudo de volta. Tirar o ponteiro da
+ * moldura também solta, em silêncio, mas só enquanto o foco não está dentro do
+ * site. O foco nunca é empurrado para dentro do iframe (de outra origem, ele
+ * engoliria o Esc). A faixa ensina uma regra só (clique fora ou o botão); a
+ * tecla Esc aparece no botão apenas enquanto funciona.
+ *
+ * Leitor de tela: a região de status anuncia só mudanças de estado
+ * (conectando, lento, pronto); engatar e soltar não viram anúncio, porque o
+ * foco já vai para o botão que diz o que fazer.
  */
 export function LiveFrame({
   url,
@@ -188,7 +193,14 @@ export function LiveFrame({
           shieldRef.current?.focus({ preventScroll: true }),
         );
     };
+    // Ponteiro saindo só solta enquanto o foco está do lado de cá: quem está
+    // digitando no site (chat do Tino) costuma afastar o mouse, e o inert
+    // arrancaria o foco do campo. Com o foco lá, solta o clique fora ou o botão.
     const onMove = (e: PointerEvent) => {
+      if (document.activeElement === frameRef.current) return;
+      if (outside(e.clientX, e.clientY)) release(false);
+    };
+    const onDown = (e: PointerEvent) => {
       if (outside(e.clientX, e.clientY)) release(false);
     };
     const onFocus = (e: FocusEvent) => {
@@ -207,14 +219,14 @@ export function LiveFrame({
       if (e.key === "Escape") release(true);
     };
     window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerdown", onMove);
+    window.addEventListener("pointerdown", onDown);
     document.addEventListener("focusin", onFocus);
     window.addEventListener("keydown", onKey);
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerdown", onMove);
+      window.removeEventListener("pointerdown", onDown);
       document.removeEventListener("focusin", onFocus);
       window.removeEventListener("keydown", onKey);
     };
@@ -246,15 +258,12 @@ export function LiveFrame({
       }
     : { width: "100%", height: "100%" };
 
-  const msg = waiting
+  const announce = waiting
     ? status === "slow"
       ? ui.slow
       : ui.loading
-    : engaged
-      ? frameFocused
-        ? ui.releaseFrame
-        : ui.release
-      : ui.interact;
+    : ui.interact;
+  const msg = waiting || !engaged ? announce : ui.release;
 
   return (
     <div
@@ -276,9 +285,13 @@ export function LiveFrame({
         ) : (
           <span className={styles.dot} aria-hidden="true" />
         )}
-        <p className={styles.msg} role="status">
+        {/* Instrução visível (fora da região viva) e, à parte, só os estados anunciados. */}
+        <p className={styles.msg} aria-hidden={msg === announce || undefined}>
           {msg}
         </p>
+        <span className="sr-only" role="status">
+          {announce}
+        </span>
         <span className={styles.barActions}>
           {engaged ? (
             <button
@@ -307,7 +320,6 @@ export function LiveFrame({
           <LiveLink
             url={url}
             ui={ui}
-            short
             className={`btn btn-secondary btn-sm ${styles.barBtn}`}
           />
         </span>

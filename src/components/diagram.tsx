@@ -35,7 +35,7 @@ const BUS = 20; // distância do barramento até a caixa
 
 type Side = "left" | "right" | "top" | "bottom";
 type Pt = [number, number];
-type Label = { x: number; y: number; anchor: "start" | "middle"; text: string };
+type Label = { x: number; y: number; anchor: "start" | "middle" | "end"; text: string };
 
 type Spec =
   | { kind: "h"; edge: DiagramEdge; from: DiagramNode; to: DiagramNode }
@@ -51,7 +51,7 @@ const cy = (n: DiagramNode) => ny(n) + NH / 2;
 const sideX = (n: DiagramNode, s: Side) => (s === "left" ? nx(n) : nx(n) + NW);
 const sideY = (n: DiagramNode, s: Side) => (s === "top" ? ny(n) : ny(n) + NH);
 
-function classify(nodes: DiagramNode[], edges: DiagramEdge[]): Spec[] {
+function classify(nodes: DiagramNode[], edges: DiagramEdge[], lanesOnly = false): Spec[] {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const pairs = edges
     .map((edge) => ({ edge, from: byId.get(edge.from), to: byId.get(edge.to) }))
@@ -77,7 +77,7 @@ function classify(nodes: DiagramNode[], edges: DiagramEdge[]): Spec[] {
     const { edge, from, to } = p;
     const ik = inKey(p);
     const ok = outKey(p);
-    if (ik && (fanIn.get(ik) ?? 0) >= 2) return { kind: "fanIn", edge, from, to, group: ik, busX: nx(to) - BUS };
+    if (!lanesOnly && ik && (fanIn.get(ik) ?? 0) >= 2) return { kind: "fanIn", edge, from, to, group: ik, busX: nx(to) - BUS };
     if (ok && (fanOut.get(ok) ?? 0) >= 2) return { kind: "fanOut", edge, from, to, group: ok, busX: nx(from) + NW + BUS };
     if (from.row === to.row) return { kind: "h", edge, from, to };
     if (from.col === to.col) return { kind: "v", edge, from, to };
@@ -107,7 +107,7 @@ function sidesOf(s: Spec): { a: Side; b: Side } {
   return s.to.col > s.from.col ? { a: "right", b: "left" } : { a: "left", b: "right" };
 }
 
-function route(specs: Spec[]): { points: Pt[]; label: Label | null }[] {
+function route(specs: Spec[], lanesOnly = false): { points: Pt[]; label: Label | null }[] {
   const sides = new Slots();
   const lanes = new Slots();
   const ids = specs.map((s, i) => {
@@ -143,6 +143,16 @@ function route(specs: Spec[]): { points: Pt[]; label: Label | null }[] {
     const xb = sideX(s.to, b);
 
     if (s.kind === "h") {
+      if (lanesOnly) {
+        // Reta na altura da vaga de saída (não cruza quem sai do mesmo lado) e
+        // rótulo logo abaixo dela, colado à origem: longe dos corredores das
+        // ligações que atravessam o vão entre as colunas.
+        const right = xb > xa;
+        return {
+          points: [[xa, ya], [xb, ya]],
+          label: text ? { x: right ? xa + 10 : xa - 10, y: ya + 17, anchor: right ? "start" : "end", text } : null,
+        };
+      }
       return {
         points: [[xa, yb], [xb, yb]],
         label: text ? { x: (xa + xb) / 2, y: yb - 7, anchor: "middle", text } : null,
@@ -161,7 +171,13 @@ function route(specs: Spec[]): { points: Pt[]; label: Label | null }[] {
     if (s.kind === "fanOut") {
       return {
         points: [[xa, ya], [s.busX, ya], [s.busX, yb], [xb, yb]],
-        label: text ? { x: (s.busX + xb) / 2, y: yb - 7, anchor: "middle", text } : null,
+        // Com corredores próprios, o rótulo encosta no destino: o meio do
+        // trecho pode ser cruzado por outra ligação que sobe pelo vão.
+        label: text
+          ? lanesOnly
+            ? { x: xb - 10, y: yb - 7, anchor: "end", text }
+            : { x: (s.busX + xb) / 2, y: yb - 7, anchor: "middle", text }
+          : null,
       };
     }
 
@@ -258,8 +274,9 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
   const width = cols * PX - GX;
   const height = rows * PY + NH;
   const viewWidth = width + 16;
-  const specs = classify(nodes, edges);
-  const paths = route(specs);
+  const lanesOnly = architecture.routing === "lanes";
+  const specs = classify(nodes, edges, lanesOnly);
+  const paths = route(specs, lanesOnly);
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const stack = stackRows(architecture);
 

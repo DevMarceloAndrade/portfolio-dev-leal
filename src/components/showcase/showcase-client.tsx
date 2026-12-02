@@ -110,6 +110,22 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const cssWidth = (i: ShowImg) => (i.width >= 2000 ? i.width / 2 : i.width);
 /** Miniatura estática gerada ao lado da captura (320 px, sem passar pelo otimizador). */
 const thumbOf = (src: string) => src.replace(/\/([^/]+)$/, "/thumbs/$1");
+/**
+ * Miniatura em dois tamanhos: thumbs/sm/ (224 px de largura; 192 nas de
+ * celular) para a faixa estreita, a original (320 ou 480) para a larga.
+ */
+const thumbSrc = (src: string, phone: boolean) => {
+  const sm = src.replace(/\/thumbs\/([^/]+)$/, "/thumbs/sm/$1");
+  const full = /v[23]-thumb-/.test(src) ? 480 : 320;
+  return {
+    src,
+    srcSet: `${sm} ${phone ? 192 : 224}w, ${src} ${full}w`,
+    // Faixa: 6,75 rem até 479 px, 8,75 rem até 767, ~18 rem na faixa larga do desktop.
+    sizes: phone
+      ? "(max-width: 29.99rem) 6.75rem, 8.75rem"
+      : "(max-width: 29.99rem) 6.75rem, (max-width: 47.99rem) 8.75rem, 18rem",
+  };
+};
 /** Altura da fatia k de n (todas iguais, menos a última, que leva o resto). */
 const tileH = (i: ShowImg, k: number, n: number) => {
   const h = Math.ceil(i.height / n);
@@ -287,9 +303,15 @@ export function ShowcaseClient({
   /** "auto": celular estreito vê o aparelho; tela larga vê os dois. */
   const [device, setDevice] = useState<"auto" | "desktop" | "phone">("auto");
   const [loaded, setLoaded] = useState<Record<string, true>>({});
-  const [videoOn, setVideoOn] = useState(true);
+  /**
+   * Escolha do visitante no "Tocar/Pausar" (null: ainda não escolheu). Sem
+   * escolha, os vídeos tocam, exceto com movimento reduzido, que começa parado
+   * e pode tocar e pausar à vontade.
+   */
+  const [videoPref, setVideoPref] = useState<boolean | null>(null);
   /** Fontes dos vídeos: perto da vista e, com pouca rede, só depois do "Tocar". */
   const holdVideo = lowData && !dataOk;
+  const videoPlaying = (videoPref ?? !reduced) && !holdVideo;
   const [armed, setArmedState] = useState(false);
   const [phoneScroll, setPhoneScroll] = useState(false);
   /** A captura do celular passa da altura do aparelho (há o que rolar)? */
@@ -827,7 +849,7 @@ export function ShowcaseClient({
       (v): v is HTMLVideoElement => !!v,
     );
     if (!vids.length) return;
-    if (reduced || !videoOn || holdVideo) {
+    if (!videoPlaying) {
       vids.forEach((v) => v.pause());
       return;
     }
@@ -846,7 +868,7 @@ export function ShowcaseClient({
     });
     vids.forEach((v) => io.observe(v));
     return () => io.disconnect();
-  }, [screen, reduced, videoOn, holdVideo, liveShown, near, phonePage]);
+  }, [screen, videoPlaying, liveShown, near, phonePage]);
 
   // Ao vivo fechou (voltar ou falha): o foco volta ao botão da faixa, se veio de lá.
   useEffect(() => {
@@ -1125,6 +1147,8 @@ export function ShowcaseClient({
   function selectTab(i: number) {
     setTabIdx(i);
     setOpen(null);
+    // Trocar de aba encerra o ao vivo: na volta, a moldura mostra a gravação, sem recarregar o site sozinha.
+    if (i !== tabIdx) setLiveKey(null);
   }
 
   const toggleDevice = (d: "desktop" | "phone") => {
@@ -1134,6 +1158,8 @@ export function ShowcaseClient({
 
   function selectScreen(i: number) {
     setScreenIdx((arr) => arr.map((v, k) => (k === tabIdx ? i : v)));
+    // Outra tela (miniatura, atalho): o ao vivo se encerra em vez de reabrir sozinho na volta.
+    if (liveKey && liveKey !== `${tab.id}/${tab.screens[i]?.id}`) setLiveKey(null);
   }
 
   /** Topo da moldura antes de abrir/fechar o ao vivo: a faixa de cima some/volta sem mexer a moldura na tela. */
@@ -1162,6 +1188,42 @@ export function ShowcaseClient({
     setLiveStatus("loading");
     setLiveFailed(false);
     setLiveKey(`${tab.id}/${tab.screens[i].id}`);
+  }
+
+  /**
+   * Leva a moldura inteira para a tela, abaixo do cabeçalho fixo: com a
+   * descrição da aba junto, se as duas couberem; senão, só a moldura, centrada
+   * no espaço livre (nada de texto cortado entre o cabeçalho e ela). Mede no
+   * quadro seguinte, depois que a faixa do ao vivo sai do fluxo.
+   */
+  function frameIntoView() {
+    requestAnimationFrame(() => {
+      const root = rootRef.current;
+      const stage = root?.querySelector<HTMLElement>(`.${styles.stage}`);
+      if (!root || !stage) return;
+      const shown = (el: HTMLElement | null) =>
+        el && el.offsetParent && el.offsetHeight > 0 ? el : null;
+      const tabsRow = shown(root.querySelector<HTMLElement>(`.${styles.head}`));
+      const blurb = shown(root.querySelector<HTMLElement>(`.${styles.blurb}`));
+      const bar = shown(root.querySelector<HTMLElement>(`.${styles.liveBar}`));
+      // Margem do palco = altura do cabeçalho fixo + folga: vale para os dois saltos do Tino.
+      const head = parseFloat(getComputedStyle(stage).scrollMarginTop) || 76;
+      const avail = window.innerHeight - head - 12;
+      const sr = stage.getBoundingClientRect();
+      // Topo do enquadro, do mais alto que couber com o palco inteiro: as abas,
+      // a descrição ou a faixa "no ar". Nada fica cortado sob o cabeçalho
+      // translúcido. Se nada couber (celular), o topo do próprio aparelho: a
+      // faixa fica acima e já foi vista.
+      const anchor = [tabsRow, blurb, bar].find(
+        (el) => el && sr.bottom - el.getBoundingClientRect().top <= avail,
+      );
+      let delta: number;
+      if (anchor) delta = anchor.getBoundingClientRect().top - head;
+      else if (sr.height <= avail)
+        delta = sr.top - head - Math.max(0, (avail - sr.height) / 2);
+      else delta = sr.top - head;
+      window.scrollBy({ top: delta, behavior: reduced ? "auto" : "smooth" });
+    });
   }
 
   function closeLive(failed = false) {
@@ -1380,8 +1442,8 @@ export function ShowcaseClient({
 
   /** Moldura e aparelho juntos: pausa os dois, ou toca os que estão visíveis. */
   function toggleVideos() {
-    const on = !(videoOn && !reduced && !holdVideo);
-    setVideoOn(on);
+    const on = !videoPlaying;
+    setVideoPref(on);
     if (on) setDataOk(true);
     for (const v of [videoRef.current, pvideoRef.current]) {
       if (!v) continue;
@@ -1394,15 +1456,15 @@ export function ShowcaseClient({
     <button
       type="button"
       className={cls}
-      aria-pressed={videoOn && !reduced && !holdVideo}
+      aria-pressed={videoPlaying}
       onClick={toggleVideos}
     >
       <span
         aria-hidden="true"
         className={styles.playIcon}
-        data-playing={(videoOn && !reduced && !holdVideo) || undefined}
+        data-playing={videoPlaying || undefined}
       />
-      {videoOn && !reduced && !holdVideo ? ui.pause : ui.playVideo}
+      {videoPlaying ? ui.pause : ui.playVideo}
     </button>
   );
 
@@ -1522,7 +1584,7 @@ export function ShowcaseClient({
               <button
                 ref={liveOpenRef}
                 type="button"
-                className="btn btn-primary btn-sm"
+                className={`btn ${liveFailed ? "btn-secondary" : "btn-primary"} btn-sm`}
                 onClick={() => openLive()}
               >
                 <span className={styles.liveBtnDot} aria-hidden="true" />
@@ -1717,7 +1779,8 @@ export function ShowcaseClient({
                 <span />
                 <span />
               </span>
-              {nScreens > 1 ? (
+              {/* Ao vivo, setas ao lado do endereço pareceriam o histórico do site: saem. */}
+              {nScreens > 1 && !liveOn ? (
                 <span className={styles.navBtns}>
                   <button
                     type="button"
@@ -1741,7 +1804,12 @@ export function ShowcaseClient({
               ) : null}
               <span className={styles.path}>
                 <span className={styles.pathDot} aria-hidden="true" />
-                <span className="truncate">{screen.path}</span>
+                <span className="truncate">
+                  {/* Ao vivo, o endereço real dentro do site é de outra origem: só o domínio. */}
+                  {liveOn && screen.live
+                    ? screen.live.url.replace(/^https?:\/\//, "").replace(/\/$/, "")
+                    : screen.path}
+                </span>
               </span>
               <span className={styles.chromeRight}>
                 {screen.dark ? (
@@ -2236,25 +2304,30 @@ export function ShowcaseClient({
                   <span className={styles.thumbFallback} aria-hidden="true">
                     {sc.path}
                   </span>
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element -- miniatura estática de 320 px, já otimizada */
+                ) : near ? (
+                  // Só perto da vista (como pôsteres e vídeos) e já com o aparelho
+                  // certo: o HTML inicial não baixa miniatura nenhuma. A versão
+                  // pequena (sm/) serve à faixa estreita do celular.
+                  /* eslint-disable-next-line @next/next/no-img-element -- miniaturas estáticas, já otimizadas em dois tamanhos */
                   <img
-                    src={
+                    {...thumbSrc(
                       phonePage && sc.mobile
                         ? thumbOf(sc.mobile.src)
-                        : (sc.thumb ?? thumbOf(sc.desktop.src))
-                    }
+                        : (sc.thumb ?? thumbOf(sc.desktop.src)),
+                      !!(phonePage && sc.mobile),
+                    )}
                     alt=""
                     width={320}
                     height={200}
                     loading="lazy"
                     decoding="async"
+                    fetchPriority="low"
                     className={styles.thumbPic}
                     onError={() =>
                       setThumbFail((f) => ({ ...f, [sc.id]: true }))
                     }
                   />
-                )}
+                ) : null}
                 {sc.video ? (
                   // Tela gravada: o selo diz que ali há movimento (animação, Tino).
                   <span className={styles.thumbVideo} aria-hidden="true">
@@ -2296,22 +2369,13 @@ export function ShowcaseClient({
                   else seekRef.current = at;
                   selectScreen(i);
                 }
-                rootRef.current?.scrollIntoView({
-                  behavior: reduced ? "auto" : "smooth",
-                  block: "start",
-                });
+                frameIntoView();
               }}
               onSeeLive={
                 liveAble
                   ? () => {
                       openLive(false, true);
-                      // A moldura inteira na tela (scroll-margin desconta o cabeçalho): o Tino pousa no meio, não na borda.
-                      rootRef.current
-                        ?.querySelector<HTMLElement>(`.${styles.stage}`)
-                        ?.scrollIntoView({
-                          behavior: reduced ? "auto" : "smooth",
-                          block: "start",
-                        });
+                      frameIntoView();
                     }
                   : undefined
               }

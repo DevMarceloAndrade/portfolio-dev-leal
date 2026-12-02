@@ -13,6 +13,19 @@ export type PagesUi = {
     /** Prefixo do registro de decisão no cartão de "commit". */
     adrCommit: string;
     filesChanged: (n: number) => string;
+    /** Rótulo da lista de ADRs fechados ({n} = quantos). */
+    adrLog: (n: number) => string;
+    /** Miniatura viva do ecossistema no topo do estudo 01. */
+    ecoHero: {
+      label: string;
+      hub: string;
+      hubSub: string;
+      engine: string;
+      engineSub: string;
+      outs: [string, string];
+      legendOk: string;
+      legendTesting: string;
+    };
     zoom: string;
     zoomHint: string;
     close: string;
@@ -48,6 +61,18 @@ export const pagesUi: Record<Locale, PagesUi> = {
       progress: "Progresso da leitura do estudo",
       adrCommit: "decisão",
       filesChanged: (n) => (n === 1 ? "1 evidência" : `${n} evidências`),
+      adrLog: (n) => `mais ${n} decisões · abra cada uma`,
+      ecoHero: {
+        label:
+          "Diagrama do ecossistema: sete agentes de código entram por hooks e MCP no motor da memória, que publica no Git do time e serve os mapas de código. Seis validados; o Hermes em validação.",
+        hub: "hooks · MCP",
+        hubSub: "entrada",
+        engine: "motor",
+        engineSub: "notas · regras",
+        outs: ["Git do time", "mapas"],
+        legendOk: "6 agentes validados",
+        legendTesting: "Hermes em validação",
+      },
       zoom: "Ampliar",
       zoomHint: "Clique para ampliar",
       close: "Fechar",
@@ -87,6 +112,18 @@ export const pagesUi: Record<Locale, PagesUi> = {
       progress: "Case study reading progress",
       adrCommit: "decision",
       filesChanged: (n) => (n === 1 ? "1 piece of evidence" : `${n} pieces of evidence`),
+      adrLog: (n) => `${n} more decisions · open each one`,
+      ecoHero: {
+        label:
+          "Ecosystem diagram: seven coding agents come in through hooks and MCP to the memory engine, which publishes to the team's Git and serves the code maps. Six validated; Hermes in validation.",
+        hub: "hooks · MCP",
+        hubSub: "entry",
+        engine: "engine",
+        engineSub: "notes · rules",
+        outs: ["team Git", "code maps"],
+        legendOk: "6 agents validated",
+        legendTesting: "Hermes in validation",
+      },
       zoom: "Zoom in",
       zoomHint: "Click to zoom",
       close: "Close",

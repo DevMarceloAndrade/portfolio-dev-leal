@@ -5,7 +5,7 @@ import { Counter } from "@/components/fx";
 type Parsed = { prefix: string; n: number; decimals: number; suffix: string };
 
 /**
- * Lê um valor já formatado do dicionário ("6.869", "90,8%", "≈2,2 mil",
+ * Lê um valor já formatado do dicionário ("6.869", "0,159 s", "≈4 mil",
  * "1.00") para animar a contagem. Devolve null quando o valor não é um número
  * simples (ex.: "3× a 299×", "não medido"): esses aparecem estáticos.
  */

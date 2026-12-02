@@ -30,7 +30,7 @@ export function MarqueePause({ pause, resume, controls }: { pause: string; resum
           <path d="M5 3.5v9M11 3.5v9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       )}
-      {paused ? resume : pause}
+      <span>{paused ? resume : pause}</span>
     </button>
   );
 }

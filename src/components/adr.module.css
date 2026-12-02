@@ -1,7 +1,9 @@
-.show summary {
+.show summary,
+.log > summary {
   list-style: none;
 }
-.show summary::-webkit-details-marker {
+.show summary::-webkit-details-marker,
+.log > summary::-webkit-details-marker {
   display: none;
 }
 .chev {
@@ -9,8 +11,17 @@
   color: var(--cyan);
   transition: transform 0.2s;
 }
-.show[open] .chev {
+.show[open] .chev,
+.log[open] > summary .chev {
   transform: rotate(90deg);
+}
+.log > summary:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+  border-radius: var(--radius-card, 0.75rem);
+}
+.log[open] > article {
+  animation: show-in 0.3s var(--curve-out-expo) both;
 }
 .show[open] > dl {
   animation: show-in 0.3s var(--curve-out-expo) both;

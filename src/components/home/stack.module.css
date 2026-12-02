@@ -8,6 +8,10 @@
 }
 
 .word {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  white-space: nowrap;
   font-family: var(--font-display);
   font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4rem);
   font-weight: 700;
@@ -21,6 +25,18 @@
 .track:hover .word:hover {
   color: var(--text);
   text-shadow: 0 0 28px color-mix(in srgb, var(--cyan) 45%, transparent);
+}
+
+/* Separador entre os termos: decorativo, fora da árvore de acessibilidade. */
+.word::after {
+  content: "✦";
+  content: "✦" / "";
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--text-3);
+  text-shadow: none;
 }
 
 /* Cards neutros: o acento (ciano) só aparece no hover/foco, igual para os seis. */

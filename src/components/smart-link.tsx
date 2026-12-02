@@ -1,13 +1,20 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { LinkItem } from "@/content/types";
-import { isSingleSegmentPtPath } from "@/lib/i18n";
+import { isSingleSegmentPtPath, locales } from "@/lib/i18n";
+import { IntentLink } from "./intent-link";
 
 type SmartLinkProps = {
   link: LinkItem;
   className?: string;
   children?: ReactNode;
   "aria-label"?: string;
+};
+
+/** "/", "/en", "/#x", "/en#x": a home de algum idioma. */
+const isHomePath = (href: string) => {
+  const path = href.split(/[?#]/)[0];
+  return path === "/" || locales.some((l) => path === `/${l}`);
 };
 
 /**
@@ -26,6 +33,14 @@ export function SmartLink({ link, className, children, ...rest }: SmartLinkProps
   }
 
   const isRoute = link.href.startsWith("/") && !/\.[a-z0-9]+$/i.test(link.href.split("#")[0] ?? "");
+  // Home (com ou sem âncora): pré-carrega só com intenção (ver IntentLink).
+  if (isRoute && isHomePath(link.href)) {
+    return (
+      <IntentLink href={link.href} className={className} {...rest}>
+        {body}
+      </IntentLink>
+    );
+  }
   if (isRoute) {
     return (
       <Link

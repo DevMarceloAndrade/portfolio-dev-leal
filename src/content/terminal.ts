@@ -12,6 +12,7 @@ export type CommandName =
   | "help"
   | "whoami"
   | "projects"
+  | "agents"
   | "open"
   | "stack"
   | "timeline"
@@ -53,8 +54,26 @@ export type TerminalStrings = {
   opening: string;
   projectsTitle: string;
   projectsHint: string;
+  agentsTitle: string;
+  /** Linha do `whoami` com os projetos na empresa (sem nomes de produto). */
+  whoamiWork: string;
+  /** Rótulos das linhas de meta do `whoami` (stack, agentes, IA), na ordem de hero.meta. */
+  whoamiMeta: string[];
+  /** Texto antes do link para a trajetória, na última linha do `whoami`. */
+  whoamiMore: string;
+  /** Rótulo do link em prosa para a Trajetória (o comando continua sendo o alias sem acento). */
+  whoamiMoreLink: string;
+  /** Linha final do `agentes`: o rótulo do link para o Método. */
+  agentsFooter: string;
+  agentsMethod: string;
+  /** Dica sob a lista curta: "agentes <nome>" mostra o detalhe. */
+  agentsMore: string;
+  /** "{arg}" é substituído. */
+  agentsUnknown: string;
   stackTitle: string;
   timelineTitle: string;
+  /** Trajetória ainda não chegou (é buscada depois de montar). */
+  careerLoading: string;
   contactTitle: string;
   contactForm: string;
   contactGoing: string;
@@ -102,6 +121,8 @@ export type PaletteStrings = {
     top: string;
   };
   hints: { navigate: string; select: string; close: string };
+  /** Nome do botão × que fecha a paleta em telas de toque. */
+  closeLabel: string;
   resultsCount: { zero: string; one: string; other: string };
 };
 
@@ -125,6 +146,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       help: ["help", "ajuda", "?"],
       whoami: ["whoami", "sobre"],
       projects: ["projetos", "projects", "ls"],
+      agents: ["agentes", "agents"],
       open: ["open", "abrir", "cd"],
       stack: ["stack"],
       timeline: ["trajetoria", "timeline"],
@@ -137,6 +159,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       sudo: ["sudo"],
     },
     usage: {
+      agents: "agentes [nome]",
       open: "open <slug>",
       query: "consulta <texto>",
       lang: "lang en|pt",
@@ -145,16 +168,17 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       help: "lista os comandos",
       whoami: "quem sou e o que faço agora",
       projects: "os três estudos de caso",
-      open: "abre um estudo (foco-contabilidade, community-memory…)",
+      agents: "os agentes de IA com que trabalho, e o papel de cada um",
+      open: "abre um estudo (foco-contabilidade, ecossistema-de-ia…)",
       stack: "stack por contexto de uso",
-      timeline: "trajetória, do estudo ao Foco",
+      timeline: "formação, empresa e Foco",
       contact: "como falar comigo",
       query: "roda o ranking real do mapa de código",
       lang: "troca o idioma do site",
       clear: "limpa a tela (Ctrl+L)",
       history: "comandos desta sessão",
     },
-    suggested: ["help", "whoami", "projetos", "consulta nfse", "open foco-contabilidade", "stack", "lang en"],
+    suggested: ["help", "whoami", "agentes", "trajetoria", "projetos", "open ecossistema-de-ia", "consulta nfse", "stack"],
     helpTitle: "Comandos disponíveis",
     helpFooter: "Clique num comando para rodar · Tab completa · ↑/↓ histórico · Esc fecha",
     notFound: "zsh: comando não encontrado: {cmd}",
@@ -164,8 +188,18 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     opening: "abrindo {title}…",
     projectsTitle: "Estudos de caso",
     projectsHint: "open <slug> abre o estudo.",
+    agentsTitle: "Agentes · papel fixo, agente trocável",
+    whoamiWork: "na empresa: APIs (Firebase; autenticação e planos), AWS (EC2, DynamoDB, Cognito), atualizador, pedidos com NFC-e",
+    whoamiMeta: ["stack", "agentes", "IA", "infra"],
+    whoamiMore: "o detalhe de cada projeto está em",
+    whoamiMoreLink: "§ Trajetória",
+    agentsFooter: "→ o processo completo está em",
+    agentsMethod: "§ Método",
+    agentsMore: "→ agentes <nome> mostra onde cada um entra, ex.:",
+    agentsUnknown: "agentes: não conheço {arg}. Escolha um:",
     stackTitle: "Stack, por contexto de uso",
     timelineTitle: "Trajetória",
+    careerLoading: "carregando a trajetória… rode de novo em um instante.",
     contactTitle: "Contato",
     contactForm: "ir ao formulário",
     contactGoing: "indo ao formulário de contato…",
@@ -216,6 +250,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       help: ["help", "?"],
       whoami: ["whoami", "about"],
       projects: ["projects", "ls"],
+      agents: ["agents", "agentes"],
       open: ["open", "cd"],
       stack: ["stack"],
       timeline: ["timeline"],
@@ -228,6 +263,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       sudo: ["sudo"],
     },
     usage: {
+      agents: "agents [name]",
       open: "open <slug>",
       query: "query <text>",
       lang: "lang en|pt",
@@ -236,16 +272,17 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       help: "list the commands",
       whoami: "who I am and what I do now",
       projects: "the three case studies",
-      open: "open a case study (foco-contabilidade, project-map…)",
+      agents: "the AI agents I work with, and each one's role",
+      open: "open a case study (foco-contabilidade, team-ai-ecosystem…)",
       stack: "stack, grouped by where I used it",
-      timeline: "background, from study to Foco",
+      timeline: "education, work and Foco",
       contact: "how to reach me",
       query: "run the real code-map ranking",
       lang: "switch the site language",
       clear: "clear the screen (Ctrl+L)",
       history: "commands from this session",
     },
-    suggested: ["help", "whoami", "projects", "query nfse", "open foco-contabilidade", "stack", "lang pt"],
+    suggested: ["help", "whoami", "agents", "timeline", "projects", "open team-ai-ecosystem", "query nfse", "stack"],
     helpTitle: "Available commands",
     helpFooter: "Click a command to run it · Tab completes · ↑/↓ history · Esc closes",
     notFound: "zsh: command not found: {cmd}",
@@ -255,8 +292,18 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     opening: "opening {title}…",
     projectsTitle: "Case studies",
     projectsHint: "open <slug> opens the study.",
+    agentsTitle: "Agents · fixed roles, swappable agents",
+    whoamiWork: "at work: APIs (Firebase; auth and plans), AWS (EC2, DynamoDB, Cognito), the updater, orders with NFC-e",
+    whoamiMeta: ["stack", "agents", "AI", "infra"],
+    whoamiMore: "each project in detail:",
+    whoamiMoreLink: "§ Background",
+    agentsFooter: "→ the full process is in",
+    agentsMethod: "§ Method",
+    agentsMore: "→ agents <name> shows where each one fits, e.g.:",
+    agentsUnknown: "agents: no agent named {arg}. Pick one:",
     stackTitle: "Stack, by where I used it",
     timelineTitle: "Background",
+    careerLoading: "loading the background… run it again in a moment.",
     contactTitle: "Contact",
     contactForm: "go to the form",
     contactGoing: "going to the contact form…",
@@ -308,6 +355,7 @@ export const paletteStrings: Record<Locale, PaletteStrings> = {
       top: "Voltar ao topo",
     },
     hints: { navigate: "navegar", select: "abrir", close: "fechar" },
+    closeLabel: "Fechar a paleta",
     resultsCount: { zero: "Nenhum resultado.", one: "1 resultado.", other: "{count} resultados." },
   },
   en: {
@@ -329,6 +377,7 @@ export const paletteStrings: Record<Locale, PaletteStrings> = {
       top: "Back to top",
     },
     hints: { navigate: "move", select: "open", close: "close" },
+    closeLabel: "Close the palette",
     resultsCount: { zero: "No results.", one: "1 result.", other: "{count} results." },
   },
 };

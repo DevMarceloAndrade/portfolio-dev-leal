@@ -187,7 +187,7 @@ function SegView({ seg, text, h }: { seg: Seg; text: string; h: SegHandlers }) {
   if (seg.cmd) {
     const cmd = seg.cmd;
     return (
-      <button type="button" className={`${cls} ${styles.cmdLink} text-left`} onClick={() => h.onCmd(cmd)}>
+      <button type="button" className={`${cls} ${styles.cmdLink} text-left [text-indent:0]`} onClick={() => h.onCmd(cmd)}>
         {text}
       </button>
     );
@@ -215,20 +215,27 @@ function TypedLines({ lines, animate, h }: { lines: Line[]; animate: boolean; h:
   for (let i = 0; i < lines.length; i++) {
     if (budget <= 0) break;
     const line = lines[i] ?? [];
+    const isHelp = line.some((sg) => sg.part === "desc");
+    // Recuo de espaços no começo vira padding (as linhas quebradas ficam recuadas
+    // também); com `hang`, a continuação alinha depois do rótulo.
+    const first = line[0];
+    const lead = !isHelp && line.length > 1 && first && !first.tone && !first.cmd && !first.href && /^ +$/.test(first.t) ? first.t.length : 0;
+    const hangAt = line.findIndex((sg) => sg.hang);
+    let hang = 0;
+    if (hangAt >= 0) for (let k = lead ? 1 : 0; k <= hangAt; k++) hang += line[k]?.t.length ?? 0;
     const segs = [];
     for (let j = 0; j < line.length; j++) {
       const seg = line[j];
       if (!seg || budget <= 0) break;
       const text = seg.t.slice(0, budget);
       budget -= seg.t.length;
+      if (j === 0 && lead) continue;
       segs.push(<SegView key={j} seg={seg} text={text} h={h} />);
     }
     budget -= 1;
+    const style = lead || hang ? { paddingLeft: `${lead + hang}ch`, textIndent: hang ? `-${hang}ch` : undefined } : undefined;
     out.push(
-      <div
-        key={i}
-        className={`min-h-[1.5em] whitespace-pre-wrap break-words ${line.some((sg) => sg.part === "desc") ? styles.helpRow : ""}`}
-      >
+      <div key={i} style={style} className={`min-h-[1.5em] whitespace-pre-wrap break-words ${isHelp ? styles.helpRow : ""}`}>
         {segs}
       </div>,
     );
@@ -664,9 +671,18 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
     const box = scrollRef.current;
     const inner = contentRef.current;
     if (!box || !inner) return;
-    const checkMore = () => setMore(box.scrollHeight - box.scrollTop - box.clientHeight > 24);
+    const checkMore = () => {
+      setMore(box.scrollHeight - box.scrollTop - box.clientHeight > 24);
+      // Topo rolado: a linha cortada sob a barra de título esmaece (corte intencional).
+      if (box.scrollTop > 4) box.dataset.scrolled = "";
+      else delete box.dataset.scrolled;
+    };
+    // Última posição posta pelo próprio align: o evento de scroll que ela gera chega
+    // um quadro depois, quando a saída já pode ter crescido; não é rolagem de quem lê
+    // e não pode desligar o "grudar no fim".
+    let programmatic = -1;
     const onScroll = () => {
-      stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+      if (Math.abs(box.scrollTop - programmatic) > 1) stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
       checkMore();
     };
     // Rola até o início do bloco novo (eco do comando), não até o fim: o topo do
@@ -674,11 +690,17 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
     const align = () => {
       const lastEl = inner.lastElementChild as HTMLElement | null;
       const bottom = box.scrollHeight - box.clientHeight;
+      const boxTop = box.getBoundingClientRect().top;
       // Posição pela geometria (não por offsetTop): vale qualquer que seja o offsetParent.
-      const top = lastEl
-        ? lastEl.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 8
-        : bottom;
-      box.scrollTop = Math.max(0, Math.min(bottom, top));
+      const top = lastEl ? lastEl.getBoundingClientRect().top - boxTop + box.scrollTop - 8 : bottom;
+      // Primeira linha da resposta (logo abaixo do eco): o cabeçalho do que se pediu.
+      const head = lastEl?.children[1] as HTMLElement | undefined;
+      const headTop = head ? head.getBoundingClientRect().top - boxTop + box.scrollTop - 6 : top;
+      // Se, alinhado pelo eco, sobrar só um resto curto abaixo (a linha de dica do fim),
+      // sacrifica o eco, nunca o cabeçalho da resposta: rola até o fim, mas no máximo
+      // até a primeira linha da saída, que fica inteira no topo.
+      box.scrollTop = Math.max(0, bottom - top <= 64 ? Math.min(bottom, headTop) : Math.min(bottom, top));
+      programmatic = box.scrollTop;
     };
     alignRef.current = align;
     const ro = new ResizeObserver(() => {
@@ -882,7 +904,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
           tabIndex={0}
           onClick={focusInput}
           data-more={more || undefined}
-          className={`${styles.output} relative z-[1] overflow-y-auto px-4 pt-3 ${drawer ? "h-[42dvh] sm:h-[30dvh] lg:h-[calc(100dvh-var(--header-h)-17rem)]" : overlay ? "h-[min(50dvh,30rem)]" : "h-[24rem] sm:h-[27rem] lg:h-[47rem]"}`}
+          className={`${styles.output} relative z-[1] overflow-y-auto px-4 pt-3 ${drawer ? "h-[58dvh] sm:h-[30dvh] lg:h-[calc(100dvh-var(--header-h)-17rem)]" : overlay ? "h-[min(64dvh,34rem)] sm:h-[min(50dvh,30rem)]" : "h-[24rem] sm:h-[27rem] lg:h-[47rem]"}`}
         >
           <div ref={contentRef} className="space-y-3 pb-2">
             {entries.map((e) => {
