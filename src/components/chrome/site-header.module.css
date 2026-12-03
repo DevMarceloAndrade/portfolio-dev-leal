@@ -41,6 +41,7 @@
   gap: 0.5rem;
   width: 100%;
   max-width: calc(var(--page-max) - 2 * var(--gutter));
+  container: hdrbar / inline-size;
   height: 3.25rem;
   margin-inline: auto;
   padding: 0.375rem 0.375rem 0.375rem 0.6rem;
@@ -428,7 +429,7 @@
     min-width: 0;
   }
   .navList {
-    justify-content: center;
+    justify-content: safe center;
   }
   .actions {
     flex: none;
@@ -468,12 +469,15 @@
  * 1024/1280/1366/1440/1920): os índices dos links entram a partir de 1360 e o texto da
  * busca só a partir de 1536; abaixo disso a busca fica com lupa + Ctrl K.
  */
-@media (min-width: 1360px) {
+/* Medido na largura da CÁPSULA (container), não da janela: a cápsula para em
+ * 80rem − 2·gutter, então em janelas largas (ou com zoom reduzido) a largura da
+ * janela não diz se o conteúdo cabe. */
+@container hdrbar (min-width: 1150px) {
   .navIndex {
     display: inline;
   }
 }
-@media (min-width: 1536px) {
+@container hdrbar (min-width: 1340px) {
   .searchText {
     display: inline;
   }
