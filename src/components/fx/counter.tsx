@@ -60,23 +60,30 @@ export function Counter({
     const ms = duration * 1000;
     const t0 = performance.now();
     let raf = 0;
+    // Algarismos tabulares só durante a contagem (o número não dança); em repouso, os
+    // proporcionais da fonte (na display, o "1" tabular vira um traço largo com bandeira).
+    el.style.fontVariantNumeric = "tabular-nums";
     const tick = (now: number) => {
       const t = Math.min(1, (now - t0) / ms);
       const p = 1 - Math.pow(1 - t, 4);
       // Nos últimos 10% já mostra o valor exato.
       el.textContent = p >= 0.9 ? finalText : `${prefix}${format(start + (to - start) * p, decimals, locale)}${suffix}`;
       if (t < 1) raf = requestAnimationFrame(tick);
-      else el.textContent = finalText;
+      else {
+        el.textContent = finalText;
+        el.style.fontVariantNumeric = "";
+      }
     };
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
       el.textContent = finalText;
+      el.style.fontVariantNumeric = "";
     };
   }, [inView, reduced, from, to, decimals, prefix, suffix, locale, duration, finalText]);
 
   return (
-    <span className={["tabular", className].filter(Boolean).join(" ")}>
+    <span className={className}>
       <span className="sr-only">{finalText}</span>
       <span ref={ref} aria-hidden="true">
         {finalText}

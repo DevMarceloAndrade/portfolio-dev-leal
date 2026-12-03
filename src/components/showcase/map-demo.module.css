@@ -112,10 +112,30 @@
   color: var(--lime);
 }
 
+/* Cursor sem largura: ele anda sobre o texto reservado sem empurrar a quebra de linha. */
+.caretSlot {
+  display: inline-block;
+  width: 0;
+  overflow: visible;
+  white-space: nowrap;
+}
+
+/* Parte ainda não digitada do comando: ocupa o lugar, invisível. */
+.ghost {
+  color: transparent;
+}
+
+/* "…" de pensando fica sobre o topo da lista (que ainda está invisível), sem empurrá-la. */
+.linesWrap {
+  position: relative;
+}
+
 .thinking {
-  margin-top: 0.75rem;
+  position: absolute;
+  top: 0.75rem;
+  left: 0;
   color: var(--text-3);
-  animation: blink 0.8s steps(1, end) infinite;
+  animation: demo-blink 0.8s steps(1, end) infinite;
 }
 
 .lines {
@@ -265,4 +285,11 @@
   gap: 0.75rem;
   font-size: 0.9375rem;
   color: var(--text-3);
+}
+
+/* Keyframes no próprio módulo: o nome `blink` aqui seria escopado e não acharia o global. */
+@keyframes demo-blink {
+  50% {
+    opacity: 0;
+  }
 }

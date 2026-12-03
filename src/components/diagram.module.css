@@ -21,6 +21,18 @@
   margin-inline: auto;
   overflow: visible;
 }
+/* Caixa das duas camadas (fios + caixas): a de cima cobre exatamente a de baixo.
+   Nunca abaixo de 82%: o texto de 13px do viewBox fica com pelo menos ~11px na tela;
+   o quadro rola se faltar espaço. */
+.layers {
+  position: relative;
+  margin-inline: auto;
+}
+.top {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
 
 /* Ligações */
 .edge {
@@ -41,15 +53,32 @@
   stroke-linejoin: round;
   stroke-dasharray: 5 95;
   stroke-dashoffset: 100;
-  filter: drop-shadow(0 0 4px var(--cyan)) drop-shadow(0 0 10px rgb(44 229 255 / 0.6));
-  animation: travel 2.8s linear infinite;
+  /* 60 passos por segundo bastam (o traço anda ~2 px por passo) e não há
+     filtro: o brilho são dois traços largos e translúcidos por baixo
+     (.pulseHalo/.pulseHaloWide), no lugar do drop-shadow duplo que era
+     re-rasterizado a cada quadro. */
+  animation: travel 2.8s steps(168) infinite;
   opacity: 0.95;
+}
+.pulse.pulseHalo {
+  stroke-width: 5.5;
+  opacity: 0.3;
+}
+.pulse.pulseHaloWide {
+  stroke-width: 11;
+  opacity: 0.13;
 }
 .pulseDashed {
   stroke: var(--magenta);
-  filter: drop-shadow(0 0 4px var(--magenta));
   animation-duration: 4.2s;
+  animation-timing-function: steps(252);
   opacity: 0.7;
+}
+.pulseHalo.pulseDashed {
+  opacity: 0.22;
+}
+.pulseHaloWide.pulseDashed {
+  display: none;
 }
 @keyframes travel {
   from {
@@ -234,7 +263,8 @@
 .msub {
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: var(--text-3);
+  /* Sobre o fundo tingido do módulo, o --text-3 ficava em 4,48:1 (abaixo de AA). */
+  color: var(--text-2);
 }
 .mvia {
   font-family: var(--font-mono);

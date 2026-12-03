@@ -177,20 +177,13 @@ export function run(
       const p = data.profile;
       return {
         lines: [
-          [{ t: p.name, tone: "head" }, { t: "  ·  " , tone: "dim" }, { t: p.role, tone: "cyan" }],
-          [{ t: p.positioning }],
-          // Linhas semânticas curtas, cada uma com rótulo e recuo pendente (nada de nome órfão).
-          ...(data.career ? [[{ t: "▸ ", tone: "lime" as Tone, hang: true }, { t: data.career.current, tone: "text" as Tone }]] : []),
-          [{ t: "▸ ", tone: "lime", hang: true }, { t: s.whoamiWork, tone: "muted" }],
-          ...p.meta.map((row, i): Line => {
-            const label = `${s.whoamiMeta[i] ?? ""}:`.padEnd(Math.max(...s.whoamiMeta.map((m) => m.length)) + 2, " ");
-            // Nomes compostos (Claude Code) não quebram no meio.
-            return [{ t: "  " }, { t: label, tone: "dim", hang: true }, { t: row.map((x) => x.replace(/ /g, "\u00a0")).join(" · "), tone: "violet" }];
-          }),
+          // Uma linha só de abertura (o parágrafo do hero já foi lido) e os contatos logo
+          // abaixo: no celular eles ficavam sob o degradê do pé, depois do bloco longo.
           [
-            { t: "▸ ", tone: "lime" },
-            { t: `${s.whoamiMore} `, tone: "muted" },
-            { t: `${s.whoamiMoreLink} →`, tone: "lime", cmd: s.aliases.timeline[0] },
+            // "full stack na SGA desde 2026" já diz o papel: sem repetir "full stack".
+            { t: p.name, tone: "head" },
+            { t: "  ·  ", tone: "dim" },
+            { t: p.current, tone: "cyan" },
           ],
           [
             { t: "  " },
@@ -198,6 +191,20 @@ export function run(
               ...(i ? [{ t: "  ", tone: "dim" as Tone }] : []),
               { t: l.label, tone: "cyan" as Tone, href: l.href, external: true },
             ]),
+          ],
+          // Linhas semânticas curtas, cada uma com rótulo e recuo pendente (nada de nome órfão).
+          [{ t: "▸ ", tone: "lime", hang: true }, { t: s.whoamiWork, tone: "muted" }],
+          ...p.meta.map((row, i): Line => {
+            const label = `${s.whoamiMeta[i] ?? ""}:`.padEnd(Math.max(...s.whoamiMeta.map((m) => m.length)) + 2, " ");
+            // Nomes compostos (Claude Code) não quebram no meio. Cada item leva o próprio
+            // marcador colado ("· React"), como as listas do hero: na quebra de linha
+            // nenhum separador fica órfão no fim ou no começo.
+            return [{ t: "  " }, { t: label, tone: "dim", hang: true }, { t: row.map((x) => `·\u00a0${x.replace(/ /g, "\u00a0")}`).join("  "), tone: "violet" }];
+          }),
+          [
+            { t: "▸ ", tone: "lime" },
+            { t: `${s.whoamiMore} `, tone: "muted" },
+            { t: `${s.whoamiMoreLink} →`, tone: "lime", cmd: s.aliases.timeline[0] },
           ],
         ],
       };

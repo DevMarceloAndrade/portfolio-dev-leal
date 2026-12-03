@@ -1,8 +1,6 @@
 "use client";
 
-import { m, type Variants } from "motion/react";
-import type { ReactNode } from "react";
-import { usePrefersReducedMotion } from "./use-reduced";
+import { useEffect, useRef, type CSSProperties, type ElementType, type ReactNode, type RefObject } from "react";
 
 export type RevealVariant =
   | "up"
@@ -14,27 +12,43 @@ export type RevealVariant =
   | "clip"
   | "skew";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
+const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
-const VARIANTS: Record<RevealVariant, Variants> = {
-  up: { hidden: { opacity: 0, y: 40 }, shown: { opacity: 1, y: 0 } },
-  down: { hidden: { opacity: 0, y: -32 }, shown: { opacity: 1, y: 0 } },
-  left: { hidden: { opacity: 0, x: -56 }, shown: { opacity: 1, x: 0 } },
-  right: { hidden: { opacity: 0, x: 56 }, shown: { opacity: 1, x: 0 } },
-  scale: { hidden: { opacity: 0, scale: 0.92 }, shown: { opacity: 1, scale: 1 } },
-  blur: {
-    hidden: { opacity: 0, filter: "blur(6px)", y: 10 },
-    shown: { opacity: 1, filter: "blur(0px)", y: 0 },
-  },
-  clip: {
-    hidden: { opacity: 0, clipPath: "inset(0 100% 0 0)" },
-    shown: { opacity: 1, clipPath: "inset(0 0% 0 0)" },
-  },
-  skew: {
-    hidden: { opacity: 0, y: 48, skewY: 4 },
-    shown: { opacity: 1, y: 0, skewY: 0 },
-  },
+/*
+ * Entrada ao rolar, sem o motion: IntersectionObserver + Element.animate (WAAPI, no
+ * compositor), só `opacity` e `transform`. Mesmo desenho e mesmas curvas de antes.
+ *
+ * Desempenho na rolagem: cada bloco animado vira uma camada que precisa ser rasterizada
+ * inteira no quadro em que entra. Por isso:
+ * - blocos mais altos que ~1,2 tela não animam (aparecem prontos, ainda fora da vista:
+ *   o gatilho tem 25% de margem abaixo da tela), e só os filhos com stagger entram;
+ * - nada de will-change nem estilo residual: quando a animação acaba, o elemento volta
+ *   ao estilo natural e a camada é liberada.
+ */
+const HIDDEN: Record<RevealVariant, string> = {
+  up: "translateY(40px)",
+  down: "translateY(-32px)",
+  left: "translateX(-56px)",
+  right: "translateX(56px)",
+  scale: "scale(0.92)",
+  // Era opacity + blur(6px) + y: o blur repintava o bloco a cada quadro. Fica o fade curto com subida.
+  blur: "translateY(10px)",
+  // Cortina: o conteúdo volta de +100% enquanto o invólucro entra de -100% (ver Reveal).
+  clip: "translateX(100%)",
+  skew: "translateY(48px) skewY(4deg)",
 };
+const SHOWN: Record<RevealVariant, string> = {
+  up: "translateY(0px)",
+  down: "translateY(0px)",
+  left: "translateX(0px)",
+  right: "translateX(0px)",
+  scale: "scale(1)",
+  blur: "translateY(0px)",
+  clip: "translateX(0%)",
+  skew: "translateY(0px) skewY(0deg)",
+};
+
+const REDUCED = "(prefers-reduced-motion: reduce)";
 
 type Tag = "div" | "section" | "li" | "ul" | "ol" | "p" | "span" | "header" | "article" | "figure";
 
@@ -52,70 +66,188 @@ export interface RevealProps {
    * antes de a entrada começar.
    */
   amount?: number;
-  /** Se true, os filhos diretos `<Reveal.Item>`/motion recebem stagger. */
+  /** Se definido, os `<RevealItem>` de dentro entram em sequência (segundos entre eles). */
   stagger?: number;
   id?: string;
 }
 
+function hiddenStyle(variant: RevealVariant): CSSProperties {
+  return { opacity: 0, transform: HIDDEN[variant] };
+}
+
+/** Volta ao estilo natural (sem opacity/transform inline): nenhuma camada fica presa. */
+function settle(el: HTMLElement) {
+  el.style.removeProperty("opacity");
+  el.style.removeProperty("transform");
+}
+
+function play(el: HTMLElement, variant: RevealVariant, ms: number, delayMs: number, withOpacity = true) {
+  const from: Keyframe = { transform: HIDDEN[variant] };
+  const to: Keyframe = { transform: SHOWN[variant] };
+  if (withOpacity) {
+    from.opacity = 0;
+    to.opacity = 1;
+  }
+  el.animate([from, to], { duration: ms, delay: delayMs, easing: EASE, fill: "backwards" });
+  settle(el);
+}
+
+/* Um listener de rolagem só, em rAF, para todos os Reveal pendentes. */
+const pendingReveals = new Map<HTMLElement, (h: number) => void>();
+let passRaf = 0;
+function checkPassed() {
+  passRaf = 0;
+  const line = window.innerHeight * 0.9;
+  // Duas fases: todas as leituras antes de qualquer entrada. Um fire() escreve estilo
+  // (settle/animate) e a leitura seguinte forçaria um layout síncrono por bloco.
+  const hits: [(h: number) => void, number][] = [];
+  for (const [el, fire] of pendingReveals) {
+    const r = el.getBoundingClientRect();
+    if (r.height > 0 && r.top < line) hits.push([fire, r.height]);
+  }
+  for (const [fire, h] of hits) fire(h);
+}
+function onPassScroll() {
+  if (!passRaf && pendingReveals.size) passRaf = requestAnimationFrame(checkPassed);
+}
+function watchPassed(el: HTMLElement, fire: (h: number) => void): () => void {
+  if (!pendingReveals.size) window.addEventListener("scroll", onPassScroll, { passive: true });
+  pendingReveals.set(el, fire);
+  return () => {
+    pendingReveals.delete(el);
+    if (!pendingReveals.size) window.removeEventListener("scroll", onPassScroll);
+  };
+}
+
 /**
- * Entrada animada ao rolar. Com movimento reduzido, renderiza no estado final.
- * O HTML do servidor sai visível só depois da hidratação; por isso use em blocos
- * abaixo da dobra, nunca no texto de LCP.
+ * Observa `target` uma vez; chama `run` quando ele chega perto da tela, com a altura do
+ * bloco e a da janela já medidas pelo observer (ou pela leitura em lote do rAF): o `run`
+ * não lê layout, porque vários Reveal entram na mesma tarefa e cada leitura depois da
+ * escrita do anterior forçava um layout síncrono da seção inteira.
+ */
+function useEnter(
+  target: RefObject<HTMLElement | null>,
+  amount: number,
+  run: (el: HTMLElement, reduced: boolean, h: number, vh: number) => void,
+) {
+  const runRef = useRef(run);
+  useEffect(() => {
+    runRef.current = run;
+  });
+  useEffect(() => {
+    const el = target.current;
+    if (!el) return;
+    const reduced = window.matchMedia(REDUCED).matches;
+    if (reduced || typeof IntersectionObserver === "undefined") {
+      runRef.current(el, true, 0, 1);
+      return;
+    }
+    let done = false;
+    const fire = (h: number, vh = window.innerHeight) => {
+      if (done) return;
+      done = true;
+      io.disconnect();
+      off();
+      runRef.current(el, false, h, vh);
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.find((e) => e.isIntersecting);
+        // rootBounds inclui a margem de 25%: a janela vem de innerHeight (não força layout).
+        if (hit) fire(hit.boundingClientRect.height);
+      },
+      {
+        threshold: amount,
+        rootMargin: "0px 0px 25% 0px",
+      },
+    );
+    io.observe(el);
+    // Rede de segurança: numa rolagem rápida (ou num salto de âncora) o observer pode
+    // não ver o bloco cruzar a faixa; qualquer bloco que já passou da linha de gatilho
+    // entra, inclusive os que ficaram acima da tela.
+    const off = watchPassed(el, (h) => fire(h));
+    return () => {
+      io.disconnect();
+      off();
+    };
+  }, [target, amount]);
+}
+
+/**
+ * Entrada animada ao rolar. Com movimento reduzido, mostra o estado final.
+ * O HTML do servidor sai no estado inicial (o CSS global o mostra com movimento
+ * reduzido ou sem JS); por isso use em blocos abaixo da dobra, nunca no texto de LCP.
  */
 export function Reveal({
   children,
   variant = "up",
   delay = 0,
-  duration = 0.8,
+  duration = 0.6,
   className,
   as = "div",
   amount = 0.04,
   stagger,
   id,
 }: RevealProps) {
-  const reduced = usePrefersReducedMotion();
-  const Comp = m[as] as typeof m.div;
-  const base = VARIANTS[variant];
+  const ref = useRef<HTMLElement>(null);
   // Blur é para texto corrido: curto e quase sem espera, para não parecer bug de renderização.
   const isBlur = variant === "blur";
-  const variants: Variants = {
-    hidden: base.hidden,
-    shown: {
-      ...(base.shown as object),
-      transition: {
-        duration: isBlur ? Math.min(duration, 0.5) : duration,
-        delay: isBlur ? Math.min(delay, 0.1) : delay,
-        ease: EASE,
-        ...(stagger ? { staggerChildren: stagger, delayChildren: delay } : {}),
-      },
-    },
-  };
+  const ms = (isBlur ? Math.min(duration, 0.5) : duration) * 1000;
+  const delayMs = (isBlur ? Math.min(delay, 0.1) : delay) * 1000;
+
+  useEnter(ref, amount, (root, reduced, h, vh) => {
+    const self = (variant === "clip" ? root.querySelector<HTMLElement>("[data-reveal-self]") : root) ?? root;
+    const curtain = variant === "clip" ? root.querySelector<HTMLElement>("[data-reveal-curtain]") : null;
+    // Itens deste Reveal (não os de um Reveal aninhado). Sem stagger, entram juntos.
+    const items = [...root.querySelectorAll<HTMLElement>("[data-reveal-item]")].filter(
+      (it) => it.parentElement?.closest("[data-reveal-root]") === root,
+    );
+    if (reduced) {
+      settle(self);
+      if (curtain) settle(curtain);
+      items.forEach(settle);
+      return;
+    }
+    // Bloco alto: entra pronto (ainda abaixo da tela), sem rasterizar uma camada gigante.
+    // Altura medida pelo observer (o invólucro do "clip" tem a mesma altura do conteúdo).
+    const tall = h > vh * 1.2;
+    if (tall) {
+      settle(self);
+      if (curtain) settle(curtain);
+    } else {
+      play(self, variant, ms, delayMs);
+      if (curtain) {
+        curtain.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(0%)" }], {
+          duration: ms,
+          delay: delayMs,
+          easing: EASE,
+          fill: "backwards",
+        });
+        settle(curtain);
+      }
+    }
+    items.forEach((it, i) => {
+      const v = (it.dataset.revealItem as RevealVariant) || "up";
+      play(it, v, 550, delayMs + i * (stagger ?? 0) * 1000);
+    });
+  });
+
+  const Comp = as as ElementType;
   if (variant === "clip") {
-    // O Chrome conta o clip-path na interseção: um elemento todo recortado
-    // nunca "entra" na tela. Quem observa é um invólucro sem recorte.
+    // Quem observa é um invólucro parado: o Chrome conta a interseção pela
+    // caixa transformada, e a cortina começaria fora do lugar.
     return (
-      <m.div
-        id={id}
-        initial={reduced ? false : "hidden"}
-        whileInView="shown"
-        viewport={{ once: true, amount, margin: "0px 0px 25% 0px" }}
-      >
-        <Comp className={className} variants={variants} data-reveal="">
-          {children}
-        </Comp>
-      </m.div>
+      <div id={id} ref={ref as RefObject<HTMLDivElement>} data-reveal-root="">
+        <div className="overflow-hidden" data-reveal="" data-reveal-curtain="" style={{ transform: "translateX(-100%)" }}>
+          <Comp className={className} data-reveal="" data-reveal-self="" style={hiddenStyle("clip")}>
+            {children}
+          </Comp>
+        </div>
+      </div>
     );
   }
   return (
-    <Comp
-      id={id}
-      className={className}
-      variants={variants}
-      data-reveal=""
-      initial={reduced ? false : "hidden"}
-      whileInView="shown"
-      viewport={{ once: true, amount, margin: "0px 0px 25% 0px" }}
-    >
+    <Comp id={id} ref={ref} className={className} data-reveal="" data-reveal-root="" style={hiddenStyle(variant)}>
       {children}
     </Comp>
   );
@@ -133,22 +265,9 @@ export function RevealItem({
   className?: string;
   as?: Tag;
 }) {
-  const reduced = usePrefersReducedMotion();
-  const Comp = m[as] as typeof m.div;
-  const base = VARIANTS[variant];
+  const Comp = as as ElementType;
   return (
-    <Comp
-      className={className}
-      data-reveal=""
-      variants={
-        reduced
-          ? undefined
-          : {
-              hidden: base.hidden,
-              shown: { ...(base.shown as object), transition: { duration: 0.7, ease: EASE } },
-            }
-      }
-    >
+    <Comp className={className} data-reveal="" data-reveal-item={variant} style={hiddenStyle(variant)}>
       {children}
     </Comp>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { isScrolling, onScrollState } from "@/lib/scroll-state";
+import { videoFallbackToMp4 } from "@/lib/video-fallback";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
@@ -193,7 +195,7 @@ function useEdgeFade(ref: RefObject<HTMLElement | null>, deps: unknown[]) {
       if (r) el.setAttribute("data-fade-r", "");
       else el.removeAttribute("data-fade-r");
     };
-    update();
+    // Sem medida síncrona no commit: o ResizeObserver chama update logo após o layout.
     el.addEventListener("scroll", update, { passive: true });
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -376,6 +378,8 @@ export function ShowcaseClient({
   const pageRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLSpanElement>(null);
+  /** Altura do trilho e do polegar em cache: o apply() roda a cada quadro e não lê layout. */
+  const railGeo = useRef({ tH: 0, h: -1 });
   const pvpRef = useRef<HTMLDivElement>(null);
   const ppageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -515,9 +519,14 @@ export function ShowcaseClient({
     const rail = railRef.current;
     const thumb = thumbRef.current;
     if (rail && thumb && s.max > 0) {
-      const tH = rail.clientHeight;
+      const g = railGeo.current;
+      if (!g.tH) g.tH = rail.clientHeight;
+      const tH = g.tH;
       const h = Math.max(24, (s.vpH / s.pageH) * tH);
-      thumb.style.height = `${h}px`;
+      if (h !== g.h) {
+        g.h = h;
+        thumb.style.height = `${h}px`;
+      }
       thumb.style.transform = `translateY(${((s.off / s.max) * (tH - h)).toFixed(1)}px)`;
     }
     if (sc.chapters && !nativeRef.current) {
@@ -645,9 +654,11 @@ export function ShowcaseClient({
 
   useEffect(() => {
     const ro = new ResizeObserver(() => {
+      railGeo.current = { tH: 0, h: -1 };
       measure();
       apply();
     });
+    if (railRef.current) ro.observe(railRef.current);
     if (vpRef.current) ro.observe(vpRef.current);
     if (pvpRef.current) ro.observe(pvpRef.current);
     return () => ro.disconnect();
@@ -858,16 +869,27 @@ export function ShowcaseClient({
       vids.forEach((v) => v.pause());
       return;
     }
+    // Em vista e com a página parada: enquanto ela rola, o vídeo segura o quadro.
+    const seen = new Set<HTMLVideoElement>();
+    const sync = (v: HTMLVideoElement) => {
+      // seen vem do IntersectionObserver: um elemento com display:none nunca intersecta.
+      if (seen.has(v) && !isScrolling()) void v.play().catch(() => {});
+      else v.pause();
+    };
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => {
         const v = e.target as HTMLVideoElement;
-        if (e.isIntersecting && v.offsetParent !== null)
-          void v.play().catch(() => {});
-        else v.pause();
+        if (e.isIntersecting) seen.add(v);
+        else seen.delete(v);
+        sync(v);
       });
     });
     vids.forEach((v) => io.observe(v));
-    return () => io.disconnect();
+    const off = onScrollState(() => vids.forEach(sync));
+    return () => {
+      io.disconnect();
+      off();
+    };
   }, [screen, videoPlaying, liveShown, near, phonePage]);
 
   // Ao vivo fechou (voltar ou falha): o foco volta ao botão da faixa, se veio de lá.
@@ -1686,6 +1708,7 @@ export function ShowcaseClient({
                     alt={main.alt}
                     width={main.width}
                     height={main.height}
+                    decoding="async"
                     className={styles.studioImg}
                   />
                 ) : (
@@ -1962,6 +1985,7 @@ export function ShowcaseClient({
                         loop
                         playsInline
                         preload="none"
+                        onError={videoFallbackToMp4}
                         aria-label={main.alt}
                         onLoadedData={(e) => {
                           markLoaded(screen.video!.src);
@@ -1981,6 +2005,7 @@ export function ShowcaseClient({
                         alt=""
                         width={main.width}
                         height={main.height}
+                        decoding="async"
                         className={styles.shot}
                         onLoad={() => markLoaded(main.src)}
                       />
@@ -2100,6 +2125,7 @@ export function ShowcaseClient({
                     loop
                     playsInline
                     preload="none"
+                    onError={videoFallbackToMp4}
                     aria-label={mobile?.alt}
                   >
                     {near && !holdVideo ? videoSources(screen.mobileVideo.src) : null}
@@ -2533,6 +2559,7 @@ export function ShowcaseClient({
                     alt={main.alt}
                     width={main.width}
                     height={main.height}
+                    decoding="async"
                     style={{ maxWidth: lbMax }}
                   />
                 ) : main.parts && !narrow ? (

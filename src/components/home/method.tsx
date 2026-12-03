@@ -103,7 +103,7 @@ export function MethodSection({ lang }: { lang: Locale }) {
       id={anchor}
       aria-labelledby={titleId}
       className={`${styles.band} cv-auto relative overflow-hidden border-y border-border bg-bg-2 py-16 md:py-24`}
-      style={{ "--cv-h": "1500px" } as CSSProperties}
+      style={{ "--cv-h": "2530px", "--cv-h-m": "4010px" } as CSSProperties}
     >
       {/* Faixa full-bleed: grade, ruído e pulsos correndo pelas bordas. */}
       <div aria-hidden="true" className="grid-bg pointer-events-none absolute inset-0 opacity-70" />
@@ -121,7 +121,7 @@ export function MethodSection({ lang }: { lang: Locale }) {
         </Reveal>
 
         <Reveal variant="up" className="mt-8">
-          <div className="rounded-panel border border-border bg-surface/60 p-5 sm:p-8 sm:backdrop-blur-md lg:p-10">
+          <div className="rounded-panel border border-border bg-surface/60 p-5 sm:p-8 lg:p-10">
             <Pipeline
               steps={m.steps.map((s) => ({ number: s.number, title: s.title, role: s.role, agents: s.agents }))}
               agentHere={ui.method.agentHere}
@@ -174,10 +174,7 @@ export function MethodSection({ lang }: { lang: Locale }) {
         </div>
 
         <Reveal variant="up" className="mt-14 grid gap-6 border-t border-border pt-10 lg:grid-cols-12">
-          <p className="text-body-lg text-text-2 lg:col-span-8">
-            <Rich text={m.evolution} />
-          </p>
-          <p className="lg:col-span-4 lg:text-right">
+          <p className="lg:col-span-12 lg:text-right">
             <SmartLink link={m.caseLink} className="btn-link">
               {m.caseLink.label}
               <Glyph />

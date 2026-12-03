@@ -33,6 +33,8 @@ export type TerminalStrings = {
   closeHint: string;
   /** Pílula quando a saída continua abaixo da caixa. */
   moreBelow: string;
+  /** A mesma pílula quando o que falta são linhas do ranking: "mais {count} resultados". */
+  moreRows: { one: string; other: string };
   title: string;
   status: string;
   suggestionsLabel: string;
@@ -86,7 +88,11 @@ export type TerminalStrings = {
   queryBudget: string;
   querySkipped: { one: string; other: string };
   queryReserved: string;
+  /** Marca da linha do nó clicado no grafo (fixada no topo do ranking). */
+  queryPinned: string;
   queryGraphLit: string;
+  /** Contagem curta no cabeçalho da consulta (sempre à vista, mesmo com a saída rolada). */
+  queryHeaderLit: string;
   queryGraphOff: string;
   queryGraphGo: string;
   querySource: string;
@@ -135,6 +141,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     close: "Fechar o terminal",
     closeHint: "esc",
     moreBelow: "continua abaixo",
+    moreRows: { one: "mais 1 resultado abaixo", other: "mais {count} resultados abaixo" },
     title: "marcelo@leal — zsh",
     status: "conectado",
     suggestionsLabel: "Experimente",
@@ -189,7 +196,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     projectsTitle: "Estudos de caso",
     projectsHint: "open <slug> abre o estudo.",
     agentsTitle: "Agentes · papel fixo, agente trocável",
-    whoamiWork: "na empresa: APIs (Firebase; autenticação e planos), AWS (EC2, DynamoDB, Cognito), atualizador, pedidos com NFC-e",
+    whoamiWork: "na empresa: full stack em vários times e projetos; criei o ecossistema de IA do time",
     whoamiMeta: ["stack", "agentes", "IA", "infra"],
     whoamiMore: "o detalhe de cada projeto está em",
     whoamiMoreLink: "§ Trajetória",
@@ -215,7 +222,9 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       other: "{count} itens pulados por não caberem no orçamento.",
     },
     queryReserved: "fato reservado",
+    queryPinned: "você clicou",
     queryGraphLit: "{count} nós acesos no grafo.",
+    queryHeaderLit: "{count} acesos no grafo",
     queryGraphOff: "O grafo não está na tela.",
     queryGraphGo: "ver no grafo",
     querySource: "query.ts, o mesmo ranking do query_map.py. Tokens estimados (caracteres ÷ 3,8).",
@@ -239,6 +248,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     close: "Close the terminal",
     closeHint: "esc",
     moreBelow: "more below",
+    moreRows: { one: "1 more result below", other: "{count} more results below" },
     title: "marcelo@leal — zsh",
     status: "connected",
     suggestionsLabel: "Try",
@@ -293,7 +303,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     projectsTitle: "Case studies",
     projectsHint: "open <slug> opens the study.",
     agentsTitle: "Agents · fixed roles, swappable agents",
-    whoamiWork: "at work: APIs (Firebase; auth and plans), AWS (EC2, DynamoDB, Cognito), the updater, orders with NFC-e",
+    whoamiWork: "at work: full stack across several teams and projects; built the team's AI ecosystem",
     whoamiMeta: ["stack", "agents", "AI", "infra"],
     whoamiMore: "each project in detail:",
     whoamiMoreLink: "§ Background",
@@ -320,7 +330,9 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       other: "{count} items skipped because they did not fit the budget.",
     },
     queryReserved: "reserved fact",
+    queryPinned: "you clicked",
     queryGraphLit: "{count} nodes lit in the graph.",
+    queryHeaderLit: "{count} lit in the graph",
     queryGraphOff: "The graph is off screen.",
     queryGraphGo: "show in graph",
     querySource: "query.ts, the same ranking as query_map.py. Estimated tokens (characters ÷ 3.8).",

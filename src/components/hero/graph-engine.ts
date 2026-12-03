@@ -26,6 +26,8 @@ export type GraphEngineOptions = {
   wheelBlocked?: (clientX: number, clientY: number) => boolean;
 };
 
+export type Insets = { right: number; bottom: number; top: number };
+
 /** Limites do zoom (nível 1 = enquadramento padrão). */
 export const ZOOM_MIN = 0.6;
 export const ZOOM_MAX = 6;
@@ -41,15 +43,74 @@ export type GraphEngine = {
   resetView: () => void;
   /** Modo explorar: tela cheia, roda dá zoom sem modificador, arrasto com Shift move. */
   setExplore: (on: boolean) => void;
-  /** Fração da tela coberta por painéis (gaveta do terminal): o foco desvia para a área livre. */
-  setInsets: (insets: { right: number; bottom: number }) => void;
+  /**
+   * Fração do canvas coberta por painéis (gaveta do terminal, header, fim da
+   * janela): o foco vai para o centro da área livre que sobra.
+   */
+  setInsets: (insets: Insets) => void;
+  /**
+   * Nó escolhido (clique): a vista desliza até ele (centro da área livre ao
+   * lado da gaveta), aproxima, acende o nó e os vizinhos e passa a orbitar em
+   * volta dele. `null` solta o foco e volta ao enquadramento padrão.
+   */
+  select: (id: string | null) => void;
   setRunning: (running: boolean) => void;
   /** Pausa (false) ou retoma o movimento automático (giro, pulsos, poeira). Arrastar e zoom seguem funcionando. */
   setMotion: (on: boolean) => void;
+  /**
+   * Destaque em repouso (o terminal fechou com nós acesos): volta ao enquadramento do hero
+   * e a trilha fica fraca, como memória discreta. Um destaque novo ou a gaveta aberta tiram.
+   */
+  setQuiet?: (on: boolean) => void;
   dispose: () => void;
 };
 
 export const LIME = "#C6FF3D";
+
+/** Duração aproximada das transições de foco (a mola assenta em ~650 ms). */
+export const FOCUS_SMOOTH = 0.2;
+
+/**
+ * Mola criticamente amortecida (SmoothDamp): parte do repouso, não passa do
+ * alvo e aceita alvo novo no meio do caminho sem tranco (a velocidade segue
+ * contínua). `smooth` ≈ tempo até chegar perto do alvo, em segundos.
+ */
+export class Damp {
+  v = 0;
+  constructor(public x = 0) {}
+  to(target: number, dt: number, smooth = FOCUS_SMOOTH): number {
+    const omega = 2 / smooth;
+    const k = omega * dt;
+    const e = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k);
+    const change = this.x - target;
+    const temp = (this.v + omega * change) * dt;
+    this.v = (this.v - omega * temp) * e;
+    this.x = target + (change + temp) * e;
+    if (Math.abs(this.x - target) < 1e-4 && Math.abs(this.v) < 1e-3) {
+      this.x = target;
+      this.v = 0;
+    }
+    return this.x;
+  }
+  set(x: number) {
+    this.x = x;
+    this.v = 0;
+  }
+  /** Ainda em movimento rumo ao alvo. */
+  moving(target: number) {
+    return this.x !== target || this.v !== 0;
+  }
+}
+
+/** Vizinhos de cada nó (lista de adjacência), montada sob demanda. */
+export function neighborsOf(edges: [number, number][], n: number): number[][] {
+  const adj: number[][] = Array.from({ length: n }, () => []);
+  for (const [a, b] of edges) {
+    adj[a].push(b);
+    adj[b].push(a);
+  }
+  return adj;
+}
 
 export function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.replace("#", ""), 16);

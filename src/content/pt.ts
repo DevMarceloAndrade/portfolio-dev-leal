@@ -82,7 +82,7 @@ export const pt: SiteContent = {
         "Full stack com vários agentes de IA. Criei o ecossistema de IA do time na empresa: memória, mapas e MCP.",
       current: "full stack na SGA desde 2026",
       meta: [
-        ["TypeScript", "NestJS", "Next.js", "Expo", "Electron"],
+        ["TypeScript", "NestJS", "Next.js", "React", "Expo", "Electron", "Python"],
         ["Codex", "agy", "opencode", "omp", "Claude Code", "OpenClaude", "Hermes"],
         ["LLM", "MCP", "RAG lexical"],
         ["AWS EC2", "DynamoDB", "Cognito", "Firebase"],
@@ -104,7 +104,7 @@ export const pt: SiteContent = {
         label: "§ 1 · Trabalho",
         title: "Três estudos de caso",
         intro:
-          "Cada estudo traz problema, arquitetura, decisões no formato ADR, números com o método de medição e o que ainda não está pronto.",
+          "Cada estudo traz problema, arquitetura, decisões no formato ADR e números com o método de medição.",
       },
       entries: [
         {
@@ -396,7 +396,7 @@ export const pt: SiteContent = {
           number: "3",
           title: "Implementação",
           body:
-            "Codex e agy (Gemini) implementam só dentro das worktrees da etapa e não fazem commit, push nem merge. A saída dos dois é o mesmo relatório JSON validado por schema: concluído, parcial ou bloqueado, testes rodados, dúvidas e riscos. Por isso a etapa troca de agente sem trocar de contrato. “Parcial” honesto vale mais que “concluído” otimista.",
+            "Codex e agy (Antigravity) implementam só dentro das worktrees da etapa e não fazem commit, push nem merge. A saída dos dois é o mesmo relatório JSON validado por schema: concluído, parcial ou bloqueado, testes rodados, dúvidas e riscos. Por isso a etapa troca de agente sem trocar de contrato. “Parcial” honesto vale mais que “concluído” otimista.",
           artifact: "codex exec --output-schema relatorio.schema.json",
           role: "implementador",
           agents: ["Codex", "agy"],
@@ -493,8 +493,6 @@ export const pt: SiteContent = {
         note:
           "O CI do GitHub existiu e chegou a ser ajustado (heap de 6 GB, e2e em 2 shards). Quando parou por cobrança, o gate virou um script local com os mesmos passos. O lint em 3 partes existe porque o projeto inteiro de uma vez passava de 6 GB de heap.",
       },
-      evolution:
-        "O método mudou no caminho. No fim de setembro, um runner em bash despachava Codex e agy em paralelo. De outubro em diante, as rodadas de revisão e os estudos passaram a um agente revisor com subagentes. Quando um implementador não entregava, a etapa voltava com o outro: a 03B saiu do agy e foi refeita no Codex. Defeito recorrente de agente vira regra escrita para o próximo: um `import type` que faz o Nest injetar undefined sem erro, uma migração regenerada por diff que apagou tabelas de outra etapa.",
       caseLink: { label: "Ver o método aplicado no estudo do Foco", href: "/trabalho/foco-contabilidade" },
     },
 
@@ -522,43 +520,28 @@ export const pt: SiteContent = {
           org: "SGA",
           orgNote: "empresa de software com vários produtos",
           summary:
-            "Full stack em vários times e projetos: APIs, autenticação e planos, dashboards na AWS, o atualizador dos produtos e um app de pedidos com NFC-e. No meio disso, criei o ecossistema de IA que o time usa para desenvolver.",
+            "Full stack em vários times e projetos. No meio disso, criei o ecossistema de IA que o time usa para desenvolver.",
           points: [
             "Trabalho com vários agentes de código; os 7 e o papel de cada um estão no Método.",
             "Rotina de time: tarefas no Jira, code review e Git com branches e revisão.",
           ],
           projects: {
-            title: "Times e projetos em que trabalhei",
+            title: "O que criei para o time",
             items: [
               {
                 label: "Ecossistema de IA",
-                what: "Criei o ecossistema de desenvolvimento com IA do time: memória versionada em Git, hooks e um MCP para 7 agentes, em 11 repositórios.",
+                what: "Criei o ecossistema de desenvolvimento com IA do time: memória versionada em Git, hooks e um MCP comum aos agentes do time.",
                 tags: ["Python", "MCP", "hooks", "Git + GitLab"],
                 highlight: true,
-                when: "jul 2026–",
-                link: { label: "Ler o estudo 01", href: "/trabalho/ecossistema-de-ia" },
+                when: "jul 2026 – hoje",
+                link: { label: "Ler o estudo: Ecossistema de IA", href: "/trabalho/ecossistema-de-ia" },
               },
               {
                 label: "Mapas de código",
-                what: "Implantei mapas de código por stack nos projetos do time; os agentes consultam pelo MCP, com ≈67× menos tokens que a busca ingênua (estimado).",
-                tags: ["8 adaptadores por stack", "RAG lexical", "MCP"],
+                what: "Implantei mapas de código por stack nos projetos do time; os agentes consultam o mapa pelo MCP (economia de tokens estimada).",
+                tags: ["RAG lexical", "MCP"],
                 highlight: true,
-                link: { label: "Ler o estudo 03", href: "/trabalho/mapa-de-projeto" },
-              },
-              { label: "API · Firebase", what: "Desenvolvimento na API que integra os produtos ao Firebase.", tags: ["API", "Firebase"], key: ["Firebase"] },
-              { label: "Gestão e segurança", what: "Autenticação e controle de planos, na API de gestão e segurança.", tags: ["API", "autenticação", "planos"], key: ["autenticação"] },
-              {
-                label: "Dashboards · AWS",
-                what: "No app web de dashboards, trabalhei também na infraestrutura AWS: EC2, DynamoDB e Cognito.",
-                tags: ["AWS", "EC2", "DynamoDB", "Cognito"],
-                key: ["AWS"],
-              },
-              { label: "Atualizador", what: "Participei do atualizador que distribui as novas versões de todos os produtos da empresa.", tags: ["distribuição", "todos os produtos"], key: ["distribuição"] },
-              {
-                label: "Pedidos · NFC-e",
-                what: "App web de gestão de pedidos para restaurantes, com impressão de notas e NFC-e.",
-                tags: ["web", "impressão", "NFC-e"],
-                key: ["NFC-e"],
+                link: { label: "Ler o estudo: Mapa de Projeto", href: "/trabalho/mapa-de-projeto" },
               },
             ],
           },
@@ -569,11 +552,11 @@ export const pt: SiteContent = {
           startYear: 2026,
           role: "Foco Contabilidade",
           org: "projeto independente",
-          summary: "Seis aplicações para um escritório de contabilidade, como único desenvolvedor, com agentes de IA.",
+          summary: "Para um escritório de contabilidade. A diferença está no processo: escrito, com um papel fixo para cada agente.",
           points: [
+            "Codex e agy implementam; um agente integrador revisa e faz o commit. 9 em cada 10 commits passaram por ele.",
             "API NestJS, painel e portal em Next.js 16, dois apps Android em Expo e um desktop Electron.",
-            "6.869 commits, quase todos em 85 dias, com Codex e agy implementando e um agente integrador revisando e fazendo o commit.",
-            "Em homologação.",
+            "Em homologação: a landing e o portal do cliente estão publicados nesse ambiente.",
           ],
           link: { label: "Ler o estudo: Foco Contabilidade", href: "/trabalho/foco-contabilidade" },
         },
@@ -596,17 +579,17 @@ export const pt: SiteContent = {
         {
           id: "front",
           title: "Front-end",
-          body: "Painel da equipe e portal do cliente do Foco: `Next.js 16` com App Router e `proxy.ts`, `React 19` com Server Components e Server Actions, `Tailwind CSS v4`. Cada resposta da API passa por `Zod`, e os testes são `Vitest` com Testing Library. Tudo em `TypeScript`. Na empresa, dois apps web: um de dashboards, com autenticação pelo `Cognito`, e um de gestão de pedidos para restaurantes, com impressão de nota.",
+          body: "Painel da equipe e portal do cliente do Foco: `Next.js 16` com App Router e `proxy.ts`, `React 19` com Server Components e Server Actions, `Tailwind CSS v4`. Cada resposta da API passa por `Zod`, e os testes são `Vitest` com Testing Library. Tudo em `TypeScript`. Na empresa, apps web com autenticação pelo `Cognito`.",
         },
         {
           id: "back",
           title: "Back-end",
-          body: "A API do Foco é um monólito modular em `NestJS 11` com `Prisma 7` sobre `Node.js`: JWT, RBAC e SSE com ticket de uso único, testada com `Jest` e e2e com banco recriado. Na empresa, trabalhei numa API que integra os produtos ao `Firebase` e na API de gestão e segurança (autenticação e controle de planos). Documento fiscal dos dois lados: `NFC-e` num app de pedidos para restaurantes, com impressão, e `NFS-e` no Foco.",
+          body: "A API do Foco é um monólito modular em `NestJS 11` com `Prisma 7` sobre `Node.js`: JWT, RBAC e SSE com ticket de uso único, testada com `Jest` e e2e com banco recriado. Na empresa, APIs com `Firebase`, autenticação e controle de acesso. Documento fiscal dos dois lados: `NFC-e` com impressão, na empresa, e `NFS-e` no Foco.",
         },
         {
           id: "dados",
           title: "Dados",
-          body: "`PostgreSQL 16` com migrações SQL escritas à mão, fila com `FOR UPDATE SKIP LOCKED`, advisory locks e transações. Na empresa, `DynamoDB` no app de dashboards e `Firebase` na API que integra os produtos. Nas ferramentas de agentes, `SQLite FTS5` para a busca nas notas.",
+          body: "`PostgreSQL 16` com migrações SQL escritas à mão, fila com `FOR UPDATE SKIP LOCKED`, advisory locks e transações. Na empresa, `DynamoDB` e `Firebase`. Nas ferramentas de agentes, `SQLite FTS5` para a busca nas notas.",
         },
         {
           id: "mobile-desktop",
@@ -621,7 +604,7 @@ export const pt: SiteContent = {
         {
           id: "infra",
           title: "Infra e ferramentas",
-          body: "Na empresa, a estrutura do app de dashboards na `AWS`: `EC2`, `DynamoDB` e `Cognito`; e o `GitLab` com MR diária na memória do time. No Foco, `Docker` e docker-compose, `Caddy`, `Vercel`, `GitHub Actions` enquanto o CI existiu, git worktrees para isolar etapas, `Bash` e `Python` nos scripts.",
+          body: "Na empresa, infra em `AWS` (`EC2`, `DynamoDB` e `Cognito`) e o `GitLab` com MR diária na memória do time. No Foco, `Docker` e docker-compose, `Caddy`, `Vercel`, `GitHub Actions` enquanto o CI existiu, git worktrees para isolar etapas, `Bash` e `Python` nos scripts.",
         },
       ],
       note: "Agrupado pelo contexto em que usei cada coisa, não por nível de domínio.",
@@ -756,7 +739,7 @@ export const pt: SiteContent = {
             "Next.js 16 · React 19",
             "Expo SDK 57 · Kotlin",
             "Electron 44",
-            "Codex · agy (Gemini) · Claude Code",
+            "Codex · agy (Antigravity) · Claude Code",
           ],
           links: [
             { label: "Landing no ar, em homologação", href: "https://foco-contabilidade.vercel.app", external: true },
@@ -773,7 +756,7 @@ export const pt: SiteContent = {
       approach: [
         {
           note: "Codex · agy · Claude Code",
-          text: "Tratei os agentes como um time com papéis fixos e agentes trocáveis. Codex e agy (Gemini) implementavam etapas isoladas e não faziam commit; quando um não entregava, a etapa podia ser refeita com o outro (a 03B saiu do agy e foi refeita no Codex). O Claude Code revisava, corrigia, fazia o commit e publicava. O processo completo está na seção Método da página inicial.",
+          text: "Tratei os agentes como um time com papéis fixos e agentes trocáveis. Codex e agy (Antigravity) implementavam etapas isoladas e não faziam commit; quando um não entregava, a etapa podia ser refeita com o outro (a 03B saiu do agy e foi refeita no Codex). O Claude Code revisava, corrigia, fazia o commit e publicava. O processo completo está na seção Método da página inicial.",
         },
         {
           note: "a IA conversa, o código decide",

@@ -8,6 +8,35 @@
   width: 2px;
 }
 
+/* Preenchimento da linha (CSS scroll-driven): começa quando o topo da lista passa de 75%
+ * da tela e termina quando o fim dela chega a 55%, como o useScroll de antes. */
+.lineFill {
+  background: rgb(163 169 199 / 0.65);
+  transform-origin: top;
+  transform: scaleY(1);
+}
+@supports (animation-timeline: view()) {
+  .lineFill {
+    animation: line-grow linear both;
+    animation-timeline: view();
+    animation-range: cover 25vh cover calc(100% - 55vh);
+  }
+}
+@keyframes line-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lineFill {
+    animation: none !important;
+    transform: none;
+  }
+}
+
 .groups {
   display: grid;
   gap: 4.5rem;
@@ -34,7 +63,7 @@
   transition: color 0.45s var(--curve-out-expo, ease-out);
 }
 
-.group:has(.item[data-active]) .year {
+.group[data-has-active] .year {
   color: var(--text);
 }
 
@@ -107,7 +136,7 @@
 }
 
 /* Antes de o scrollspy marcar uma etapa (ou sem JS): o ano em andamento em branco. */
-.groups:not(:has(.item[data-active])) .group[data-now] .year {
+.groups:not([data-has-active]) .group[data-now] .year {
   color: var(--text);
 }
 
@@ -146,15 +175,30 @@
 /* Com movimento reduzido: o marco já nasce aceso, sem animação presa à rolagem. */
 @media (prefers-reduced-motion: reduce) {
   .dot,
+  .dot::before,
   .dot::after {
     animation: none !important;
   }
-  .dot {
-    border-color: rgb(163 169 199 / 0.7);
+  .item .dot::before {
+    opacity: 1;
+  }
+  .item[data-now] .dot::before {
+    opacity: 0;
   }
   .dot::after {
     transform: scale(1);
   }
+}
+
+/* Anel aceso: uma borda clara sobreposta que só muda de opacidade (compositor), em vez de
+ * animar border-color presa à rolagem (repintura a cada quadro). */
+.dot::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border: 1.5px solid rgb(163 169 199 / 0.7);
+  border-radius: 50%;
+  opacity: 0;
 }
 
 @supports (animation-timeline: view()) {
@@ -163,10 +207,18 @@
     animation-timeline: view();
     animation-range: entry 0% cover 40%;
   }
-  .dot {
+  .dot::before {
     animation: ring-on linear both;
     animation-timeline: view();
     animation-range: entry 0% cover 40%;
+  }
+}
+@supports not (animation-timeline: view()) {
+  .dot::before {
+    opacity: 1;
+  }
+  .dot::after {
+    transform: scale(1);
   }
 }
 
@@ -183,10 +235,10 @@
 @keyframes ring-on {
   0%,
   70% {
-    border-color: var(--border-strong);
+    opacity: 0;
   }
   100% {
-    border-color: rgb(163 169 199 / 0.7);
+    opacity: 1;
   }
 }
 
@@ -308,6 +360,11 @@
     0 0 14px rgb(238 240 255 / 0.35);
 }
 
+.item[data-active]:not([data-now]) .dot::before {
+  animation: none;
+  opacity: 0;
+}
+
 .item[data-active]:not([data-now]) .dot::after {
   background: var(--text);
   transform: scale(1);
@@ -406,10 +463,10 @@
 
 /* Com um marco em leitura, o cargo do ano recua: o painel acompanha o marco ativo
    (o selo ATUAL continua só no cargo). */
-.yearIndex:has(.yearSub [aria-current="step"]) > li > .yearLink:not([data-mark]) {
+.yearIndex[data-sub-active] > li > .yearLink:not([data-mark]) {
   border-color: var(--border);
 }
-.yearIndex:has(.yearSub [aria-current="step"]) > li > .yearLink:not([data-mark]) .yearLinkRole {
+.yearIndex[data-sub-active] > li > .yearLink:not([data-mark]) .yearLinkRole {
   color: var(--text-3);
 }
 
@@ -543,4 +600,61 @@
 /* Período omitido (o ano grande já o diz): o selo "atual" encosta à esquerda. */
 .yearLinkNow:first-child {
   margin-left: 0;
+}
+
+/* Coluna do ano presa: ao fim do grupo ela sobe para baixo do header e o numeral grande
+ * aparecia cortado nas frestas da cápsula. Some num fade curto assim que começa a subir
+ * (a linha de partida é a própria posição presa: header + 2rem). */
+@supports (animation-timeline: view()) {
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .yearCol {
+      animation: year-out linear both;
+      animation-timeline: view(block calc(var(--header-h) + 2rem - 1px) 0px);
+      animation-range: exit-crossing 0px exit-crossing 3rem;
+    }
+  }
+}
+@keyframes year-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Régua de leitura do ano na coluna presa (só desktop, só com scroll-driven): preenche
+ * enquanto o grupo passa pela tela. Só transform (compositor), sem repintura. */
+.yearProgress {
+  display: none;
+}
+@supports (animation-timeline: view()) {
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .group {
+      view-timeline-name: --traj-year;
+    }
+    .yearProgress {
+      position: relative;
+      display: block;
+      max-width: 17rem;
+      height: 2px;
+      margin-top: 1.5rem;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--border);
+    }
+    .yearProgress::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, var(--violet), var(--cyan) 55%, var(--lime));
+      transform-origin: left;
+      transform: scaleX(0);
+      animation: year-progress linear both;
+      animation-timeline: --traj-year;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+@keyframes year-progress {
+  to {
+    transform: scaleX(1);
+  }
 }

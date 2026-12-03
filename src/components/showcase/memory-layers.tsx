@@ -92,6 +92,21 @@ export function MemoryLayers({
     return () => io.disconnect();
   }, []);
 
+  // Os pulsos são SMIL (animateMotion): rodam para sempre, mesmo fora da tela,
+  // e cada quadro invalida o layout do SVG. Pausa o relógio do SVG fora da vista.
+  const svgRef = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || typeof IntersectionObserver === "undefined") return;
+    svg.pauseAnimations();
+    const io = new IntersectionObserver(([e]) => {
+      if (e?.isIntersecting) svg.unpauseAnimations();
+      else svg.pauseAnimations();
+    });
+    io.observe(svg);
+    return () => io.disconnect();
+  }, []);
+
   // Passeio automático: uma volta pelas camadas, até alguém interagir ou pausar.
   const touring = !reduced && !touched && !paused && !finished && inView && order.length > 1;
   useEffect(() => {
@@ -134,7 +149,7 @@ export function MemoryLayers({
         </div>
 
         <div className={styles.canvas} style={{ aspectRatio: `${W} / ${H}` }}>
-          <svg viewBox={`0 0 ${W} ${H}`} className={styles.svg} aria-hidden="true">
+          <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className={styles.svg} aria-hidden="true">
             <defs>
               <marker id="ml-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
                 <path d="M0 0 8 4 0 8z" fill="currentColor" />

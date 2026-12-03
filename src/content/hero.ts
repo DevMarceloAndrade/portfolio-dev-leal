@@ -30,6 +30,9 @@ export type HeroStrings = {
   /** Linha de prova sob o posicionamento: números que estão nos estudos. */
   /** labelShort: versão de uma ou duas linhas para telas < 640 px. */
   proof: { value: string; label: string; labelShort?: string }[];
+  /** Linha mono com as principais tecnologias, acima dos agentes. */
+  stackLabel: string;
+  stack: string[];
   /** Rótulo da linha mono com os agentes, na dobra. */
   agentsLabel: string;
   /** Sufixo da linha de agentes (link para o Método) e o complemento para leitor de tela. */
@@ -104,12 +107,14 @@ export type HeroStrings = {
 
 export const heroStrings: Record<Locale, HeroStrings> = {
   pt: {
-    eyebrow: "sistema online · grafo do mapa de código",
+    eyebrow: "sistema online",
     proof: [
-      { value: "11", label: "repositórios do time ligados ao ecossistema", labelShort: "repos do time no ecossistema" },
-      { value: "7", label: "projetos na empresa: IA, APIs, AWS, NFC-e", labelShort: "projetos na empresa: APIs, AWS, NFC-e" },
+      { value: "7", label: "agentes de IA integrados ao ecossistema que criei", labelShort: "agentes de IA integrados" },
+      { value: "6", label: "aplicações do Foco, como único desenvolvedor", labelShort: "aplicações do Foco, único desenvolvedor" },
       { value: "≈67×", label: "menos tokens com o mapa (estimado)", labelShort: "menos tokens (estimado)" },
     ],
+    stackLabel: "stack:",
+    stack: ["TypeScript", "NestJS", "Next.js", "React", "Expo", "Electron", "Python", "AWS", "Firebase", "MCP"],
     agentsLabel: "agentes:",
     agentsMore: "como uso cada um, na prática",
     agentsMoreSr: "no Método: são 7 agentes, 6 validados na memória do time e o Hermes em validação",
@@ -184,12 +189,14 @@ export const heroStrings: Record<Locale, HeroStrings> = {
     },
   },
   en: {
-    eyebrow: "system online · code map graph",
+    eyebrow: "system online",
     proof: [
-      { value: "11", label: "team repos wired into the AI ecosystem", labelShort: "team repos in the ecosystem" },
-      { value: "7", label: "projects at work: AI, APIs, AWS, NFC-e", labelShort: "projects at work: APIs, AWS, NFC-e" },
+      { value: "7", label: "AI agents wired into the ecosystem I built", labelShort: "AI agents integrated" },
+      { value: "6", label: "Foco applications, as the sole developer", labelShort: "Foco apps, solo dev" },
       { value: "≈67×", label: "fewer tokens with the map (estimated)", labelShort: "fewer tokens (estimated)" },
     ],
+    stackLabel: "stack:",
+    stack: ["TypeScript", "NestJS", "Next.js", "React", "Expo", "Electron", "Python", "AWS", "Firebase", "MCP"],
     agentsLabel: "agents:",
     agentsMore: "how I use each one, in practice",
     agentsMoreSr: "in the Method section: 7 agents, 6 validated in the team memory and Hermes in validation",

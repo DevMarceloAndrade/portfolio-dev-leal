@@ -150,13 +150,21 @@ export function MapDemo({ runs, strings, lang }: { runs: MapDemoRun[]; strings: 
               $
             </span>{" "}
             <span className="sr-only">{cmd}</span>
+            {/* O resto do comando fica reservado (transparente): a quebra de linha é a do
+                comando inteiro desde o início, e a demo não cresce enquanto digita (CLS). */}
             <span aria-hidden="true">
               {cmd.slice(0, typed)}
-              {phase === "typing" ? <span className="caret" /> : null}
+              {phase === "typing" ? (
+                <span className={styles.caretSlot}>
+                  <span className="caret" />
+                </span>
+              ) : null}
+              <span className={styles.ghost}>{cmd.slice(typed)}</span>
             </span>
           </p>
 
-          {phase === "thinking" ? <p className={styles.thinking}>…</p> : null}
+          <div className={styles.linesWrap}>
+            {phase === "thinking" ? <p className={styles.thinking}>…</p> : null}
 
           <ol className={styles.lines} data-show={phase === "results" || undefined}>
             {run.lines.map((l, i) => (
@@ -181,6 +189,7 @@ export function MapDemo({ runs, strings, lang }: { runs: MapDemoRun[]; strings: 
               </li>
             ))}
           </ol>
+          </div>
         </div>
 
         <p className="sr-only" aria-live="polite">

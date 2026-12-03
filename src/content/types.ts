@@ -277,7 +277,6 @@ export interface MethodSection {
   /** Linha abaixo dos papéis. */
   rolesNote?: string;
   gate: { title: string; sequence: string[]; note: string };
-  evolution: string;
   caseLink: LinkItem;
 }
 

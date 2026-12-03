@@ -14,7 +14,10 @@ import { CommandPalette } from "../command-palette";
 import { Terminal } from "../terminal/terminal";
 import { TerminalProvider } from "../terminal/terminal-provider";
 import { MotionProvider } from "../fx/motion-provider";
+import { AnimationPauser } from "./animation-pauser";
 import { CursorGlow } from "./cursor-glow";
+import { CvWarmup } from "./cv-warmup";
+import { ScrollCalm } from "./scroll-calm";
 import { ProgressBar } from "./progress-bar";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader, type AlternateLink } from "./site-header";
@@ -46,6 +49,9 @@ export function SiteChrome({ lang, children, boot = true }: { lang: Locale; chil
       </a>
       <ProgressBar label={s.progress} />
       <CursorGlow />
+      <AnimationPauser />
+      <CvWarmup />
+      <ScrollCalm />
       <SiteHeader
         name={c.site.name}
         homeHref={getPath("home", lang)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { BOOT_DONE_EVENT } from "./boot-constants";
 import styles from "./hero.module.css";
 
@@ -16,6 +16,10 @@ export function ScrambleName({ text }: { text: string }) {
   const chars = Array.from(text);
   const [display, setDisplay] = useState<(string | null)[]>(() => chars.map(() => null));
   const rafRef = useRef(0);
+  /** Último embaralhamento, o atraso de "parar sobre" e quando o hero saiu do modo foco. */
+  const lastRunRef = useRef(0);
+  const dwellRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const focusOffAtRef = useRef(0);
 
   const run = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
@@ -83,16 +87,51 @@ export function ScrambleName({ text }: { text: string }) {
         cancelAnimationFrame(rafRef.current);
       };
     }
+    lastRunRef.current = performance.now();
     run();
     return () => cancelAnimationFrame(rafRef.current);
   }, [run]);
 
-  const onEnter = () => {
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) run();
+  // Replay pelo ponteiro, com critério: o grafo arrastável passa por trás do nome, então o
+  // cursor o atravessa o tempo todo. Só repete com o ponteiro parado ≥150 ms sobre o nome,
+  // no máximo a cada 5 s, sem arrasto em curso e fora dos 600 ms depois de o hero sair do
+  // modo foco (fechar o terminal com o mouse sobre o título não embaralha o nome).
+  useEffect(() => {
+    const section = selfRef.current?.closest("section");
+    if (!section || typeof MutationObserver === "undefined") return;
+    let was = section.hasAttribute("data-focus");
+    const mo = new MutationObserver(() => {
+      const now = section.hasAttribute("data-focus");
+      if (was && !now) focusOffAtRef.current = performance.now();
+      was = now;
+    });
+    mo.observe(section, { attributes: true, attributeFilter: ["data-focus"] });
+    return () => {
+      mo.disconnect();
+      clearTimeout(dwellRef.current);
+    };
+  }, []);
+
+  const onEnter = (e: ReactPointerEvent) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const touch = e.pointerType === "touch";
+    if (!touch && e.buttons !== 0) return;
+    clearTimeout(dwellRef.current);
+    const fire = () => {
+      const now = performance.now();
+      if (now - lastRunRef.current < 5000 || now - focusOffAtRef.current < 600) return;
+      if (selfRef.current?.closest("section")?.hasAttribute("data-focus")) return;
+      lastRunRef.current = now;
+      run();
+    };
+    // No toque não há "parar sobre": o próprio toque é o pedido (vale só o intervalo de 5 s).
+    if (touch) fire();
+    else dwellRef.current = setTimeout(fire, 150);
   };
+  const onLeave = () => clearTimeout(dwellRef.current);
 
   return (
-    <span ref={selfRef} className={styles.scramble} onPointerEnter={onEnter}>
+    <span ref={selfRef} className={styles.scramble} onPointerEnter={onEnter} onPointerLeave={onLeave}>
       {chars.map((ch, i) =>
         ch === " " ? (
           <span key={i}> </span>

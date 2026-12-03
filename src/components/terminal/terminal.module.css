@@ -4,11 +4,10 @@
 
 .frame {
   position: relative;
+  isolation: isolate;
+  overflow: hidden;
   border-radius: var(--radius-card, 1rem);
   padding: 1px;
-  background: var(--gradient-signature-wide);
-  background-size: 200% 100%;
-  animation: pan 9s linear infinite;
   box-shadow:
     0 0 0 1px rgb(124 92 255 / 0.08),
     0 24px 80px -24px rgb(124 92 255 / 0.45),
@@ -36,6 +35,22 @@
     radial-gradient(130% 100% at 50% 50%, transparent 60%, rgb(0 0 0 / 0.35));
 }
 
+/* O gradiente da moldura desliza por transform (pintado uma vez), não por
+   background-position (que repintava o terminal inteiro a cada quadro). */
+.frame::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 400%;
+  height: 100%;
+  background: var(--gradient-signature-wide);
+  background-size: 50% 100%;
+  animation: pan-x 9s linear infinite;
+  pointer-events: none;
+}
+
 .frame:focus-within {
   box-shadow:
     0 0 0 1px rgb(44 229 255 / 0.35),
@@ -43,9 +58,11 @@
     var(--glow-cyan);
 }
 
-@keyframes pan {
+
+/* Pan por transform (local ao módulo: nomes de keyframes aqui são renomeados). */
+@keyframes pan-x {
   to {
-    background-position: 200% 50%;
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
@@ -66,10 +83,10 @@
   animation: breathe 2.2s ease-in-out infinite;
 }
 
+/* Só opacidade: o glow (box-shadow estático) apaga junto com o ponto. */
 @keyframes breathe {
   50% {
     opacity: 0.35;
-    box-shadow: none;
   }
 }
 
@@ -82,10 +99,17 @@
 }
 
 /* Com mais saída abaixo, as últimas linhas visíveis somem num degradê em vez
- * de ficarem legíveis por baixo da pílula "continua abaixo". */
-.output[data-more] {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3.25rem), rgb(0 0 0 / 0.08) calc(100% - 0.5rem));
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 3.25rem), rgb(0 0 0 / 0.08) calc(100% - 0.5rem));
+ * de ficarem legíveis (e cortadas) por baixo da pílula "continua abaixo": na
+ * altura da pílula o texto já está quase invisível. */
+.output[data-more=""] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 4.5rem), rgb(0 0 0 / 0.06) calc(100% - 2rem), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 4.5rem), rgb(0 0 0 / 0.06) calc(100% - 2rem), transparent 100%);
+}
+
+/* Resto curto (sem pílula): só um degradê baixo no pé, o texto acima fica inteiro. */
+.output[data-more="soft"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent 100%);
 }
 
 /* Rolada para baixo: a linha que passa sob a barra de título some num degradê curto. */
@@ -93,9 +117,13 @@
   -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem);
   mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem);
 }
-.output[data-scrolled][data-more] {
-  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 3.25rem), rgb(0 0 0 / 0.08) calc(100% - 0.5rem));
-  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 3.25rem), rgb(0 0 0 / 0.08) calc(100% - 0.5rem));
+.output[data-scrolled][data-more="soft"] {
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 1.75rem), transparent 100%);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 1.75rem), transparent 100%);
+}
+.output[data-scrolled][data-more=""] {
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 4.5rem), rgb(0 0 0 / 0.06) calc(100% - 2rem), transparent 100%);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 4.5rem), rgb(0 0 0 / 0.06) calc(100% - 2rem), transparent 100%);
 }
 
 .entryIn {
@@ -188,12 +216,21 @@
   inset: 0 auto 0 0;
   width: calc(var(--pct, 0) * 100%);
   border-radius: inherit;
-  background: var(--gradient-signature-wide);
-  background-size: 200% 100%;
+  overflow: hidden;
   box-shadow: var(--glow-lime);
-  animation:
-    fill 1100ms var(--curve-out-expo) both,
-    pan 3s linear infinite;
+  animation: fill 1100ms var(--curve-out-expo) both;
+}
+
+.budgetFill::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400%;
+  height: 100%;
+  background: var(--gradient-signature-wide);
+  background-size: 50% 100%;
+  animation: pan-x 3s linear infinite;
 }
 
 /* Segmentos (ticks) sobre a barra. */
@@ -277,6 +314,17 @@
     box-shadow 160ms,
     background-color 140ms,
     transform 160ms var(--curve-spring);
+}
+/* Toque: área de 44 px de altura em volta do chip, sem mudar o desenho. */
+@media (pointer: coarse) {
+  .chip {
+    position: relative;
+  }
+  .chip::after {
+    content: "";
+    position: absolute;
+    inset: -9px -2px;
+  }
 }
 .chip:hover,
 .chip:focus-visible {
@@ -364,18 +412,19 @@
 }
 
 /* Dicas de teclado só onde há teclado; em tela de toque, o botão × no lugar. */
+/* Dicas de teclado só com mouse e teclado de fato; sem isso, o botão × de toque. */
 .keyOnly {
-  display: inline-flex;
-}
-.touchOnly {
   display: none;
 }
-@media (hover: none) and (pointer: coarse) {
+.touchOnly {
+  display: inline-flex;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
   .keyOnly {
-    display: none;
+    display: inline-flex;
   }
   .touchOnly {
-    display: inline-flex;
+    display: none;
   }
 }
 
@@ -385,8 +434,18 @@
   mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
 }
 
+/* help: a descrição que quebra continua alinhada na coluna dela (recuo pendurado). */
+.helpRow {
+  padding-left: calc(var(--hang, 0) * 1ch);
+  text-indent: calc(var(--hang, 0) * -1ch);
+}
+
 /* help: abaixo de 480px cada comando vira bloco de duas linhas. */
 @media (max-width: 479px) {
+  .helpRow {
+    padding-left: 0;
+    text-indent: 0;
+  }
   .helpRow .helpPad {
     display: none;
   }
@@ -449,23 +508,34 @@
   }
 }
 
-.closeX {
+/* O ✕ de 44 px é o padrão; a tecla "esc" só aparece com mouse e teclado de fato (ponteiro
+ * fino, hover, tela ≥640). Caneta, híbrido com mouse ou toque sem coarse ficam com o ✕. */
+.closeBtn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: -0.5rem -0.5rem -0.5rem 0;
+}
+.closeKey {
   display: none;
 }
-@media (pointer: coarse) {
+.closeX {
+  display: inline;
+  font-size: 1rem;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
   .closeBtn {
-    display: inline-grid;
-    place-items: center;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-    margin: -0.5rem -0.5rem -0.5rem 0;
+    display: inline-block;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
   }
   .closeKey {
-    display: none;
+    display: inline;
   }
   .closeX {
-    display: inline;
-    font-size: 1rem;
+    display: none;
   }
 }
 
@@ -476,8 +546,21 @@
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
     mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
     padding-right: 1.5rem;
+    /* Folga vertical para a área de toque dos chips (::after) não ser cortada pela rolagem. */
+    padding-block: 0.5625rem;
+    margin-block: -0.5625rem;
   }
   .chipsRow::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Selo "você clicou" na linha da chave do resultado escolhido no grafo. */
+.pinned {
+  padding: 0 0.35rem;
+  border: 1px solid rgb(198 255 61 / 0.4);
+  border-radius: 4px;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--lime);
 }

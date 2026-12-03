@@ -1,5 +1,7 @@
 "use client";
 
+import { isScrolling, onScrollState } from "@/lib/scroll-state";
+import { videoFallbackToMp4 } from "@/lib/video-fallback";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLowData, usePrefersReducedMotion } from "@/components/fx";
 import type { LiveUi, TinoUi } from "@/content/showcase";
@@ -60,12 +62,22 @@ export function TinoNote({
       v.pause();
       return;
     }
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) void v.play().catch(() => {});
+    // Em vista e com a página parada: enquanto ela rola, o vídeo segura o quadro.
+    let seen = false;
+    const sync = () => {
+      if (seen && !isScrolling()) void v.play().catch(() => {});
       else v.pause();
+    };
+    const io = new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      sync();
     });
     io.observe(v);
-    return () => io.disconnect();
+    const off = onScrollState(sync);
+    return () => {
+      io.disconnect();
+      off();
+    };
   }, [near, moving]);
 
   return (
@@ -81,6 +93,7 @@ export function TinoNote({
           loop
           playsInline
           preload="none"
+          onError={videoFallbackToMp4}
           aria-label={ui.portrait}
         >
           {near && !reduced && fetchOk ? (

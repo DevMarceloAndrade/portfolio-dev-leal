@@ -56,7 +56,20 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 export const viewport: Viewport = {
   themeColor: "#05060b",
   colorScheme: "dark",
+  // Teclado virtual encolhe o layout (e o dvh): o prompt do terminal e a saída ficam acima dele.
+  interactiveWidget: "resizes-content",
 };
+
+/**
+ * Com `inlineCss`, o CSS da página chega num <style data-href="a.css b.css …">, sem
+ * <link>. O prefetch de outra rota e os componentes carregados sob demanda pedem as
+ * mesmas folhas por <link rel=stylesheet href>, e nem o React nem o runtime do Turbopack
+ * as acham no <style>: a folha global (≈110 KB, com os @font-face) entrava de novo no
+ * meio da rolagem e o navegador refazia o layout da página inteira ("Fonts changed",
+ * 60–90 ms num quadro). Um <link> desativado por href inlinado marca a folha como já
+ * presente: os dois o encontram e não inserem nada. Desativado, não baixa nem aplica.
+ */
+const MARK_INLINED_CSS = `document.querySelectorAll("style[data-href]").forEach(function(s){s.getAttribute("data-href").split(" ").forEach(function(h){if(!h||document.querySelector('link[rel="stylesheet"][href="'+h+'"]'))return;var l=document.createElement("link");l.rel="stylesheet";l.href=h;l.disabled=true;l.setAttribute("data-inlined","");document.head.appendChild(l)})})`;
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
@@ -65,6 +78,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang={htmlLang[lang]} className={fontVariables} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: MARK_INLINED_CSS }} />
         {/* Sem JS, nada fica preso no estado inicial das animações de entrada. */}
         <noscript>
           <style>{"[data-reveal]{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}"}</style>

@@ -79,7 +79,7 @@ export function SectionHead({
           {n}
         </span>
       ) : null}
-      <Reveal variant="clip" duration={0.9} className="flex items-center gap-3">
+      <Reveal variant="clip" duration={0.7} className="flex items-center gap-3">
         <p className="label-mono flex shrink-0 items-center gap-2">
           {n ? <span className="text-lime">[{n}]</span> : null}
           <span aria-hidden="true">{"//"}</span>

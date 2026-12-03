@@ -85,24 +85,25 @@ function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; in
     <li
       aria-labelledby={titleId}
       className={index > 0 ? "cv-auto relative" : "relative"}
-      style={{ "--accent": accent.css, ...(index > 0 ? { "--cv-h": "1900px" } : null) } as CSSProperties}
+      style={{ "--accent": accent.css, ...(index > 0 ? { "--cv-h": "1080px", "--cv-h-m": "2080px" } : null) } as CSSProperties}
     >
       <SpotlightCard
         color={accent.spot}
         size={560}
-        className="relative overflow-hidden rounded-panel border border-border bg-surface/55 backdrop-blur-sm"
+        className="relative overflow-hidden rounded-panel border border-border bg-surface/55"
       >
-        {/* halo de cor da cena */}
+        {/* halo de cor da cena (sem filter: blur, refeito a cada quadro da rolagem; o degradê
+            radial com paradas suaves dá o mesmo esmaecido) */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute -top-40 size-[34rem] rounded-full opacity-[0.16] blur-3xl ${flip ? "-left-40" : "-right-40"}`}
-          style={{ background: `radial-gradient(circle, ${accent.css}, transparent 65%)` }}
+          className={`pointer-events-none absolute -top-40 size-[34rem] opacity-[0.16] ${flip ? "-left-40" : "-right-40"}`}
+          style={{ background: `radial-gradient(circle closest-side, ${accent.css}, color-mix(in srgb, ${accent.css} 50%, transparent) 40%, color-mix(in srgb, ${accent.css} 15%, transparent) 66%, transparent)` }}
         />
         {/* segundo halo, do lado oposto: cada cena tem uma cor dominante */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute -bottom-48 size-[40rem] rounded-full opacity-[0.08] blur-3xl ${flip ? "-right-48" : "-left-48"}`}
-          style={{ background: `radial-gradient(circle, ${accent.css}, transparent 65%)` }}
+          className={`pointer-events-none absolute -bottom-48 size-[40rem] opacity-[0.08] ${flip ? "-right-48" : "-left-48"}`}
+          style={{ background: `radial-gradient(circle closest-side, ${accent.css}, color-mix(in srgb, ${accent.css} 50%, transparent) 40%, color-mix(in srgb, ${accent.css} 15%, transparent) 66%, transparent)` }}
         />
         <div className="relative grid gap-10 p-5 pt-6 sm:p-8 lg:grid-cols-12 lg:gap-12 lg:p-12">
           <Reveal
@@ -203,7 +204,7 @@ export function WorkSection({ lang }: { lang: Locale }) {
   const anchor = c.sectionAnchors.trabalho;
   const titleId = `${anchor}-titulo`;
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative pb-16 pt-16 md:pb-20 md:pt-20" style={{ "--cv-h": "4200px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative pb-16 pt-16 md:pb-20 md:pt-20" style={{ "--cv-h": "5335px", "--cv-h-m": "8975px" } as CSSProperties}>
       <div className="container-page">
         <SectionHead
           heading={w.heading}

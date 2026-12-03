@@ -1,0 +1,20 @@
+/*
+ * Navegadores com animação ligada à rolagem: a barra anda sozinha no compositor, sem JS
+ * por quadro (o rAF lia scrollY e, com o layout sujo, forçava layout síncrono na entrada
+ * de seções pesadas). Sem suporte, o progress-bar.tsx escreve o transform como antes.
+ */
+@supports (animation-timeline: scroll()) {
+  .fill {
+    animation: progress-grow linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes progress-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

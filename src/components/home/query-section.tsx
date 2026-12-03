@@ -3,7 +3,7 @@ import { content } from "@/content";
 import { homeUi } from "@/content/home-ui";
 import benchmark from "@/content/map/benchmark.json";
 import type { Locale } from "@/lib/i18n";
-import { Counter, Reveal, RevealItem, SpotlightCard } from "@/components/fx";
+import { Counter, PanBorder, Reveal, RevealItem, SpotlightCard } from "@/components/fx";
 import { Terminal } from "@/components/terminal/terminal";
 import { SectionHead } from "./section-head";
 
@@ -30,7 +30,7 @@ export function QuerySection({ lang }: { lang: Locale }) {
   const maxWeight = Math.max(...q.algorithm.weights.map((w) => w.weight));
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip border-t border-border py-16 md:py-24" style={{ "--cv-h": "1200px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip border-t border-border py-16 md:py-24" style={{ "--cv-h": "1850px", "--cv-h-m": "2505px" } as CSSProperties}>
       {/* teto em perspectiva já no topo da seção + glow ciano atrás do terminal */}
       <div
         aria-hidden="true"
@@ -38,15 +38,18 @@ export function QuerySection({ lang }: { lang: Locale }) {
       >
         <div className="grid-floor absolute inset-x-[-25%] top-0 h-full -scale-y-100 opacity-80" />
       </div>
+      {/* Glows sem filter: blur: o degradê radial já esmaece sozinho (paradas suaves no lugar
+          do blur de 64 px). O filtro em áreas de ~740 px era refeito pela GPU a cada quadro da
+          rolagem e segurava a entrada da seção em ~24 fps. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-[-10rem] top-[18rem] size-[46rem] rounded-full opacity-[0.22] blur-3xl"
-        style={{ background: "radial-gradient(circle, var(--cyan), transparent 62%)" }}
+        className="pointer-events-none absolute left-[-10rem] top-[18rem] size-[46rem] opacity-[0.22]"
+        style={{ background: "radial-gradient(circle closest-side, var(--cyan), rgb(44 229 255 / 0.55) 38%, rgb(44 229 255 / 0.18) 62%, transparent)" }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-[-12rem] top-[30rem] size-[36rem] rounded-full opacity-[0.16] blur-3xl"
-        style={{ background: "radial-gradient(circle, var(--violet), transparent 65%)" }}
+        className="pointer-events-none absolute right-[-12rem] top-[30rem] size-[36rem] opacity-[0.16]"
+        style={{ background: "radial-gradient(circle closest-side, var(--violet), rgb(124 92 255 / 0.55) 40%, rgb(124 92 255 / 0.18) 64%, transparent)" }}
       />
 
       <div className="container-page relative">
@@ -62,10 +65,11 @@ export function QuerySection({ lang }: { lang: Locale }) {
           {/* O terminal acompanha a rolagem enquanto a coluna da direita passa. */}
           <Reveal variant="scale" className="min-w-0 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:col-span-7">
             <p className="label-mono mb-3 flex items-center gap-2">
-              <span className="inline-block size-2 animate-pulse-glow rounded-full bg-lime" aria-hidden="true" />
+              <span className="inline-block size-2 animate-pulse-glow rounded-full bg-lime shadow-[0_0_8px_rgb(198_255_61/0.6)]" aria-hidden="true" />
               {ui.terminalHint}
             </p>
-            <div className="rounded-panel gradient-border animate-gradient-pan shadow-[0_40px_100px_-40px_rgb(124_92_255/0.7)]">
+            <div className="relative rounded-panel gradient-border shadow-[0_40px_100px_-40px_rgb(124_92_255/0.7)]">
+              <PanBorder />
               <Terminal lang={lang} variant="inline" />
             </div>
             <p className="mt-4 text-small text-text-3">{q.subsetNote}</p>
@@ -75,7 +79,7 @@ export function QuerySection({ lang }: { lang: Locale }) {
             <RevealItem>
               <SpotlightCard
                 color="rgb(198 255 61)"
-                className="rounded-panel border border-border bg-surface/70 p-6 backdrop-blur-md"
+                className="rounded-panel border border-border bg-surface/70 p-6"
               >
                 <h3 className="label-mono text-text-2">{q.comparison.title}</h3>
                 <p className="mt-4 flex items-baseline gap-3">
@@ -84,7 +88,7 @@ export function QuerySection({ lang }: { lang: Locale }) {
                     prefix="≈"
                     suffix="×"
                     locale={numberLocale}
-                    className="font-display text-display font-bold text-text"
+                    className="font-mono text-display font-bold tracking-[-0.04em] text-text"
                   />
                   <span className="text-small text-text-2">{ui.ratioLabel}</span>
                 </p>
@@ -137,7 +141,7 @@ export function QuerySection({ lang }: { lang: Locale }) {
 
         {/* Como pontua: faixa de largura total abaixo das duas colunas. */}
         <Reveal variant="up" className="mt-10">
-          <div className="grid gap-8 rounded-panel border border-border bg-bg-2/70 p-6 backdrop-blur-md md:p-8 lg:grid-cols-12 lg:gap-10">
+          <div className="grid gap-8 rounded-panel border border-border bg-bg-2/70 p-6 md:p-8 lg:grid-cols-12 lg:gap-10">
             <div className="min-w-0 lg:col-span-6">
               <h3 className="label-mono text-text-2">{q.algorithm.title}</h3>
               <ol className="mt-4 space-y-2 text-small text-text-2">

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { SiteContent } from "@/content";
 import { graphKinds, heroStrings, type GraphKind } from "@/content/hero";
 import records from "@/content/map/index.json";
@@ -7,6 +8,15 @@ import { HeroTerminalButton } from "./hero-terminal-button";
 import { ScrambleName } from "./scramble-name";
 import styles from "./hero.module.css";
 import { Glyph } from "@/components/icons";
+
+/**
+ * Quebras compostas de propósito nas linhas `stack:` e `agentes:` (5 + 5 e 4 + 3): a
+ * linha não depende da largura da fonte, então a chegada da mono não muda a quebra (CLS 0)
+ * e nenhum item fica órfão. No celular o rótulo entra no fluxo e os nomes quebram na largura
+ * inteira (2 linhas por lista): todos à vista, sem trilho escondido.
+ */
+const STACK_BREAK = 5;
+const AGENTS_BREAK = 4;
 
 export type HeroProps = {
   lang: Locale;
@@ -66,7 +76,16 @@ export function Hero({ lang, dict }: HeroProps) {
       <div className={`container-page ${styles.content}`}>
         <p className={styles.eyebrow}>
           <span className={styles.pulseDot} aria-hidden="true" />
-          {s.eyebrow}
+          {/* O status (onde trabalho) mora no selo do topo: um bloco mono a menos entre o
+              texto e os CTAs, que sobem para longe do HUD do grafo. */}
+          <span>
+            {s.eyebrow}
+            <span className={styles.eyebrowSep} aria-hidden="true">
+              {" · "}
+            </span>
+            <span className="sr-only">: </span>
+            <span className={styles.eyebrowCurrent}>{h.current}</span>
+          </span>
         </p>
 
         <h1 id="hero-titulo" data-graph-avoid-text="" className={`${styles.name} font-display text-mega font-bold gradient-text`}>
@@ -92,14 +111,32 @@ export function Hero({ lang, dict }: HeroProps) {
             duas colunas: o rótulo à esquerda; os nomes quebram alinhados ao primeiro nome, e o
             link "na prática" fica numa linha própria, como CTA, em vez de pendurado no fim. */}
         <div className={styles.agents} data-graph-avoid-text="">
+          <div className={styles.agentRow}>
+          <span id="hero-stack" className={styles.agentsLabel}>
+            {s.stackLabel}
+          </span>
+          <ul className={styles.agentList} aria-labelledby="hero-stack">
+            {s.stack.map((name, i) => (
+              <Fragment key={name}>
+                {i === STACK_BREAK ? <li aria-hidden="true" className={styles.listBreak} /> : null}
+                <li className={`${styles.agentItem} ${styles.stackItem}`}>
+                  <span className={styles.agentName}>{name}</span>
+                </li>
+              </Fragment>
+            ))}
+          </ul>
+          </div>
+          <div className={styles.agentRow}>
           <span id="hero-agentes" className={styles.agentsLabel}>
             {s.agentsLabel}
           </span>
           <ul className={styles.agentList} aria-labelledby="hero-agentes">
-            {(h.meta[1] ?? []).map((name) => {
+            {(h.meta[1] ?? []).map((name, i) => {
               const full = s.agentsFull[name];
               return (
-                <li key={name} className={styles.agentItem}>
+                <Fragment key={name}>
+                {i === AGENTS_BREAK ? <li aria-hidden="true" className={styles.listBreak} /> : null}
+                <li className={styles.agentItem}>
                   <span className={styles.agentName}>{name}</span>
                   {/* Nome completo à vista (o toque não abre title): curto na tela, inteiro no leitor. */}
                   {full ? (
@@ -111,9 +148,11 @@ export function Hero({ lang, dict }: HeroProps) {
                     </>
                   ) : null}
                 </li>
+                </Fragment>
               );
             })}
           </ul>
+          </div>
           <a href={methodHref} className={styles.agentsMore}>
             {s.agentsMore}
             <span className="sr-only"> {s.agentsMoreSr}</span>
@@ -121,8 +160,7 @@ export function Hero({ lang, dict }: HeroProps) {
           </a>
         </div>
 
-        {/* Números numa grade de 3 colunas iguais (número grande, rótulo curto embaixo);
-            o status vira um rodapé discreto da grade. */}
+        {/* Números numa grade de 3 colunas iguais (número grande, rótulo curto embaixo). */}
         <div className={styles.proofBlock} data-graph-avoid-text="">
           <ul className={styles.proof}>
             {s.proof.map((item) => (
@@ -139,12 +177,6 @@ export function Hero({ lang, dict }: HeroProps) {
               </li>
             ))}
           </ul>
-          <p className={styles.statusLine}>
-            <span className={styles.statusDot} aria-hidden="true" />
-            <span>
-              <span className="text-text-3">status:</span> {h.current}
-            </span>
-          </p>
         </div>
 
         <div className={styles.ctas} data-graph-avoid="">

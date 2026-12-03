@@ -55,6 +55,7 @@ export function createZoomInput(host: ZoomHost): ZoomInput {
   let engaged = false;
   let inside = false;
   let dwell: ReturnType<typeof setTimeout> | undefined;
+  let armed = false;
   const last = { x: 0, y: 0 };
 
   const local = (e: { clientX: number; clientY: number }) => {
@@ -67,8 +68,22 @@ export function createZoomInput(host: ZoomHost): ZoomInput {
     return { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
   };
 
-  /** O hero está encostado no topo da janela (a página não foi rolada). */
-  const atTop = () => surface.getBoundingClientRect().top > -8;
+  /* O hero está encostado no topo da janela (a página não foi rolada). A posição do hero
+     no documento fica em cache (medida fora da rolagem, no resize): o handler de scroll
+     só compara com window.scrollY e nunca força layout no meio do gesto. */
+  let surfaceTop = 0;
+  let measured = false;
+  const measureTop = () => {
+    surfaceTop = surface.getBoundingClientRect().top + window.scrollY;
+    measured = true;
+  };
+  const atTop = () => {
+    if (!measured) measureTop();
+    return window.scrollY - surfaceTop < 8;
+  };
+  const onResize = () => {
+    measured = false;
+  };
 
   function setEngaged(on: boolean) {
     if (engaged === on) return;
@@ -78,7 +93,9 @@ export function createZoomInput(host: ZoomHost): ZoomInput {
 
   function arm() {
     clearTimeout(dwell);
+    armed = true;
     dwell = setTimeout(() => {
+      armed = false;
       if (inside && !host.isExplore() && atTop() && !host.blocked?.(last.x, last.y)) setEngaged(true);
     }, DWELL_MS);
   }
@@ -146,12 +163,16 @@ export function createZoomInput(host: ZoomHost): ZoomInput {
   function onLeave() {
     inside = false;
     clearTimeout(dwell);
+    armed = false;
     setEngaged(false);
   }
 
   function onScroll() {
+    // Nada a desfazer (o caso de quase toda rolagem, com o hero longe): sai sem ler nada.
+    if (!engaged && !armed && (host.isExplore() || host.level() <= 1.001)) return;
     if (!atTop()) {
       clearTimeout(dwell);
+      armed = false;
       setEngaged(false);
       // Ninguém volta ao topo e encontra o grafo ampliado sem saber por quê.
       if (!host.isExplore()) host.reset?.();
@@ -167,6 +188,7 @@ export function createZoomInput(host: ZoomHost): ZoomInput {
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointerleave", onLeave);
   window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onResize, { passive: true });
   window.addEventListener("keydown", onKey);
 
   return {
@@ -204,6 +226,7 @@ export function createZoomInput(host: ZoomHost): ZoomInput {
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("keydown", onKey);
     },
   };

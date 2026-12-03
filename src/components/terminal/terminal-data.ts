@@ -1,4 +1,5 @@
 import { casePath, content } from "@/content";
+import { heroStrings } from "@/content/hero";
 import { focoShowcase } from "@/content/showcase";
 import { paletteStrings, terminalStrings, type PaletteStrings, type TerminalStrings } from "@/content/terminal";
 import { getPath, otherLocale, pageKeys, sectionHref, type Locale } from "@/lib/i18n";
@@ -53,6 +54,8 @@ export type TerminalData = {
     name: string;
     role: string;
     positioning: string;
+    /** "full stack na SGA desde 2026": vai na 1ª linha do whoami, junto do nome. */
+    current: string;
     meta: string[][];
     links: LinkOut[];
   };
@@ -106,7 +109,9 @@ export function buildTerminalData(lang: Locale): TerminalData {
       name: h.hero.name,
       role: h.hero.role,
       positioning: h.hero.positioning,
-      meta: h.hero.meta,
+      current: h.hero.current,
+      // A linha "stack" é a mesma do hero (uma fonte só); as outras trazem o detalhe extra.
+      meta: [heroStrings[lang].stack, ...h.hero.meta.slice(1)],
       links: [h.hero.links.linkedin, h.hero.links.github].map((l) => ({ label: l.label, href: l.href, external: true })),
     },
     cases: h.work.entries.map((e) => {

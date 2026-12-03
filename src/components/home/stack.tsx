@@ -77,7 +77,7 @@ export function StackSection({ lang }: { lang: Locale }) {
   const half = Math.ceil(all.length / 2);
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-hidden bg-bg-2 py-16 md:py-24" style={{ "--cv-h": "900px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-hidden bg-bg-2 py-16 md:py-24" style={{ "--cv-h": "1820px", "--cv-h-m": "2065px" } as CSSProperties}>
       {/* Emenda com a seção anterior (fundo mais escuro): degradê, sem corte reto. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-bg to-transparent" />
       <div className="container-page relative">
@@ -101,7 +101,7 @@ export function StackSection({ lang }: { lang: Locale }) {
               <RevealItem as="li" key={g.id} variant={i % 2 ? "scale" : "up"} className={`min-w-0 ${SPANS[i % SPANS.length]}`}>
                 <SpotlightCard
                   color={SPOT}
-                  className={`${styles.card} group h-full rounded-panel border border-border bg-surface/60 p-6 sm:backdrop-blur-sm md:p-8`}
+                  className={`${styles.card} group h-full rounded-panel border border-border bg-surface/60 p-6 md:p-8`}
                 >
                   <div className="flex items-baseline justify-between gap-4">
                     <h3 className="text-h3 font-bold text-text">{g.title}</h3>

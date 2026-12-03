@@ -1,4 +1,4 @@
-import { LIME, pickNearest, showTooltip, ZOOM_MAX, ZOOM_MIN, type GraphEngine, type GraphEngineOptions } from "./graph-engine";
+import { Damp, LIME, neighborsOf, pickNearest, showTooltip, ZOOM_MAX, ZOOM_MIN, type GraphEngine, type GraphEngineOptions } from "./graph-engine";
 import { createZoomInput } from "./graph-zoom";
 
 /*
@@ -59,6 +59,15 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   let panHome = false;
   let cx = 0;
   let cy = 0;
+  // Foco no nó clicado: o grafo gira em volta dele, centralizado na área livre.
+  let sel = -1;
+  let adj: number[][] | null = null;
+  const litBase = new Float32Array(N);
+  const insets = { right: 0, bottom: 0, top: 0 };
+  const pivot = [new Damp(), new Damp(), new Damp()];
+  const centerX = new Damp(NaN);
+  const centerY = new Damp(NaN);
+  const scale = new Damp(1);
 
   function resize() {
     width = Math.max(1, container.clientWidth);
@@ -71,23 +80,56 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   const ro = new ResizeObserver(resize);
   ro.observe(container);
 
+  /** Centro do grafo na tela: área do grafo (padrão) ou centro da área livre (foco com gaveta). */
+  function frameTargets() {
+    const focused = sel >= 0;
+    const framed = focused && insets.right + insets.bottom + insets.top > 0;
+    const offset = !explore && width / height > 1.15 ? width * 0.25 : 0;
+    // Retrato (celular): o grafo ocupa o topo, acima do texto, como no WebGL.
+    const top = !explore && width / height < 0.8 ? Math.min(height / 2, window.innerHeight * 0.3) : height / 2;
+    return {
+      x: framed ? (width * (1 - insets.right)) / 2 : width / 2 + offset,
+      y: framed ? height * (insets.top + (1 - insets.top - insets.bottom) / 2) : top,
+      s: focused ? 1.7 : 1,
+    };
+  }
+
+  /** Anda as molas do enquadramento; devolve true enquanto alguma se move. */
+  function stepFrame(dt: number) {
+    const t = frameTargets();
+    const d = reduced || Number.isNaN(centerX.x) ? 1e3 : dt;
+    const n = sel >= 0 ? data.nodes[sel] : null;
+    const p = n ? [n.x, n.y, n.z] : [0, 0, 0];
+    centerX.to(t.x, d);
+    centerY.to(t.y, d);
+    scale.to(t.s, d);
+    let moving = centerX.moving(t.x) || centerY.moving(t.y) || scale.moving(t.s);
+    for (let a = 0; a < 3; a++) {
+      pivot[a].to(p[a], d);
+      moving ||= pivot[a].moving(p[a]);
+    }
+    return moving;
+  }
+
   function project() {
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
-    const offset = !explore && width / height > 1.15 ? width * 0.25 : 0;
-    const f = Math.min(width, height) * (mobile ? 1.5 : 1.25);
+    const f = Math.min(width, height) * (mobile ? 1.5 : 1.25) * scale.x;
     const camZ = mobile ? 27 : 22;
-    // Retrato (celular): o grafo ocupa o topo, acima do texto, como no WebGL.
-    cy = !explore && width / height < 0.8 ? Math.min(height / 2, window.innerHeight * 0.3) : height / 2;
-    cx = width / 2 + offset;
+    cx = Number.isNaN(centerX.x) ? frameTargets().x : centerX.x;
+    cy = Number.isNaN(centerY.x) ? frameTargets().y : centerY.x;
+    const [px, py, pz] = [pivot[0].x, pivot[1].x, pivot[2].x];
     for (let i = 0; i < N; i++) {
       const n = data.nodes[i];
-      const x = n.x * cos - n.z * sin;
-      const z = n.x * sin + n.z * cos;
+      // Relativo ao ponto focado: girar é orbitar em volta dele.
+      const rx = n.x - px;
+      const rz = n.z - pz;
+      const x = rx * cos - rz * sin;
+      const z = rx * sin + rz * cos;
       const depth = camZ - z;
       const s = f / depth;
       sx[i] = cx + x * s * level + pan.x;
-      sy[i] = cy - n.y * s * level + pan.y;
+      sy[i] = cy - (n.y - py) * s * level + pan.y;
       sd[i] = depth;
       vis[i] = depth > 1 ? 1 : 0;
     }
@@ -103,7 +145,7 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     ctx!.lineWidth = 0.6;
     for (const [a, b] of data.edges) {
       const l = Math.min(lit[a], lit[b]);
-      ctx!.strokeStyle = l > 0.2 ? `rgba(198,255,61,${0.5 * l})` : `rgba(124,92,255,${anyLit ? 0.04 : 0.1})`;
+      ctx!.strokeStyle = l > 0.2 ? `rgba(198,255,61,${0.5 * l})` : `rgba(124,92,255,${anyLit ? (sel >= 0 ? 0.07 : 0.04) : 0.1})`;
       ctx!.beginPath();
       ctx!.moveTo(sx[a], sy[a]);
       ctx!.lineTo(sx[b], sy[b]);
@@ -114,8 +156,9 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       const n = data.nodes[i];
       const fog = Math.max(0.15, Math.min(1, (34 - sd[i]) / 20));
       const l = lit[i];
-      const size = (n.size * 26 * Math.sqrt(level) * (1 + l * 0.9 + (i === hovered ? 0.8 : 0))) / (sd[i] / 18);
-      ctx!.globalAlpha = fog * (anyLit && l < 0.1 ? 0.3 : 1);
+      const size = (n.size * 26 * Math.sqrt(level) * (1 + l * 0.9 + (i === hovered || i === sel ? 0.8 : 0))) / (sd[i] / 18);
+      // Nó escolhido: o resto continua visível (recua menos que num destaque comum).
+      ctx!.globalAlpha = fog * (anyLit && l < 0.1 ? (sel >= 0 ? 0.6 : 0.3) : 1);
       ctx!.drawImage(l > 0.1 ? limeSprite : sprites.get(n.kind)!, sx[i] - size / 2, sy[i] - size / 2, size, size);
     }
     ctx!.globalAlpha = 1;
@@ -129,10 +172,15 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   }
 
   function frame(now: number) {
+    // Fora da tela (ou aba oculta) o laço para de vez; setRunning(true) o retoma.
+    if (!running) {
+      raf = 0;
+      return;
+    }
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000);
+    // O carimbo do rAF pode vir antes de `last` (retomada): nunca anda para trás.
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
     last = now;
-    if (!running) return;
     const prev = level;
     level += (levelTarget - level) * (reduced ? 1 : Math.min(1, dt * (zoomInput.pinching() ? 22 : 9)));
     if (Math.abs(levelTarget - level) < 0.0005) level = levelTarget;
@@ -152,10 +200,12 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       }
       dirty = true;
     }
+    if (stepFrame(dt)) dirty = true;
     if (!reduced) {
       if (!drag.active) {
         vyaw *= 0.94;
-        yaw += vyaw + (motion ? dt * 0.08 : 0);
+        // Com foco, uma órbita mais lenta em volta do nó.
+        yaw += vyaw + (motion ? dt * (sel >= 0 ? 0.04 : 0.08) : 0);
       }
       dirty = true;
     }
@@ -164,6 +214,7 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       dirty = false;
     }
   }
+  let disposed = false;
   raf = requestAnimationFrame(frame);
 
   function report() {
@@ -282,6 +333,17 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   canvas.style.cursor = "grab";
   opts.onReady?.();
 
+  /** Destaque = barramento + nó escolhido e vizinhos. */
+  function composeLit() {
+    lit.set(litBase);
+    if (sel >= 0) {
+      adj ??= neighborsOf(data.edges, N);
+      for (const j of adj[sel]) lit[j] = Math.max(lit[j], 0.35);
+      lit[sel] = 1;
+    }
+    dirty = true;
+  }
+
   const api: GraphEngine = {
     zoomBy(factor, at) {
       zoomAt(factor, at?.x ?? width / 2, at?.y ?? height / 2);
@@ -298,30 +360,44 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       dirty = true;
     },
     setLit(ids, weights) {
-      lit.fill(0);
+      litBase.fill(0);
       let count = 0;
       ids.forEach((id, k) => {
         const i = data.index.get(id);
         if (i === undefined) return;
-        if (lit[i] === 0) count++;
-        lit[i] = Math.max(0.5, Math.min(1, weights?.[k] ?? 1));
+        if (litBase[i] === 0) count++;
+        litBase[i] = Math.max(0.5, Math.min(1, weights?.[k] ?? 1));
       });
+      composeLit();
       opts.onLitChange(count);
-      dirty = true;
     },
-    setInsets() {
-      /* 2D: sem desvio de foco */
+    select(id) {
+      sel = id === null ? -1 : (data.index.get(id) ?? -1);
+      composeLit();
+      if (sel >= 0) {
+        // Foco novo: zoom padrão e sem inércia do arrasto.
+        vyaw = 0;
+      }
+      levelTarget = 1;
+      panHome = true;
+      report();
+    },
+    setInsets(next) {
+      Object.assign(insets, next);
+      dirty = true;
     },
     setRunning(r) {
       running = r;
       last = performance.now();
       dirty = true;
+      if (r && !raf && !disposed) raf = requestAnimationFrame(frame);
     },
     setMotion(on) {
       motion = on;
       dirty = true;
     },
     dispose() {
+      disposed = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
       canvas.removeEventListener("pointerdown", onDown);

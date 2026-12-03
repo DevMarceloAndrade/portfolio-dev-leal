@@ -45,7 +45,7 @@ export function GateRun({ title, file, sequence, running, passed, replay }: Prop
   const allGreen = done >= steps.length;
 
   return (
-    <div ref={ref} className="overflow-hidden rounded-panel border border-border bg-bg-2/80 font-mono text-small backdrop-blur-md">
+    <div ref={ref} className="overflow-hidden rounded-panel border border-border bg-bg-2/80 font-mono text-small">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <h3 className="label-mono text-text-2">{title}</h3>
         <span className="truncate text-[0.75rem] text-text-3">$ ./{file}</span>

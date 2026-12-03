@@ -91,10 +91,13 @@
   color: var(--violet-text);
 }
 
+/* O brilho é um contorno translúcido, não drop-shadow: o filtro era refeito a
+   cada quadro do animateMotion, em cada um dos pulsos. */
 .pulse {
   fill: var(--lime);
   opacity: 0.55;
-  filter: drop-shadow(0 0 2px rgb(198 255 61 / 0.9));
+  stroke: rgb(198 255 61 / 0.35);
+  stroke-width: 2.6;
 }
 
 .edge[data-on] .pulse {

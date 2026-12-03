@@ -1,3 +1,8 @@
+/* A faixa girada com dois marquees: pintura contida nela (nada de fora repinta junto). */
+.band {
+  contain: paint;
+}
+
 .track:hover,
 .band[data-paused] .track {
   animation-play-state: paused;

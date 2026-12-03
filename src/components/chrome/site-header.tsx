@@ -84,12 +84,18 @@ export function SiteHeader(props: SiteHeaderProps) {
   useEffect(() => {
     const ua = navigator.userAgent;
     queueMicrotask(() => setIsMac(/Mac|iPhone|iPad/.test(ua)));
-    function onScroll() {
-      setScrolled(window.scrollY > 24);
-    }
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    // Sentinela de 24 px no topo do documento: o IntersectionObserver diz se a
+    // página rolou, sem listener de scroll nem leitura de layout por evento.
+    const probe = document.createElement("div");
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText = "position:absolute;top:0;left:0;width:1px;height:24px;pointer-events:none;visibility:hidden";
+    document.body.prepend(probe);
+    const io = new IntersectionObserver(([e]) => setScrolled(!e?.isIntersecting));
+    io.observe(probe);
+    return () => {
+      io.disconnect();
+      probe.remove();
+    };
   }, []);
 
   // Seção ativa (só na home, onde as âncoras existem).
@@ -107,29 +113,35 @@ export function SiteHeader(props: SiteHeaderProps) {
     // O título é estimado pelo topo da seção mais o padding de cima: ler o h2
     // de uma seção com content-visibility ainda pulada obrigava o navegador a
     // montar a seção inteira (~56 ms de reflow no celular logo após a carga).
+    // O padding só muda com a largura: fica em cache até o próximo resize.
     let raf = 0;
+    let pads: number[] | null = null;
     const update = () => {
       raf = 0;
+      if (!pads) pads = targets.map((t) => parseFloat(getComputedStyle(t).paddingTop) || 0);
       const line = window.innerHeight * 0.5;
       let id: string | null = null;
-      targets.forEach((t) => {
-        const pad = parseFloat(getComputedStyle(t).paddingTop) || 0;
-        if (t.getBoundingClientRect().top + pad <= line) id = t.id;
+      targets.forEach((t, i) => {
+        if (t.getBoundingClientRect().top + (pads?.[i] ?? 0) <= line) id = t.id;
       });
       setActive(id);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
+    const onResize = () => {
+      pads = null;
+      onScroll();
+    };
     // Primeira leitura no próximo quadro, nunca na hidratação: ler layout
     // ali forçava um reflow da página inteira no caminho do primeiro paint.
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
   }, [isHome, nav]);
 

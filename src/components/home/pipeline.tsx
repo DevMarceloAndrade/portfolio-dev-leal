@@ -211,8 +211,8 @@ export function Pipeline({
                 /* Agente fora do Foco: o painel não mostra etapa nenhuma como se fosse dele. */
                 <m.div
                   key={`fora-${agent.id}`}
-                  initial={reduced ? false : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={reduced ? false : { opacity: 0, transform: "translateY(12px)" }}
+                  animate={{ opacity: 1, transform: "translateY(0px)" }}
                   transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                   className="rounded-card border border-dashed border-cyan/40 bg-cyan/[0.04] p-5 sm:p-7"
                 >
@@ -232,8 +232,8 @@ export function Pipeline({
               ) : i === active ? (
                 <m.div
                   key={i}
-                  initial={reduced ? false : { opacity: 0, y: 16, filter: "blur(6px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  initial={reduced ? false : { opacity: 0, transform: "translateY(16px)" }}
+                  animate={{ opacity: 1, transform: "translateY(0px)" }}
                   transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                 >
                   {panel}

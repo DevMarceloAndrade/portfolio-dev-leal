@@ -75,7 +75,7 @@ export function MetricValue({
     <span className="grid gap-y-0.5">
       {metric.parts.map((p, i) => (
         <span key={i} className="whitespace-nowrap">
-          <span className="tabular">{p.value}</span> <span className="font-mono text-label text-text-3">{p.unit}</span>
+          <span>{p.value}</span> <span className="font-mono text-label text-text-3">{p.unit}</span>
         </span>
       ))}
     </span>
@@ -117,7 +117,7 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
               aria-hidden="true"
               className="absolute inset-x-0 top-0 h-px bg-border-strong transition-colors duration-300 group-hover:bg-lime/60"
             />
-            <dt className="font-display text-[clamp(2.25rem,1.6rem+2.4vw,3.25rem)] leading-none font-semibold tracking-[-0.03em] break-words">
+            <dt className="font-mono text-[clamp(2.25rem,1.6rem+2.4vw,3.25rem)] leading-none font-bold tracking-[-0.04em] break-words">
               {/* Só o número grande: o que cada parte conta vai na descrição, como nos outros cards. */}
               <Count value={m.value} lang={lang} />
             </dt>
@@ -143,7 +143,7 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
                 key={`${m.value}-${m.label}`}
                 className="grid gap-x-6 gap-y-1 py-4 transition-colors duration-200 hover:bg-surface/50 sm:grid-cols-[13rem_minmax(0,1fr)]"
               >
-                <dt className="font-display text-h3 font-semibold text-text tabular">
+                <dt className="font-mono text-h3 font-bold tracking-[-0.04em] text-text">
                   <MetricValue metric={m} inline lang={lang} />
                 </dt>
                 <dd>
@@ -167,7 +167,7 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
 export function MarginNote({ metric, methodLabel, lang = "pt" }: { metric: Metric; methodLabel: string; lang?: Locale }) {
   return (
     <div className="rounded-card border border-border bg-surface/70 p-5">
-      <div className="font-display text-h2 font-semibold">
+      <div className="font-mono text-h2 font-bold tracking-[-0.04em]">
         <MetricValue metric={metric} lang={lang} />
       </div>
       <p className="mt-2 text-small">{metric.label}</p>

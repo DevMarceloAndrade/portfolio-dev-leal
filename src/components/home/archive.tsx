@@ -13,7 +13,7 @@ export function ArchiveSection({ lang }: { lang: Locale }) {
   const titleId = `${anchor}-titulo`;
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative py-14 md:py-20" style={{ "--cv-h": "500px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative py-14 md:py-20" style={{ "--cv-h": "640px", "--cv-h-m": "846px" } as CSSProperties}>
       <div className="container-page">
         <SectionHead heading={a.heading} titleId={titleId} variant="clip" accent="violet-text" compact />
         <Reveal as="ul" variant="up" stagger={0.1} className="mt-10 border-t border-border">

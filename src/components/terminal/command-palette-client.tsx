@@ -159,6 +159,7 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
   const narrow = useSyncExternalStore(subscribeNarrow, getNarrow, () => false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
 
   const here = normalizePath(pathname);
@@ -338,20 +339,38 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
     return order.flatMap((g) => strong.filter((h) => h.item.group === g).map(({ item, m }) => ({ item, marks: m.marks })));
   }, [items, q]);
 
-  /* foco no mesmo commit em que o input aparece: quem digita logo após Ctrl+K não perde letras */
+  /* Foco depois do quadro seguinte, não dentro do keydown do Ctrl+K: focar no commit
+     forçava o layout do diálogo recém-montado (com o blur da página) dentro do handler
+     (~37 ms de INP). Um quadro (~16 ms) é menos que o tempo de soltar o Ctrl e digitar. */
   useLayoutEffect(() => {
-    if (isPaletteOpen) inputRef.current?.focus();
+    if (!isPaletteOpen) return;
+    // rAF duplo: o primeiro quadro faz estilo e layout do diálogo recém-aberto; o focus()
+    // vai no início do quadro seguinte, com o layout já limpo (rAF + setTimeout às vezes
+    // caía antes da pintura e forçava ~46 ms de layout síncrono).
+    let id = requestAnimationFrame(() => {
+      id = requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+    });
+    return () => cancelAnimationFrame(id);
   }, [isPaletteOpen]);
 
   /* abre/fecha: rolagem da página e estado */
   useEffect(() => {
     if (!isPaletteOpen) return;
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const html = document.documentElement;
-    const prevOverflow = html.style.overflow;
-    html.style.overflow = "hidden";
+    /* Trava a rolagem sem tocar no <html>: trocar o overflow da raiz invalidava o estilo e o
+       layout do documento inteiro (~2 mil nós) no quadro da abertura. Aqui só a roda e o
+       toque fora da lista são barrados; a lista rola sozinha (overscroll-behavior: contain). */
+    const root = rootRef.current;
+    const block = (e: Event) => {
+      const list = listRef.current;
+      if (list && e.target instanceof Node && list.contains(e.target) && list.scrollHeight > list.clientHeight) return;
+      if (e.cancelable) e.preventDefault();
+    };
+    root?.addEventListener("wheel", block, { passive: false });
+    root?.addEventListener("touchmove", block, { passive: false });
     return () => {
-      html.style.overflow = prevOverflow;
+      root?.removeEventListener("wheel", block);
+      root?.removeEventListener("touchmove", block);
       setQ("");
       setActive(0);
       setStatus("");
@@ -361,11 +380,20 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
   }, [isPaletteOpen]);
 
   useEffect(() => {
-    const el = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-    el?.scrollIntoView({ block: "nearest" });
+    const list = listRef.current;
+    if (!list) return;
+    // Primeiro item: só volta a lista ao topo (escrita, sem forçar layout na abertura).
+    if (active === 0) {
+      list.scrollTop = 0;
+      return;
+    }
+    list.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [active, results]);
 
-  if (!isPaletteOpen) return null;
+  // Fechada, a paleta continua montada (desde a ociosidade, ver command-palette-lazy) e
+  // invisível: o primeiro estilo e layout do diálogo saem em idle, e o Ctrl+K só troca a
+  // visibilidade e liga as animações (antes, ~47 ms de layout forçado na abertura).
+  const open = isPaletteOpen;
 
   const listId = `${uid}-list`;
   const optId = (i: number) => `${uid}-opt-${i}`;
@@ -412,17 +440,22 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
     results.length === 0 ? s.resultsCount.zero : results.length === 1 ? s.resultsCount.one : fill(s.resultsCount.other, { count: results.length });
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-start justify-center px-3 pt-[12vh] sm:px-6">
+    <div
+      ref={rootRef}
+      inert={!open}
+      aria-hidden={open ? undefined : true}
+      className={`fixed inset-0 z-[70] flex items-start justify-center overscroll-contain px-3 pt-[12vh] sm:px-6 ${open ? "" : "pointer-events-none invisible"}`}
+    >
       <div
-        className={`${styles.backdrop} absolute inset-0 bg-bg/70 backdrop-blur-md`}
+        className={`absolute inset-0 bg-bg/70 ${open ? `${styles.backdrop} backdrop-blur-md` : ""}`}
         onClick={closePalette}
         aria-hidden="true"
       />
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={s.dialogLabel}
-        className={`${styles.palette} ${styles.frame} relative w-full max-w-xl`}
+        role={open ? "dialog" : undefined}
+        aria-modal={open ? "true" : undefined}
+        aria-label={open ? s.dialogLabel : undefined}
+        className={`${open ? styles.palette : ""} ${styles.frame} relative w-full max-w-xl`}
       >
         <div className={`${styles.inner} font-mono`}>
           <div className="relative z-[1] flex items-center gap-3 border-b border-border px-4">
@@ -471,7 +504,7 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
             id={listId}
             role="listbox"
             aria-label={s.dialogLabel}
-            className={`${styles.output} ${styles.fadeEnd} relative z-[1] max-h-[min(55dvh,26rem)] overflow-y-auto p-2 pb-6`}
+            className={`${styles.output} ${styles.fadeEnd} relative z-[1] max-h-[min(55dvh,26rem)] overflow-y-auto overscroll-contain p-2 pb-6`}
           >
             {results.length === 0 ? <p className="px-3 py-6 text-center text-small text-text-3">{s.empty}</p> : null}
             {results.map(({ item, marks }, i) => {
@@ -479,7 +512,7 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
               return (
                 <div key={item.id} role="presentation">
                   {header ? (
-                    <div aria-hidden="true" className="label-mono px-3 pb-1 pt-3 first:pt-1">
+                    <div aria-hidden="true" className={`label-mono px-3 pb-1 ${i === 0 ? "pt-1" : "pt-4"}`}>
                       {header}
                     </div>
                   ) : null}

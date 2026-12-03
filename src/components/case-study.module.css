@@ -14,30 +14,53 @@
   pointer-events: none;
 }
 
+/* Orbs sem filter: blur(80px) (custo de GPU a cada quadro da deriva). O degradê
+   já vem suave no próprio gradiente (paradas calibradas contra o blur antigo), num disco 160 px maior de cada lado
+   (padding + margin negativa: o centro fica onde estava). */
 .orbA,
 .orbB {
   position: absolute;
+  box-sizing: content-box;
+  padding: 160px;
+  margin: -160px;
   border-radius: 999px;
-  filter: blur(80px);
   opacity: 0.55;
   animation: drift 14s ease-in-out infinite alternate;
 }
 .orbA {
-  top: -18%;
+  /* Unidade fixa (não % da altura do cabeçalho): a fonte chegando não move o orb (CLS 0). */
+  top: -8rem;
   right: -8%;
   width: min(48rem, 90vw);
   height: min(32rem, 70vw);
-  background: radial-gradient(closest-side, rgb(124 92 255 / 0.55), transparent);
+  background: radial-gradient(
+    closest-side,
+    rgb(124 92 255 / 0.42),
+    rgb(124 92 255 / 0.32) 22%,
+    rgb(124 92 255 / 0.16) 45%,
+    rgb(124 92 255 / 0.05) 66%,
+    rgb(124 92 255 / 0.012) 82%,
+    transparent
+  );
 }
 .orbB {
   bottom: 5%;
   left: -12%;
   width: min(36rem, 80vw);
   height: min(24rem, 60vw);
-  background: radial-gradient(closest-side, rgb(44 229 255 / 0.32), transparent);
+  background: radial-gradient(
+    closest-side,
+    rgb(44 229 255 / 0.244),
+    rgb(44 229 255 / 0.186) 22%,
+    rgb(44 229 255 / 0.093) 45%,
+    rgb(44 229 255 / 0.029) 66%,
+    rgb(44 229 255 / 0.007) 82%,
+    transparent
+  );
   animation-duration: 18s;
   animation-direction: alternate-reverse;
 }
+
 @keyframes drift {
   to {
     transform: translate3d(-6%, 8%, 0) scale(1.08);

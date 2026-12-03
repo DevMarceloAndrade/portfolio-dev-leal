@@ -3,16 +3,17 @@
 import { useEffect } from "react";
 
 /**
- * Google Tag Manager carregado fora do caminho crítico: na primeira interação
- * (toque, tecla, rolagem) ou alguns segundos depois do `load`, o que vier
- * antes. O container (~120 KB) deixa de competir com o LCP. O GA4 continua
+ * Google Tag Manager carregado fora do caminho crítico: no primeiro clique ou
+ * tecla, ou alguns segundos depois do `load` (num momento ocioso), o que vier
+ * antes. Rolagem e toque não disparam: avaliar o container no meio do primeiro
+ * gesto de rolagem era o engasgo dele. O container (~120 KB) deixa de competir com o LCP. O GA4 continua
  * disparado pela tag configurada dentro do container.
  */
 export function DeferredGtm({ id }: { id: string }) {
   useEffect(() => {
     let done = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    const events = ["pointerdown", "keydown"] as const;
     const cleanup = () => {
       events.forEach((e) => window.removeEventListener(e, load, true));
       window.removeEventListener("load", onLoad);
@@ -31,7 +32,11 @@ export function DeferredGtm({ id }: { id: string }) {
       document.head.appendChild(s);
     }
     function onLoad() {
-      timer = setTimeout(load, 6000);
+      timer = setTimeout(() => {
+        const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+        if (w.requestIdleCallback) w.requestIdleCallback(load, { timeout: 3000 });
+        else load();
+      }, 6000);
     }
     events.forEach((e) => window.addEventListener(e, load, { capture: true, passive: true, once: true }));
     if (document.readyState === "complete") onLoad();

@@ -287,16 +287,12 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
     <figure aria-labelledby={titleId}>
       {/* Desenho: tablet e desktop. */}
       <div className={`${styles.frame} hidden md:block`} tabIndex={0} role="group" aria-labelledby={titleId}>
-        <svg
-          viewBox={`-8 -12 ${viewWidth} ${height + 24}`}
-          role="img"
-          aria-labelledby={`${titleId}-svg ${descId}`}
-          className={styles.svg}
-          // Nunca abaixo de 82%: o texto de 13px do viewBox fica com pelo menos ~11px na tela; o quadro rola se faltar espaço.
-          style={{ maxWidth: viewWidth, minWidth: Math.round(viewWidth * 0.82) }}
-        >
-          <title id={`${titleId}-svg`}>{architecture.caption}</title>
-          <desc id={descId}>{architecture.summary}</desc>
+        {/* Duas camadas com o mesmo viewBox: embaixo os fios e os pulsos (só polylines), em
+            cima as caixas e os rótulos. O pulso anima stroke-dashoffset, e cada passo dele
+            invalidava o layout do SVG inteiro, com todo o texto junto; separados, o passo só
+            mexe na camada sem texto. */}
+        <div className={styles.layers} style={{ maxWidth: viewWidth, minWidth: Math.round(viewWidth * 0.82) }}>
+        <svg viewBox={`-8 -12 ${viewWidth} ${height + 24}`} aria-hidden="true" className={styles.svg}>
           <defs>
             <marker id={`${id}-seta`} viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0 0.5 L7.5 4 L0 7.5 z" className={styles.arrow} />
@@ -309,6 +305,18 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
               return (
                 <g key={`${s.edge.from}-${s.edge.to}-${i}`}>
                   <polyline points={pts} className={s.edge.dashed ? `${styles.edge} ${styles.dashed}` : styles.edge} markerEnd={`url(#${id}-seta)`} />
+                  {/* Halo do pulso: um traço largo e translúcido com o mesmo ritmo, no
+                      lugar do drop-shadow duplo (filtro re-rasterizado a cada quadro). */}
+                  {[styles.pulseHaloWide, styles.pulseHalo].map((halo) => (
+                    <polyline
+                      key={halo}
+                      points={pts}
+                      pathLength={100}
+                      aria-hidden="true"
+                      className={s.edge.dashed ? `${styles.pulse} ${halo} ${styles.pulseDashed}` : `${styles.pulse} ${halo}`}
+                      style={{ animationDelay: `${-((i * 0.53) % 2.8).toFixed(2)}s` }}
+                    />
+                  ))}
                   <polyline
                     points={pts}
                     pathLength={100}
@@ -321,6 +329,15 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
             })}
           </g>
 
+        </svg>
+        <svg
+          viewBox={`-8 -12 ${viewWidth} ${height + 24}`}
+          role="img"
+          aria-labelledby={`${titleId}-svg ${descId}`}
+          className={`${styles.svg} ${styles.top}`}
+        >
+          <title id={`${titleId}-svg`}>{architecture.caption}</title>
+          <desc id={descId}>{architecture.summary}</desc>
           <g>
             {nodes.map((n) => (
               <g key={n.id} className={nodeClass[n.variant ?? "default"]}>
@@ -353,6 +370,7 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
             )}
           </g>
         </svg>
+        </div>
       </div>
 
       {/* Celular: uma coluna na ordem do fluxo, com o rótulo de cada ligação na seta */}

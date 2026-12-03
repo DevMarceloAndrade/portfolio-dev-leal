@@ -34,7 +34,7 @@ export function MetricNumber({
   className?: string;
 }) {
   const p = parseValue(value, lang);
-  if (!p) return <span className={["tabular", className].filter(Boolean).join(" ")}>{value}</span>;
+  if (!p) return <span className={className}>{value}</span>;
   return (
     <Counter
       to={p.n}
@@ -70,8 +70,8 @@ export function MetricBlock({
 }) {
   const numClass =
     size === "lg"
-      ? `font-display text-h1 font-bold leading-none ${accentClass}`
-      : `font-display text-h2 font-bold leading-none ${accentClass}`;
+      ? `font-mono text-h1 font-bold leading-none tracking-[-0.04em] ${accentClass}`
+      : `font-mono text-h2 font-bold leading-none tracking-[-0.04em] ${accentClass}`;
   return (
     <div className="min-w-0">
       {metric.parts?.length === 2 ? (

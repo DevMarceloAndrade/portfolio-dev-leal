@@ -70,7 +70,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
   }
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip py-16 md:py-24" style={{ "--cv-h": "2600px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip pb-12 pt-16 md:pb-16 md:pt-24" style={{ "--cv-h": "2425px", "--cv-h-m": "3080px" } as CSSProperties}>
       <div className="container-page">
         <SectionHead heading={t.heading} titleId={titleId} variant="scale" numeral={false} />
         <TrajectorySpy sectionId={anchor} />
@@ -126,11 +126,12 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
         </figure>
 
         <TimelineTrack className="mt-12 md:mt-14" lineClassName={styles.line}>
-          <ol className={styles.groups}>
+          <ol className={styles.groups} data-traj-groups="">
             {groups.map((g) => (
               <li
                 key={g.year}
                 className={styles.group}
+                data-traj-group=""
                 data-now={g.items.some((it) => it.period.trim().endsWith("–")) || undefined}
               >
                 <div className={styles.yearCol}>
@@ -184,7 +185,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                       );
                     };
                     return nested && nowItem ? (
-                      <ol className={styles.yearIndex}>
+                      <ol className={styles.yearIndex} data-year-index="">
                         <li>{link(nowItem)}</li>
                         {/* Fora do bloco do cargo, com fio próprio: são projetos próprios, não da empresa. */}
                         <li className={styles.yearOwn}>
@@ -199,13 +200,16 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                         </li>
                       </ol>
                     ) : (
-                      <ol className={styles.yearIndex}>
+                      <ol className={styles.yearIndex} data-year-index="">
                         {g.items.map((item) => (
                           <li key={item.id}>{link(item)}</li>
                         ))}
                       </ol>
                     );
                   })()}
+                  {/* Régua do ano (desktop, presa à rolagem do grupo pelo CSS): a coluna presa
+                      vira um índice vivo, com o quanto do ano já foi lido. */}
+                  <span className={styles.yearProgress} aria-hidden="true" />
                 </div>
                 <ol className={styles.items}>
                   {g.items.map((item) => {
@@ -251,11 +255,10 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                           {item.projects ? (
                             <div className="mt-7 max-w-[48rem]">
                               <p className="label-mono text-text-2">{item.projects.title}</p>
-                              {/* Dois níveis: o par em destaque (ecossistema + mapas) numa caixa lima,
-                                  e as frentes dos times numa grade compacta. */}
+                              {/* O par autoral (ecossistema + mapas) numa caixa lima: um rótulo por coluna,
+                                  sem kicker repetindo o da primeira. */}
                               <div className="mt-3 rounded-card bg-lime/[0.05] p-4 ring-1 ring-lime/25 ring-inset sm:p-5">
-                                <p className="font-mono text-[0.6875rem] tracking-[0.1em] text-lime uppercase">◆ {ui.featured}</p>
-                                <ul className="mt-3 grid gap-5 md:grid-cols-2 md:gap-6">
+                                <ul className="grid gap-5 md:grid-cols-2 md:gap-6">
                                   {item.projects.items
                                     .filter((p) => p.highlight)
                                     .map((p, k) => (
@@ -265,22 +268,22 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                                           {p.when ? <span className="ml-2 tracking-normal text-text-3 normal-case">{p.when}</span> : null}
                                         </p>
                                         <p className="mt-1.5 text-text">{p.what}</p>
-                                        {k === 0 && ui.ecoStats.length ? (
-                                          <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-                                            {ui.ecoStats.map((st) => (
+                                        {(k === 0 ? ui.ecoStats : (ui.mapStats ?? [])).length ? (
+                                          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap sm:gap-x-5">
+                                            {(k === 0 ? ui.ecoStats : (ui.mapStats ?? [])).map((st) => (
                                               <div key={st.label} className="flex items-baseline gap-1.5">
                                                 <dt className="sr-only">{st.label}</dt>
-                                                <dd className="font-display text-[1.625rem] leading-none font-bold text-text tabular">{st.value}</dd>
+                                                <dd className="font-mono text-[1.625rem] leading-none font-bold tracking-[-0.04em] text-text">{st.value}</dd>
                                                 <dd aria-hidden="true" className="font-mono text-[0.75rem] text-text-2">{st.label}</dd>
                                               </div>
                                             ))}
                                           </dl>
                                         ) : null}
                                         <ProjectTags p={p} linkApart />
-                                        {/* Mesma anatomia nas duas colunas: rótulo, frase, chips e o estudo logo
-                                            depois dos chips (sem vão quando uma coluna é mais curta). */}
+                                        {/* Mesma anatomia nas duas colunas: o link do estudo vai ao pé (mt-auto),
+                                            na mesma altura nas duas, mesmo com textos de alturas diferentes. */}
                                         {p.link ? (
-                                          <p className="pt-4">
+                                          <p className="mt-auto pt-4">
                                             <SmartLink link={p.link} className="btn-link text-small">
                                               {p.link.label}
                                               <Glyph dir="right" />
@@ -291,30 +294,6 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                                     ))}
                                 </ul>
                               </div>
-                              <p className="mt-6 font-mono text-[0.6875rem] tracking-[0.1em] text-text-3 uppercase">{ui.teams}</p>
-                              <ul className="mt-3 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-                                {/* 5 frentes + uma célula de resumo: a grade de 2 colunas fecha reta sem
-                                    esticar a última frente. */}
-                                {item.projects.items
-                                  .filter((p) => !p.highlight)
-                                  .map((p) => (
-                                    <li key={p.label} className="min-w-0 border-t border-border pt-3">
-                                      <p className="font-mono text-[0.75rem] font-medium tracking-[0.08em] text-cyan uppercase">{p.label}</p>
-                                      <p className="mt-1.5 text-text">
-                                        {p.what}
-                                        {p.when ? <span className="ml-2 font-mono text-[0.75rem] whitespace-nowrap text-text-3">{p.when}</span> : null}
-                                      </p>
-                                      <ProjectTags p={p} />
-                                    </li>
-                                  ))}
-                                {ui.teamsSummary ? (
-                                  <li className="min-w-0 border-t border-lime/40 pt-3">
-                                    <p className="font-mono text-[0.75rem] font-medium tracking-[0.08em] text-lime uppercase">{ui.teamsSummary.label}</p>
-                                    <p className="mt-1.5 text-text">{ui.teamsSummary.text}</p>
-                                    <ProjectTags p={{ label: ui.teamsSummary.label, what: ui.teamsSummary.text, tags: ui.teamsSummary.tags }} />
-                                  </li>
-                                ) : null}
-                              </ul>
                             </div>
                           ) : null}
                           {item.link ? (
@@ -347,11 +326,11 @@ type ProjectItem = NonNullable<(typeof content)["pt"]["home"]["trajectory"]["ite
  */
 function ProjectTags({ p, linkApart = false }: { p: ProjectItem; linkApart?: boolean }) {
   return (
-    <ul className="mt-2.5 flex flex-wrap items-center gap-1.5">
+    <ul className="mt-2.5 flex flex-wrap items-center gap-1 sm:gap-1.5">
       {p.tags.map((t) => (
         <li
           key={t}
-          className="rounded-full border border-border-strong px-2.5 py-0.5 font-mono text-[0.75rem] text-text-2"
+          className="rounded-full border border-border-strong px-2 py-0.5 font-mono text-[0.75rem] whitespace-nowrap text-text-2 sm:px-2.5"
         >
           {t}
         </li>

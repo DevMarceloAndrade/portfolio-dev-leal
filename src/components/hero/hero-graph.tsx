@@ -51,12 +51,39 @@ function whenIdle(cb: () => void, timeout?: number): () => void {
   return () => clearTimeout(id);
 }
 
-function applyInsets(engine: GraphEngine | null, open: boolean) {
+/**
+ * Área livre do grafo com a gaveta do terminal aberta, como frações do canvas:
+ * à esquerda da gaveta (desktop) ou acima dela (celular), abaixo do header e
+ * dentro da janela. Mede a gaveta de verdade; sem ela, usa a geometria padrão.
+ */
+function applyInsets(engine: GraphEngine | null, open: boolean, wrap: HTMLElement | null) {
   if (!engine) return;
+  if (!open || !wrap) {
+    engine.setInsets({ right: 0, bottom: 0, top: 0 });
+    return;
+  }
+  const r = wrap.getBoundingClientRect();
+  if (!r.width || !r.height) return;
   const wide = window.matchMedia("(min-width: 1024px)").matches;
-  engine.setInsets(
-    open ? (wide ? { right: Math.min(0.5, 600 / window.innerWidth), bottom: 0 } : { right: 0, bottom: 0.55 }) : { right: 0, bottom: 0 },
-  );
+  const drawer = document.querySelector<HTMLElement>("[data-terminal-drawer]")?.firstElementChild?.getBoundingClientRect();
+  const head = document.querySelector("header")?.getBoundingClientRect();
+  const vh = window.innerHeight;
+  let freeRight = r.right;
+  let freeBottom = Math.min(r.bottom, vh);
+  if (wide) {
+    freeRight = drawer?.width ? drawer.left - 16 : r.right - Math.min(r.width / 2, 600);
+    // A barra do grafo fica no pé, à esquerda da gaveta: os rótulos dos acesos não descem
+    // sobre ela (a legenda some no foco; a barra continua).
+    const bar = wrap.querySelector<HTMLElement>("[data-graph-bar]")?.getBoundingClientRect();
+    if (bar?.height) freeBottom = Math.min(freeBottom, bar.top - 24);
+  } else freeBottom = Math.min(freeBottom, drawer?.height ? drawer.top - 8 : vh * 0.45);
+  const freeTop = Math.max(r.top, head ? head.bottom : r.top);
+  const clamp = (v: number) => Math.max(0, Math.min(0.9, v));
+  engine.setInsets({
+    right: clamp((r.right - freeRight) / r.width),
+    bottom: clamp((r.bottom - freeBottom) / r.height),
+    top: clamp((freeTop - r.top) / r.height),
+  });
 }
 
 /**
@@ -98,6 +125,25 @@ function whenReady(mobile: boolean, cb: () => void): () => void {
   };
 }
 
+
+/**
+ * Texto curto para a consulta do clique: o eco no terminal cabe numa linha. Fatos têm
+ * chave longa ("src/lib/aparelho.ts | registro do token…"): vale o arquivo (ou o tópico).
+ * O nó clicado vai junto como `pin` e fica no topo do ranking de qualquer jeito.
+ */
+function clickQuery(n: { key: string; path: string }): string {
+  const head = n.key.split(" | ")[0].trim();
+  const base = head.includes("/") ? (head.split("/").pop() ?? head) : head;
+  if (base.length <= 32) return base;
+  const words = base.split(/\s+/);
+  let out = "";
+  for (const w of words) {
+    if ((out + " " + w).trim().length > 32) break;
+    out = (out + " " + w).trim();
+  }
+  return out || base.slice(0, 32);
+}
+
 /**
  * Grafo vivo do hero. Carrega o índice e o motor (three.js ou 2D) só depois
  * da página ficar ociosa, pausa fora da tela e escuta o graph-bus.
@@ -134,9 +180,23 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
   const nudgeRef = useRef({ count: 0, last: -Infinity, timer: 0 as unknown as ReturnType<typeof setTimeout> });
   const exploreBtnRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const { runCommand, isOpen: terminalOpen } = useTerminal();
+  const { runCommand, isOpen: terminalOpen, isPaletteOpen } = useTerminal();
+  // Paleta aberta: o grafo fica sob um desfoque de tela inteira; um quadro congelado é
+  // idêntico ali, e o laço parado poupa o compositor de refazer o blur a cada quadro.
+  const coveredRef = useRef(false);
+  const syncRef = useRef<() => void>(() => {});
   const runRef = useRef(runCommand);
   const openRef = useRef(terminalOpen);
+  /** Nó clicado: a vista fica nele enquanto o terminal mostra a consulta. */
+  const selRef = useRef<string | null>(null);
+  const selAtRef = useRef(0);
+  /** Assinatura do ranking da consulta do clique (o hover nas linhas o reenvia). */
+  const selIdsRef = useRef("");
+  const [selected, setSelected] = useState<string | null>(null);
+  /** Foco ao lado da gaveta: a metade esquerda (texto esmaecido) passa a ser do grafo. */
+  const sideRef = useRef(false);
+  /** O terminal fechou com nós acesos: destaque em repouso (ver GraphEngine.setQuiet). */
+  const quietRef = useRef(false);
   useEffect(() => {
     runRef.current = runCommand;
   }, [runCommand]);
@@ -172,7 +232,8 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
       setIsMac(/Mac|iPhone|iPad/.test(navigator.userAgent));
     });
 
-    const sync = () => engineRef.current?.setRunning(visible && !document.hidden);
+    const sync = () => engineRef.current?.setRunning(visible && !document.hidden && !coveredRef.current);
+    syncRef.current = sync;
     const io = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
@@ -184,8 +245,24 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
     io.observe(wrap);
     document.addEventListener("visibilitychange", sync);
 
-    const apply = (e: ReturnType<typeof getLastHighlight>) => {
+    const apply = (e: ReturnType<typeof getLastHighlight>, replay = false) => {
       clearTimeout(clearTimer);
+      // Destaque novo (ou apagado): sai do repouso. Reaplicar o mesmo (troca de motor) mantém.
+      if (!replay && quietRef.current) {
+        quietRef.current = false;
+        engineRef.current?.setQuiet?.(false);
+      }
+      // Destaque que não inclui o nó escolhido (outra consulta, legenda, busca): o foco passa a ser dele.
+      // A consulta do próprio clique chega logo depois dele e fica com o nó, mesmo sem citá-lo.
+      const sel = selRef.current;
+      const sig = e ? e.ids.join("|") : "";
+      if (sel && e?.source === "terminal" && !selIdsRef.current && performance.now() - selAtRef.current < 4000)
+        selIdsRef.current = sig;
+      if (sel && !e?.ids.includes(sel) && sig !== selIdsRef.current) {
+        selRef.current = null;
+        setSelected(null);
+        engineRef.current?.select(null);
+      }
       // A busca do modo explorar enquadra os resultados; a legenda mantém a vista.
       engineRef.current?.setLit(e?.ids ?? [], e?.weights, e?.labels, e?.source === "legend-explore");
       if (!e || (e.source !== "legend" && e.source !== "legend-explore")) setActiveKind(null);
@@ -205,12 +282,14 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
     const install = (engine: GraphEngine) => {
       const old = engineRef.current;
       engineRef.current = engine;
-      applyInsets(engine, openRef.current);
+      applyInsets(engine, openRef.current, wrap);
       engine.setExplore(exploreRef.current);
       engine.setMotion(!pausedRef.current);
+      engine.select(selRef.current);
       sync();
       const lastEvent = getLastHighlight();
-      if (lastEvent) apply(lastEvent);
+      if (lastEvent) apply(lastEvent, true);
+      engine.setQuiet?.(quietRef.current);
       old?.dispose();
     };
 
@@ -220,6 +299,9 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
       try {
         const [records, { buildGraph }] = await Promise.all([loadRecords(), import("./graph-data")]);
         const data = buildGraph(records, { maxNodes: mobile ? 200 : undefined, maxHubs: mobile ? 5 : 8 });
+        // Cede a vez entre montar o grafo e criar a cena: duas tarefas curtas em vez de uma
+        // longa, e a hidratação/entrada da página respira entre elas.
+        await new Promise<void>((r) => setTimeout(r, 0));
         const common = (target: HTMLCanvasElement) => ({
           canvas: target,
           container: wrap,
@@ -231,13 +313,22 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
           tooltipClick: strings.tooltipClick,
           reduced,
           mobile,
-          onNodeClick: (n: { key: string }) => runRef.current(`${strings.nodeQuery} ${n.key}`),
+          onNodeClick: (n: { id: string; key: string; path: string }) => {
+            // A vista vai até o nó já no clique; a consulta acende o ranking quando chegar.
+            selRef.current = n.id;
+            selAtRef.current = performance.now();
+            selIdsRef.current = "";
+            setSelected(n.id);
+            engineRef.current?.select(n.id);
+            runRef.current(`${strings.nodeQuery} ${clickQuery(n)}`, { pin: n.id });
+          },
           onLitChange: (n: number) => setLitCount(n),
           onZoom: (l: number) => setLevel(l),
           onWheelHint: () => showNudge(),
           onWheelEngage: (on: boolean) => setEngaged(on),
-          // Telas largas: a metade esquerda é do texto; a roda ali rola a página.
-          wheelBlocked: (x: number) => window.innerWidth >= 1024 && x < window.innerWidth * 0.5,
+          // Telas largas: a metade esquerda é do texto; a roda ali rola a página
+          // (menos com o foco ao lado da gaveta, quando o grafo ocupa esse lado).
+          wheelBlocked: (x: number) => !sideRef.current && window.innerWidth >= 1024 && x < window.innerWidth * 0.5,
         });
         const make2d = async () => (await import("./graph-2d")).createGraph(common(canvas));
         const make3d = async () => (await import("./graph-three")).createGraph(common(canvas3));
@@ -259,11 +350,26 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
 
         if (mobile && webgl) {
           // Celular: o 2D (leve) aparece logo; o three.js (≈570 KB) só entra
-          // no primeiro toque ou rolagem, fora da janela de carregamento.
+          // depois do primeiro gesto, fora da janela de carregamento. Toque no
+          // grafo troca na hora; rolagem espera a página parar (300 ms) e um
+          // momento ocioso, para a avaliação do chunk não engasgar o gesto.
           install(await make2d());
           if (cancelled) return;
           setReady(true);
-          const events = ["pointerdown", "touchstart", "scroll"] as const;
+          let quiet: ReturnType<typeof setTimeout> | undefined;
+          let idle = 0;
+          const ric = window as unknown as {
+            requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+            cancelIdleCallback?: (h: number) => void;
+          };
+          const soon = () => {
+            clearTimeout(quiet);
+            quiet = setTimeout(() => {
+              if (ric.requestIdleCallback) idle = ric.requestIdleCallback(() => void upgrade(), { timeout: 2000 });
+              else void upgrade();
+            }, 300);
+          };
+          const now = () => void upgrade();
           const upgrade = async () => {
             cancelUpgrade();
             try {
@@ -275,8 +381,16 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
               /* fica no 2D */
             }
           };
-          events.forEach((e) => window.addEventListener(e, upgrade, { once: true, passive: true, capture: true }));
-          cancelUpgrade = () => events.forEach((e) => window.removeEventListener(e, upgrade, true));
+          canvas.addEventListener("pointerdown", now, { once: true, passive: true });
+          window.addEventListener("scroll", soon, { passive: true });
+          window.addEventListener("touchstart", soon, { passive: true, capture: true });
+          cancelUpgrade = () => {
+            clearTimeout(quiet);
+            if (idle) ric.cancelIdleCallback?.(idle);
+            canvas.removeEventListener("pointerdown", now);
+            window.removeEventListener("scroll", soon);
+            window.removeEventListener("touchstart", soon, true);
+          };
           return;
         }
 
@@ -314,18 +428,55 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Gaveta aberta com nós acesos: o texto do hero recua e o grafo vira o palco.
+  useEffect(() => {
+    coveredRef.current = isPaletteOpen;
+    syncRef.current();
+  }, [isPaletteOpen]);
+
+  // Gaveta aberta com nós acesos (ou um nó escolhido): o texto do hero recua e o grafo vira o palco.
   useEffect(() => {
     const section = wrapRef.current?.parentElement;
     if (!section) return;
-    if (terminalOpen && litCount > 0) section.setAttribute("data-focus", "true");
+    const on = terminalOpen && (litCount > 0 || selected !== null);
+    sideRef.current = on;
+    if (on) section.setAttribute("data-focus", "true");
     else section.removeAttribute("data-focus");
-  }, [terminalOpen, litCount]);
+  }, [terminalOpen, litCount, selected]);
 
   // Gaveta do terminal aberta: o foco do grafo desvia para a área livre.
+  // Fechada: o grafo solta o nó e volta ao enquadramento padrão.
   useEffect(() => {
+    const wasOpen = openRef.current;
     openRef.current = terminalOpen;
-    applyInsets(engineRef.current, terminalOpen);
+    const measure = () => applyInsets(engineRef.current, openRef.current, wrapRef.current);
+    // Abrindo: a primeira medida vai para o quadro seguinte. Medir aqui (efeito de um
+    // evento discreto, dentro do keydown) forçava o layout da gaveta recém-montada.
+    const raf = terminalOpen ? requestAnimationFrame(measure) : 0;
+    if (!terminalOpen) measure();
+    if (wasOpen && !terminalOpen) {
+      selRef.current = null;
+      queueMicrotask(() => setSelected(null));
+      engineRef.current?.select(null);
+      // Os acesos ficam (a pílula "Limpar destaque" segue), mas como memória discreta: o
+      // hero volta limpo, sem a trilha cruzando o texto.
+      if (getLastHighlight() && !exploreRef.current) {
+        quietRef.current = true;
+        engineRef.current?.setQuiet?.(true);
+      }
+    }
+    if (terminalOpen && quietRef.current) {
+      quietRef.current = false;
+      engineRef.current?.setQuiet?.(false);
+    }
+    if (!terminalOpen) return;
+    // A gaveta monta sob demanda e entra animada: mede de novo quando assenta.
+    const timers = [250, 600].map((ms) => setTimeout(measure, ms));
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
+      window.removeEventListener("resize", measure);
+    };
   }, [terminalOpen]);
 
   const closeExplore = useCallback(() => setExplore(false), []);
@@ -333,6 +484,10 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
   // Modo explorar: tela cheia, rolagem da página travada, Esc fecha.
   useEffect(() => {
     exploreRef.current = explore;
+    if (explore && quietRef.current) {
+      quietRef.current = false;
+      engineRef.current?.setQuiet?.(false);
+    }
     const engine = engineRef.current;
     engine?.setExplore(explore);
     const section = wrapRef.current?.parentElement;
@@ -468,6 +623,7 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
       {/* 2D (fallback e primeira pintura no celular) e WebGL: contextos diferentes, telas diferentes. */}
       <canvas ref={canvasRef} className={styles.canvas} data-on={!engine3} aria-hidden="true" />
       <canvas ref={canvas3Ref} className={styles.canvas} data-on={engine3} aria-hidden="true" />
+      <div className={styles.canvasFade} aria-hidden="true" />
       <div ref={labelsRef} className={styles.labels} aria-hidden="true" />
       <div ref={tipRef} className={styles.tooltip} data-show="false" aria-hidden="true" />
 
@@ -583,7 +739,7 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
               </span>
             )}
           </div>
-          <div className={styles.toolbar}>
+          <div className={styles.toolbar} data-graph-bar="">
             {reducedMotion ? null : (
               <button
                 type="button"

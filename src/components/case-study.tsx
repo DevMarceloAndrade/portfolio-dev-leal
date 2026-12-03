@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { content } from "@/content";
 import { figureImages } from "@/content/figures";
 import { pagesUi } from "@/content/pages-ui";
@@ -14,7 +14,7 @@ import { FocoShowcase } from "./showcase/foco-showcase";
 import { MapaVisual, MemoryVisual } from "./showcase/case-visuals";
 import { EcosystemHero } from "./showcase/ecosystem-hero";
 import { focoShowcase } from "@/content/showcase";
-import { Magnetic, Reveal, SpotlightCard, type RevealVariant } from "./fx";
+import { Magnetic, PanBorder, Reveal, SpotlightCard, type RevealVariant } from "./fx";
 import { Marginalia } from "./marginalia";
 import { NumberRow } from "./number-row";
 import { SectionHeading } from "./section-heading";
@@ -39,27 +39,47 @@ const sectionReveal: Record<CaseSectionKey, RevealVariant> = {
   next: "blur",
 };
 
+/**
+ * Altura medida de cada seção (1440 e 390 px, PT) para o content-visibility: abaixo da
+ * primeira seção, o navegador pula estilo, layout e pintura até a seção chegar perto da
+ * tela, como na home. O número é só a estimativa inicial (`auto` guarda o tamanho real).
+ */
+const CV_H: Partial<Record<CaseId, Partial<Record<CaseSectionKey, [number, number]>>>> = {
+  "foco-contabilidade": { approach: [1110, 1770], architecture: [1410, 2180], decisions: [1040, 1460], numbers: [1720, 2690], next: [630, 630] },
+  "community-memory": { approach: [2185, 3420], architecture: [1475, 2770], decisions: [1125, 1600], numbers: [2430, 3450], figures: [2610, 2690], next: [600, 640] },
+  "mapa-de-projeto": { approach: [1380, 2360], architecture: [1195, 2180], decisions: [1006, 1300], numbers: [3015, 4560], figures: [1674, 2115], next: [600, 640] },
+};
+
 function CaseSection({
   id,
   number,
   label,
   reveal,
+  cv,
   children,
 }: {
   id: string;
   number: number;
   label: string;
   reveal: RevealVariant;
+  /** Altura estimada [desktop, celular]: liga o content-visibility da seção. */
+  cv?: [number, number];
   children: ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-[calc(var(--header-h)+1.5rem)] border-t border-border py-16 first:border-t-0 first:pt-4 md:py-24 lg:first:pt-6">
-      <Reveal variant="left" duration={0.9} amount={0.2}>
+    <section
+      id={id}
+      aria-labelledby={`${id}-titulo`}
+      className={`scroll-mt-[calc(var(--header-h)+1.5rem)] border-t border-border py-16 first:border-t-0 first:pt-4 md:py-24 lg:first:pt-6 ${cv ? "cv-auto" : ""}`}
+      style={cv ? ({ "--cv-h": `${cv[0]}px`, "--cv-h-m": `${cv[1]}px` } as CSSProperties) : undefined}
+    >
+      {/* Só o título entra animado (com a variação da seção). O corpo aparecia por um
+          Reveal próprio, mas cada bloco animado virava uma camada rasterizada inteira no
+          quadro em que entrava: era a maior parte dos quadros > 50 ms na rolagem do estudo. */}
+      <Reveal variant={reveal} duration={0.6} amount={0.2}>
         <SectionHeading label={`${String(number).padStart(2, "0")} /`} title={label} titleId={`${id}-titulo`} size="h1" />
       </Reveal>
-      <Reveal variant={reveal} delay={0.08} amount={0.08} className="mt-10 md:mt-12">
-        {children}
-      </Reveal>
+      <div className="mt-10 md:mt-12">{children}</div>
     </section>
   );
 }
@@ -267,7 +287,7 @@ function HeadlineStats({ headline, methodLabel }: { headline: NonNullable<CaseDa
                 : `flex flex-col gap-2 py-6 pr-4 ${i % 2 ? "pl-5 border-l border-border" : ""} ${i > 0 ? "lg:border-l lg:border-border lg:pl-6" : ""} ${i > 1 ? "border-t border-border lg:border-t-0" : ""}`
             }
           >
-            <dt className="font-display text-[clamp(2.5rem,1.8rem+2.6vw,3.75rem)] leading-none font-semibold tracking-[-0.03em] text-text tabular">
+            <dt className="font-mono text-[clamp(2.5rem,1.8rem+2.6vw,3.75rem)] leading-none font-bold tracking-[-0.04em] text-text">
               {st.value}
             </dt>
             <dd className="min-w-0">
@@ -337,7 +357,7 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
     ["decisions", true],
     ["numbers", true],
     ["figures", figures.length > 0 || lead !== null],
-    ["notYet", true],
+    ["notYet", false],
     ["next", true],
   ];
   const sectionId = (key: CaseSectionKey) => `${data.slug}-${key}`;
@@ -347,6 +367,8 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
     number: visible.indexOf(key) + 1,
     label: ui.sections[key],
     reveal: sectionReveal[key],
+    // A primeira seção visível fica fora (perto da dobra); as demais com a altura medida.
+    cv: visible.indexOf(key) > 0 ? CV_H[id]?.[key] : undefined,
   });
   const tocItems = visible.map((key) => ({ id: sectionId(key), label: ui.sections[key] }));
 
@@ -577,30 +599,13 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
             </CaseSection>
           ) : null}
 
-          <CaseSection {...section("notYet")}>
-            <ul className="space-y-2">
-              {data.notYet.map((n) => (
-                <li
-                  key={n}
-                  className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 rounded-card border border-dashed border-magenta/35 bg-magenta/[0.03] px-4 py-3.5 transition-colors hover:border-magenta/70"
-                >
-                  <span aria-hidden="true" className="pt-[0.15em] font-mono text-small text-magenta">
-                    [ ]
-                  </span>
-                  <span className="text-text-2">
-                    <span className="sr-only">{x.pending}: </span>
-                    {n}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </CaseSection>
-
           <CaseSection {...section("next")}>
-            <SpotlightCard color="var(--lime)" className="group relative overflow-hidden rounded-panel gradient-border animate-gradient-pan">
+            <SpotlightCard color="var(--lime)" className="group relative overflow-clip rounded-panel gradient-border [overflow-clip-margin:1px]">
+              <PanBorder />
               <Link
                 href={getPath(data.next.caseId, lang)}
-                aria-label={`${x.readNext}: ${nextCase.header.title}`}
+                // Nome acessível = texto visível (rótulo, título, subtítulo): WCAG 2.5.3, quem
+                // fala o que vê na tela aciona o link por voz.
                 className="relative flex flex-col gap-6 p-7 md:flex-row md:items-end md:justify-between md:p-10"
               >
                 <span>

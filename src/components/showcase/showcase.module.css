@@ -2281,7 +2281,7 @@
   border-radius: 50%;
   background: var(--lime);
   box-shadow: 0 0 8px rgb(198 255 61 / 0.8);
-  animation: pulse-glow 2.4s ease-in-out infinite;
+  animation: live-pulse 2.4s ease-in-out infinite;
 }
 
 .liveHost {
@@ -2457,4 +2457,15 @@
   height: 100%;
   object-fit: cover;
   object-position: top;
+}
+
+/* Keyframes no próprio módulo: o nome `pulse-glow` aqui seria escopado e não acharia o global. */
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
 }

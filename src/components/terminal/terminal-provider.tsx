@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
 
 /*
@@ -9,7 +9,8 @@ import type { Locale } from "@/lib/i18n";
  * existentes sem atualizar DESIGN-V2.md e os consumidores (header, hero, paleta).
  */
 
-export type PendingCommand = { id: number; cmd: string };
+/** `pin`: id do nó clicado no grafo; a consulta o põe no topo do ranking, marcado. */
+export type PendingCommand = { id: number; cmd: string; pin?: string };
 
 export type TerminalContextValue = {
   lang: Locale;
@@ -24,7 +25,7 @@ export type TerminalContextValue = {
    * tratando comandos, abre o overlay. O comando fica em `pending` até um
    * <Terminal> chamar `consumeCommand(id)`.
    */
-  runCommand: (cmd: string) => void;
+  runCommand: (cmd: string, opts?: { pin?: string }) => void;
   pending: PendingCommand | null;
   consumeCommand: (id: number) => void;
   /** Paleta de comandos (Ctrl/⌘+K). */
@@ -55,10 +56,10 @@ export function TerminalProvider({ lang, children }: { lang: Locale; children: R
   }, []);
   const closeTerminal = useCallback(() => setOpen(false), []);
   const toggleTerminal = useCallback(() => setOpen((v) => !v), []);
-  const runCommand = useCallback((cmd: string) => {
+  const runCommand = useCallback((cmd: string, opts?: { pin?: string }) => {
     setPaletteOpen(false);
     setOpen(true);
-    setPending({ id: ++seq, cmd });
+    setPending({ id: ++seq, cmd, pin: opts?.pin });
   }, []);
   const consumeCommand = useCallback((id: number) => {
     setPending((p) => (p && p.id === id ? null : p));
@@ -72,7 +73,9 @@ export function TerminalProvider({ lang, children }: { lang: Locale; children: R
     function onKey(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setPaletteOpen((v) => !v);
+        // Transição: o render da paleta sai do handler do teclado (INP); o quadro da tecla
+        // pinta já, e a montagem vem logo em seguida, sem disputar com a digitação.
+        startTransition(() => setPaletteOpen((v) => !v));
         return;
       }
       if (e.key === "Escape") {
@@ -82,7 +85,7 @@ export function TerminalProvider({ lang, children }: { lang: Locale; children: R
       }
       if (e.key === "`" && !e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget(e.target)) {
         e.preventDefault();
-        setOpen((v) => !v);
+        startTransition(() => setOpen((v) => !v));
       }
     }
     window.addEventListener("keydown", onKey);

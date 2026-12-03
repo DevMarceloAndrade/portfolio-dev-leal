@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   // 404 de caminho sem rota renderizado no servidor (src/app/global-not-found.tsx).
   experimental: {
     globalNotFound: true,
+    // CSS inline (<style>), não em <link>: as folhas externas viravam 3–4 requisições
+    // bloqueantes no 4G lento. A/B no Lighthouse mobile (3+3 execuções, rodada 8): estudo
+    // 88 → 93 (FCP 1,81 → 1,51 s, LCP 3,71 → 3,17 s); home empatada (LCP 3,47 s nos dois).
+    // O custo é o HTML maior (CSS também no payload RSC), sem cache de folha entre páginas.
+    inlineCss: true,
   },
   // As imagens OG leem as fontes do disco em tempo de execução.
   outputFileTracingIncludes: {

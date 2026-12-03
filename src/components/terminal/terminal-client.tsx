@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -46,7 +47,17 @@ function loadQuery() {
 type QueryState =
   | { status: "loading"; q: string }
   | { status: "error"; q: string }
-  | { status: "done"; q: string; result: QueryResult; ids: string[]; weights: number[]; labels: string[]; graph: boolean };
+  | {
+      status: "done";
+      q: string;
+      result: QueryResult;
+      ids: string[];
+      weights: number[];
+      labels: string[];
+      graph: boolean;
+      /** Índice da linha do nó clicado no grafo (fixada no topo), ou -1. */
+      pinned?: number;
+    };
 
 type Entry = {
   id: number;
@@ -85,6 +96,12 @@ const KIND_COLOR: Record<string, string> = {
 
 let entrySeq = 0;
 const nextId = () => ++entrySeq;
+
+/** Posição no ranking de pontos: o nó clicado (no topo, marcado com ◆) não conta. */
+const rankNum = (i: number, pinned: number) => (pinned >= 0 && i > pinned ? i : i + 1);
+const rankMark = (i: number, pinned: number) => (i === pinned ? "◆" : `#${rankNum(i, pinned)}`);
+/** Ponteiro grosso (toque): o teclado virtual só sobe quando a pessoa toca no prompt. */
+const coarse = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
 function readHistory(): string[] {
   try {
@@ -233,7 +250,15 @@ function TypedLines({ lines, animate, h }: { lines: Line[]; animate: boolean; h:
       segs.push(<SegView key={j} seg={seg} text={text} h={h} />);
     }
     budget -= 1;
-    const style = lead || hang ? { paddingLeft: `${lead + hang}ch`, textIndent: hang ? `-${hang}ch` : undefined } : undefined;
+    // help: recuo pendurado até a coluna da descrição (o CSS o desliga no celular).
+    const descAt = isHelp ? line.findIndex((sg) => sg.part === "desc") : -1;
+    let helpHang = 0;
+    for (let k = 0; k < descAt; k++) helpHang += line[k]?.t.length ?? 0;
+    const style = isHelp
+      ? ({ "--hang": helpHang } as CSSProperties)
+      : lead || hang
+        ? { paddingLeft: `${lead + hang}ch`, textIndent: hang ? `-${hang}ch` : undefined }
+        : undefined;
     out.push(
       <div key={i} style={style} className={`min-h-[1.5em] whitespace-pre-wrap break-words ${isHelp ? styles.helpRow : ""}`}>
         {segs}
@@ -312,7 +337,26 @@ function QueryView({
   return (
     <div className="space-y-2">
       <div className="text-text-3">
-        {fill(s.queryHeader, { ranked: r.ranked, q: done.q, terms: r.terms.join(", ") || "—" })}
+        {fill(s.queryHeader, {
+          ranked: r.ranked,
+          q: done.q,
+          // Muitos termos empurravam o ranking para fora da vista: os 3 primeiros e a contagem.
+          terms: r.terms.length > 4 ? `${r.terms.slice(0, 3).join(", ")}, +${r.terms.length - 3}` : r.terms.join(", ") || "—",
+        })}
+        {/* A ligação terminal → grafo já no cabeçalho: a linha do fim pode ficar sob a pílula. */}
+        {done.graph && done.ids.length > 0 ? (
+          <span className="text-lime">
+            {" · "}
+            <span aria-hidden="true">◉ </span>
+            {fill(s.queryHeaderLit, { count: done.ids.length })}
+          </span>
+        ) : null}
+        {/* O orçamento também no cabeçalho, que sempre fica à vista: a barra do fim pode
+            cair abaixo da dobra da caixa (ranking longo, gaveta estreita). */}
+        <span className="tabular">
+          {" · "}
+          <span className="text-lime">{used}</span>/{r.budget} tok
+        </span>
       </div>
       <div role="table" aria-label={done.q} className="-mx-1.5">
         <div role="row" className="label-mono grid grid-cols-[1.5rem_4.5rem_1fr_2.5rem] gap-x-2 px-1.5 pb-1 sm:grid-cols-[1.5rem_5.5rem_1fr_3rem_2.5rem]">
@@ -343,16 +387,26 @@ function QueryView({
               }
               onMouseLeave={restore}
             >
-              <span role="cell" className="tabular text-text-3">
-                {i + 1}
+              <span role="cell" className={`tabular ${i === done.pinned ? "text-lime" : "text-text-3"}`}>
+                {/* O selo "você clicou" ao lado da chave já diz o que é o ◆ para o leitor de tela. */}
+                {i === done.pinned ? <span aria-hidden="true">◆</span> : rankNum(i, done.pinned ?? -1)}
               </span>
               <span role="cell" className="truncate" style={{ color }}>
                 {l.kind}
               </span>
               <span role="cell" className="min-w-0">
-                <span className="block truncate text-text">
-                  {l.key}
-                  {l.reserved ? <span className="ml-2 text-lime">↑ {s.queryReserved}</span> : null}
+                {/* "você clicou" na mesma linha da chave (selo): a linha 1 tem a altura das outras. */}
+                <span className="flex min-w-0 items-baseline gap-1.5">
+                  {i === done.pinned ? (
+                    <span className={`${styles.pinned} shrink-0`}>
+                      <span aria-hidden="true">◉ </span>
+                      {s.queryPinned}
+                    </span>
+                  ) : null}
+                  <span className="min-w-0 truncate text-text">
+                    {l.key}
+                    {l.reserved ? <span className="ml-2 text-lime">↑ {s.queryReserved}</span> : null}
+                  </span>
                 </span>
                 <span className="block truncate text-text-3">{l.path}</span>
                 <span className={`${styles.scoreTrack} mt-1 block`} aria-hidden="true">
@@ -462,6 +516,10 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   const [focused, setFocused] = useState(false);
   // A saída passou da caixa e há conteúdo abaixo (no celular, o orçamento e os últimos registros).
   const [more, setMore] = useState(false);
+  // Linhas do ranking abaixo da dobra da caixa (a pílula diz quantas).
+  const [moreRows, setMoreRows] = useState(0);
+  /** Resto curto abaixo (até ~48 px): só o degradê no pé, sem a pílula prometer o que não há. */
+  const [fadeMore, setFadeMore] = useState(false);
   const [live, setLive] = useState("");
   const historyRef = useRef<string[]>([]);
   const histPos = useRef<number>(-1);
@@ -520,14 +578,34 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   }, [overlay, closeTerminal, isHome, reduced, router, data.homePath]);
 
   /* ---- consulta real */
-  const runQuery = useCallback(async (entryId: number, q: string) => {
+  const runQuery = useCallback(async (entryId: number, q: string, pin?: string) => {
     try {
       const [index, mod] = await Promise.all([loadIndex(), loadQuery()]);
-      const result = mod.query(index, q, { budgetTokens: 350 });
+      let raw = mod.query(index, q, { budgetTokens: 350 });
+      // Nó clicado no grafo: a linha dele sobe para o topo (marcada), para o ponto
+      // clicado e o #1 do ranking serem o mesmo. Se o texto curto não o alcançar,
+      // consulta pela chave inteira (o eco continua curto).
+      let at = pin ? raw.lines.findIndex((l) => nodeId(l) === pin) : -1;
+      if (pin && at < 0) {
+        const rec = index.find((r) => nodeId(r) === pin);
+        if (rec) {
+          const alt = mod.query(index, rec.key, { budgetTokens: 350 });
+          const altAt = alt.lines.findIndex((l) => nodeId(l) === pin);
+          if (altAt >= 0) {
+            raw = { ...alt, terms: raw.terms };
+            at = altAt;
+          }
+        }
+      }
+      const result =
+        at > 0 ? { ...raw, lines: [raw.lines[at], ...raw.lines.slice(0, at), ...raw.lines.slice(at + 1)] } : raw;
+      const pinned = at >= 0 ? 0 : -1;
       const ids = result.lines.map((l) => nodeId(l));
       const top = Math.max(...result.lines.map((l) => l.score), 1);
-      const weights = result.lines.map((l) => Math.max(0.15, l.score / top));
-      const labels = result.lines.map((l, i) => `#${i + 1} ${l.key} · ${l.score}`);
+      const weights = result.lines.map((l, i) => (i === pinned ? 1 : Math.max(0.15, l.score / top)));
+      // O clicado não entra na numeração (◆): o ranking 1..N segue só os pontos, sem um "#1"
+      // que pontua menos que o #2.
+      const labels = result.lines.map((l, i) => `${rankMark(i, pinned)} ${l.key} · ${l.score}`);
       highlightNodes(ids, { weights, labels, source: "terminal" });
       const graph = ids.length > 0 && isGraphVisible();
       // O ranking chega depois do eco: garante que ele entre na vista.
@@ -542,16 +620,18 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
           }, ms),
         );
       setEntries((list) =>
-        list.map((e) => (e.id === entryId ? { ...e, query: { status: "done", q, result, ids, weights, labels, graph } } : e)),
+        list.map((e) =>
+          e.id === entryId ? { ...e, query: { status: "done", q, result, ids, weights, labels, graph, pinned } } : e,
+        ),
       );
       setLive(
-        `${q}: ${result.lines.map((l, i) => `${i + 1}. ${l.kind} ${l.key}`).join("; ")}. ${result.usedTokens} / ${result.budget} tokens.`,
+        `${q}: ${result.lines.map((l, i) => `${i === pinned ? `${s.queryPinned}:` : `${rankNum(i, pinned)}.`} ${l.kind} ${l.key}`).join("; ")}. ${result.usedTokens} / ${result.budget} tokens.`,
       );
     } catch {
       setEntries((list) => list.map((e) => (e.id === entryId ? { ...e, query: { status: "error", q } } : e)));
       setLive(s.queryError);
     }
-  }, [s.queryError]);
+  }, [s.queryError, s.queryPinned]);
 
   /* ---- consulta inicial (inline): resolvida em silêncio quando a caixa se aproxima da vista */
   useEffect(() => {
@@ -598,7 +678,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
 
   /* ---- execução */
   const execute = useCallback(
-    (raw: string) => {
+    (raw: string, pin?: string) => {
       const cmd = raw.trim();
       stick.current = true;
       if (!cmd) {
@@ -629,7 +709,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
         if (drawer && isHome && window.scrollY > 0)
           window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
         setEntries((l) => [...l, { id, cmd, lines: [], query: { status: "loading", q: eff.q } }]);
-        void runQuery(id, eff.q);
+        void runQuery(id, eff.q, pin);
         return;
       }
       setEntries((l) => [...l, { id, cmd, lines: out.lines }]);
@@ -646,11 +726,11 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   useEffect(() => {
     if (!pending || !active) return;
     if (variant === "inline" && isOpen) return;
-    const { id, cmd } = pending;
+    const { id, cmd, pin } = pending;
     consumeCommand(id);
     if (consumed.current === id) return;
     consumed.current = id;
-    queueMicrotask(() => execute(cmd));
+    queueMicrotask(() => execute(cmd, pin));
   }, [pending, active, variant, isOpen, consumeCommand, execute]);
 
   /* ---- foco do overlay */
@@ -658,8 +738,20 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
     if (!overlay) return;
     if (isOpen) {
       returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      const t = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 30);
-      return () => window.clearTimeout(t);
+      // Depois do primeiro quadro do painel (rAF + tarefa): o layout já foi feito pelo quadro,
+      // e o focus() não força outro.
+      // Toque: o foco vai para o diálogo, não para o campo. No Android, foco no campo logo
+      // após o gesto abre o teclado por cima da saída que a pessoa acabou de pedir; o
+      // teclado só sobe quando ela toca no prompt (focusInput).
+      const target = coarse() ? dialogRef.current : inputRef.current;
+      let t = 0;
+      const raf = requestAnimationFrame(() => {
+        t = window.setTimeout(() => target?.focus({ preventScroll: true }), 0);
+      });
+      return () => {
+        cancelAnimationFrame(raf);
+        window.clearTimeout(t);
+      };
     }
     const el = returnFocus.current;
     returnFocus.current = null;
@@ -672,7 +764,29 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
     const inner = contentRef.current;
     if (!box || !inner) return;
     const checkMore = () => {
-      setMore(box.scrollHeight - box.scrollTop - box.clientHeight > 24);
+      // Resto real abaixo: o pé da caixa esmaece (nada fica cortado sem aviso). A pílula só
+      // aparece quando falta mais que ~2 linhas; abaixo disso ela cobriria o próprio fecho.
+      const rest = box.scrollHeight - box.scrollTop - box.clientHeight;
+      let n = 0;
+      let pill = rest > 48;
+      if (pill) {
+        const last = inner.lastElementChild;
+        const boxBottom = box.getBoundingClientRect().bottom;
+        // Só as linhas do ranking do último bloco (as de dados têm --i no style).
+        const rows = last?.querySelectorAll<HTMLElement>('[role="row"][style]');
+        if (rows?.length) {
+          const fold = boxBottom - 40;
+          for (const r of rows) if (r.getBoundingClientRect().top > fold) n++;
+        }
+        // O ORÇAMENTO fecha a consulta: com o ranking inteiro à vista e a barra visível (ou
+        // cortada no pé), a pílula cairia sobre ela. Abaixo dela só há o rodapé da consulta,
+        // então basta o degradê curto do pé.
+        const meter = last?.querySelector<HTMLElement>('[role="meter"]');
+        if (n === 0 && meter && meter.getBoundingClientRect().top < boxBottom) pill = false;
+      }
+      setFadeMore(rest > 4);
+      setMore(pill);
+      setMoreRows(n);
       // Topo rolado: a linha cortada sob a barra de título esmaece (corte intencional).
       if (box.scrollTop > 4) box.dataset.scrolled = "";
       else delete box.dataset.scrolled;
@@ -699,7 +813,16 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
       // Se, alinhado pelo eco, sobrar só um resto curto abaixo (a linha de dica do fim),
       // sacrifica o eco, nunca o cabeçalho da resposta: rola até o fim, mas no máximo
       // até a primeira linha da saída, que fica inteira no topo.
-      box.scrollTop = Math.max(0, bottom - top <= 64 ? Math.min(bottom, headTop) : Math.min(bottom, top));
+      let target = bottom - top <= 64 ? Math.min(bottom, headTop) : Math.min(bottom, top);
+      // Se a barra do ORÇAMENTO ficaria no degradê do pé, rola o bastante para ela entrar
+      // inteira, sacrificando o eco, nunca o cabeçalho da resposta.
+      const meter = lastEl?.querySelector<HTMLElement>('[role="meter"]');
+      if (meter) {
+        const need = meter.getBoundingClientRect().bottom - boxTop + box.scrollTop + 36 - box.clientHeight;
+        // Só quando ela cabe de fato: se nem sem o eco ela entra, o eco fica e a pílula avisa.
+        if (need > target && need <= headTop) target = Math.min(bottom, need);
+      }
+      box.scrollTop = Math.max(0, target);
       programmatic = box.scrollTop;
     };
     alignRef.current = align;
@@ -711,10 +834,16 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
     ro.observe(inner);
     // A caixa também muda de altura (overlay ↔ gaveta ao lado do grafo).
     ro.observe(box);
-    // Ao montar, mostra o começo (banner); comandos novos alinham pelo próprio eco.
-    if (stick.current) align();
-    else box.scrollTop = 0;
+    // Ao montar, mostra o começo (banner); comandos novos alinham pelo próprio eco. A leitura
+    // de geometria vai para o quadro seguinte: na abertura (efeito do keydown) ela forçava o
+    // layout do painel recém-montado antes do primeiro quadro da entrada. O ResizeObserver
+    // acima já realinha quando o conteúdo assenta.
+    const first = requestAnimationFrame(() => {
+      if (stick.current) align();
+      else box.scrollTop = 0;
+    });
     return () => {
+      cancelAnimationFrame(first);
       box.removeEventListener("scroll", onScroll);
       ro.disconnect();
     };
@@ -725,7 +854,9 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   useLayoutEffect(() => {
     const input = inputRef.current;
     const mirror = mirrorRef.current;
-    if (input && mirror) mirror.style.transform = `translateX(${-input.scrollLeft}px)`;
+    if (!input || !mirror) return;
+    // Campo vazio (a abertura): nada a acompanhar, e ler scrollLeft forçaria o layout.
+    mirror.style.transform = value ? `translateX(${-input.scrollLeft}px)` : "";
   }, [value, sel]);
 
   const syncSel = () => {
@@ -836,7 +967,8 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   const handlers: SegHandlers = {
     onCmd: (cmd) => {
       execute(cmd);
-      inputRef.current?.focus({ preventScroll: true });
+      // Toque: sem foco no campo (o teclado virtual cobriria a saída nova).
+      if (!coarse()) inputRef.current?.focus({ preventScroll: true });
     },
     onHref: (href, e) => {
       e.preventDefault();
@@ -903,7 +1035,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
           aria-label={s.outputLabel}
           tabIndex={0}
           onClick={focusInput}
-          data-more={more || undefined}
+          data-more={fadeMore ? (more ? "" : "soft") : undefined}
           className={`${styles.output} relative z-[1] overflow-y-auto px-4 pt-3 ${drawer ? "h-[58dvh] sm:h-[30dvh] lg:h-[calc(100dvh-var(--header-h)-17rem)]" : overlay ? "h-[min(64dvh,34rem)] sm:h-[min(50dvh,30rem)]" : "h-[24rem] sm:h-[27rem] lg:h-[47rem]"}`}
         >
           <div ref={contentRef} className="space-y-3 pb-2">
@@ -914,7 +1046,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
                   {e.cmd !== undefined ? (
                     <div className="flex min-w-0 gap-2">
                       <Prompt compact />
-                      <span className="min-w-0 break-all text-text">{e.cmd}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere] text-text">{softBreaks(e.cmd)}</span>
                     </div>
                   ) : null}
                   {e.lines.length > 0 ? (
@@ -941,7 +1073,8 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
                 if (box) box.scrollTo({ top: box.scrollHeight, behavior: reduced ? "auto" : "smooth" });
               }}
             >
-              <span aria-hidden="true">↓</span> {s.moreBelow}
+              <span aria-hidden="true">↓</span>{" "}
+              {moreRows > 0 ? (moreRows === 1 ? s.moreRows.one : fill(s.moreRows.other, { count: moreRows })) : s.moreBelow}
             </button>
           ) : null}
         </div>
@@ -1024,6 +1157,8 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
           ref={dialogRef}
           role="dialog"
           aria-modal="false"
+          tabIndex={-1}
+          data-terminal-drawer=""
           aria-label={s.dialogLabel}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
@@ -1031,7 +1166,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
               closeTerminal();
             }
           }}
-          className={`${styles.drawer} pointer-events-auto absolute inset-x-0 bottom-0 px-3 pb-3 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-[calc(var(--header-h)+1rem)] lg:w-[34rem] lg:px-0 lg:pb-0`}
+          className={`${styles.drawer} pointer-events-auto outline-none absolute inset-x-0 bottom-0 px-3 pb-3 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-[calc(var(--header-h)+1rem)] lg:w-[34rem] lg:px-0 lg:pb-0`}
         >
           {panel}
         </div>
@@ -1045,12 +1180,32 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
         aria-label={s.dialogLabel}
         onKeyDown={onDialogKeyDown}
-        className={`${styles.sheet} absolute inset-x-0 bottom-0 mx-auto w-full max-w-4xl px-3 pb-3 sm:px-6 sm:pb-6`}
+        className={`${styles.sheet} outline-none absolute inset-x-0 bottom-0 mx-auto w-full max-w-4xl px-3 pb-3 sm:px-6 sm:pb-6`}
       >
         {panel}
       </div>
     </div>
   );
+}
+
+/**
+ * Eco do comando: a quebra cai depois de cada "/" (<wbr>), nunca no meio de um
+ * segmento como "[tipo]". Um segmento maior que a linha ainda quebra (overflow-wrap).
+ */
+function softBreaks(cmd: string) {
+  if (!cmd.includes("/")) return cmd;
+  const parts = cmd.split("/");
+  return parts.map((p, i) => (
+    <Fragment key={i}>
+      {p}
+      {i < parts.length - 1 ? (
+        <>
+          /<wbr />
+        </>
+      ) : null}
+    </Fragment>
+  ));
 }

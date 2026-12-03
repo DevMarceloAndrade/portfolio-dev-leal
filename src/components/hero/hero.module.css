@@ -22,9 +22,6 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  /* O grafo afunda na página: sem linha dura no fim do hero. */
-  -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent);
-  mask-image: linear-gradient(to bottom, #000 68%, transparent);
   width: 100%;
   height: 100%;
   display: block;
@@ -43,6 +40,17 @@
 
 .canvas[data-on="false"] {
   pointer-events: none;
+}
+
+/* O grafo afunda na página: sem linha dura no fim do hero. Era um mask-image no
+   próprio canvas (o compositor aplicava a máscara a cada quadro do WebGL); um
+   degradê para a cor do fundo por cima dá o mesmo resultado, pintado uma vez. */
+.canvasFade {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 68%, var(--bg));
 }
 
 .tooltip {
@@ -277,6 +285,11 @@
     0 0 2px rgb(5 6 11);
 }
 
+.labels :global(.hub) {
+  /* Cede às etiquetas acesas (consulta): some suave, nunca um corte seco. */
+  transition: opacity 0.2s ease-out;
+}
+
 .labels :global(.hub)::before {
   content: "· ";
   color: var(--kind, #fff);
@@ -293,6 +306,8 @@
   box-shadow: 0 0 16px rgb(198 255 61 / 0.25);
   font-size: 0.6875rem;
   color: var(--lime);
+  /* Aparece/some por regra (coluna de texto, área livre): troca suave, nunca um corte seco. */
+  transition: opacity 0.2s ease-out;
 }
 
 /* Zoom semântico: nome dos nós perto do ponteiro, discreto, com fundo translúcido. */
@@ -447,7 +462,8 @@
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  /* Cabe o anel do pulso no pico (raio 8px × 1.7 ≈ 13.6px, 9.6px além do ponto) + 4px. */
+  gap: 0.85rem;
   align-self: flex-start;
   padding: 0.35rem 0.85rem;
   border: 1px solid var(--border-strong);
@@ -460,6 +476,14 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-2);
+}
+
+/* Selo: "sistema online · <onde trabalho>". O status fica um tom acima do resto. */
+.eyebrowSep {
+  color: var(--text-3);
+}
+.eyebrowCurrent {
+  color: var(--text);
 }
 
 @media (max-width: 479px) {
@@ -495,7 +519,7 @@
     opacity: 1;
   }
   to {
-    transform: scale(2.2);
+    transform: scale(1.7);
     opacity: 0;
   }
 }
@@ -509,7 +533,13 @@
    primeira pintura do h1 (o LCP) sai sem filtro nem animação, que custam caro em CPU lenta. */
 .name[data-lit] {
   filter: drop-shadow(0 0 28px rgb(124 92 255 / 0.35));
+  /* O pan de um gradiente recortado no texto não roda no compositor: limita a
+     60 passos por segundo (igual a uma tela de 60 Hz; o gradiente é suave e o
+     passo é de ~4 px) e dá camada própria ao h1, para o drop-shadow ser
+     aplicado na composição em vez de re-rasterizado junto com o texto. */
   animation: var(--animate-gradient-pan);
+  animation-timing-function: steps(480);
+  will-change: transform;
 }
 
 /* Toque (celulares): o pan do gradiente roda um ciclo e para; não repinta para sempre. */
@@ -605,15 +635,6 @@
   color: var(--text-2);
 }
 
-.statusLine {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-2);
-}
-
 @media (max-width: 639px) {
   .proof li {
     padding: 0.55rem 0.6rem 0.6rem;
@@ -625,6 +646,9 @@
 
 .agents {
   max-width: 40rem;
+  /* Respiro maior acima (≈1.5rem do parágrafo) e abaixo (≈1.5rem até os números): o par
+   * stack/agentes lê como um bloco e os números como outro. */
+  margin-block: 0.4rem 0.4rem;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 0.75rem;
@@ -651,6 +675,76 @@
   list-style: none;
 }
 
+/* Quebra composta (ver STACK_BREAK em hero.tsx): ocupa a linha inteira e não tem altura. */
+.listBreak {
+  flex-basis: 100%;
+  height: 0;
+}
+
+/* Desktop: a linha não existe para o layout; rótulo e lista são células da grade. */
+.agentRow {
+  display: contents;
+}
+
+/* Dois grupos, não um bloco de 4 linhas: respiro entre stack e agentes maior que o
+ * entrelinhamento de dentro de cada lista, e um pouco mais antes do link. */
+@media (min-width: 480px) {
+  .agentRow + .agentRow > * {
+    margin-top: 0.5rem;
+  }
+  .agents > .agentsMore {
+    margin-top: 0.25rem;
+  }
+}
+
+/* Celular: a mesma grade de duas colunas, com o rótulo numa coluna fixa; os nomes quebram
+ * alinhados entre si (recuo pendurado), sem trilho com conteúdo escondido. */
+@media (max-width: 640px) {
+  .agents {
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+    column-gap: 0.4rem;
+    row-gap: 0.45rem;
+    font-size: 0.75rem;
+    line-height: 1.55;
+  }
+  .agentList {
+    gap: 0.05rem 0.55rem;
+  }
+  .agentRow .agentItem {
+    gap: 0.35rem;
+  }
+  .agentsMore {
+    margin-top: 0.1rem;
+  }
+}
+
+/* A quebra composta vale também no celular: cada lista cabe em 2 linhas a partir de 360 px
+ * (com a mono ou com o fallback), então a quebra não depende da métrica da fonte e a troca
+ * de fonte não muda nenhum item de linha (era o CLS de 0,0116 no li.agentItem). Abaixo
+ * disso, os nomes fluem pela largura. */
+@media (max-width: 359px) {
+  .listBreak {
+    display: none;
+  }
+}
+
+/* Celular estreito: o rótulo sobe para cima da lista. A coluna de ~70 px tirava a largura
+ * dos nomes e a stack quebrava em 4/4/2 (Firebase e MCP órfãos); com a largura toda,
+ * cada lista cabe em 2 linhas. */
+@media (max-width: 479px) {
+  .agents {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.05rem;
+  }
+  .agentRow + .agentRow .agentsLabel {
+    margin-top: 0.35rem;
+  }
+  .agents .agentsMore {
+    grid-column: 1;
+    margin-top: 0.4rem;
+  }
+}
+
 /* Marcador antes de cada nome (inclusive o primeiro): a quebra nunca deixa um separador órfão. */
 .agentItem {
   display: inline-flex;
@@ -666,6 +760,11 @@
   background: var(--text-3);
   flex-shrink: 0;
   align-self: center;
+}
+/* Tecnologias: marcador lima, para separar visualmente da linha de agentes. */
+.stackItem::before {
+  background: var(--lime);
+  opacity: 0.75;
 }
 .agentFull {
   margin-left: -0.15rem;
@@ -718,17 +817,30 @@
 }
 
 .proofValue {
-  font-family: var(--font-display);
+  /* Números na mono (a família dos números no sistema, como os anos da trajetória): na
+   * display, o "1" tem bandeira longa e "11" virava um par de traços colados. */
+  font-family: var(--font-mono);
   font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
   color: var(--text);
 }
 
 /* Celular: a frase curta (3 linhas); a longa fica para telas a partir de 640 px. */
 .posShort {
   display: none;
+}
+/* Tablet e notebook estreito: a coluna dos números é estreita e o rótulo longo do meio
+ * quebrava em 3 linhas contra 2 dos vizinhos (base da faixa desigual). O curto mantém as
+ * três colunas na mesma altura. */
+@media (min-width: 640px) and (max-width: 1180px) {
+  .proofLabel .posLong {
+    display: none;
+  }
+  .proofLabel .posShort {
+    display: inline;
+  }
 }
 @media (max-width: 639px) {
   .posLong {
@@ -881,6 +993,45 @@
   }
 }
 
+/* Desktop de altura comum (até ~960 px): o bloco de texto cabe sem encostar no HUD do
+ * grafo. Respiro entre blocos um pouco menor e menos folga embaixo; os CTAs terminam a
+ * ~60 px da barra do grafo, não a ~40. */
+@media (min-width: 1024px) and (max-height: 960px) {
+  .content {
+    /* O bloco já ocupa quase toda a altura: ancorado no topo (logo abaixo do header), sobra
+     * o máximo de folga embaixo, entre os CTAs e a barra do grafo. */
+    justify-content: flex-start;
+    gap: 0.95rem;
+    padding-top: calc(var(--header-h) + 1.5rem);
+    padding-bottom: 8rem;
+  }
+  .name {
+    margin-top: 0;
+  }
+  .proof li {
+    padding-block: 0.6rem 0.65rem;
+  }
+  .ctas {
+    margin-top: 0.5rem;
+  }
+}
+
+/* 1024–1279 (fica depois do bloco ≥1024, que senão o sobrepõe): o grafo passa atrás da
+ * coluna de texto. Lede mais curto e véu mais largo à esquerda, para o texto não disputar
+ * com os nós brilhantes. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .veil {
+    background:
+      linear-gradient(to bottom, rgb(5 6 11 / 0.55), transparent 22%),
+      linear-gradient(to top, var(--bg) 0%, rgb(5 6 11 / 0.5) 14%, transparent 38%),
+      /* O mesmo véu lateral do ≥1024, esticado até ≈x 680 (fim do parágrafo e das listas). */
+      linear-gradient(90deg, rgb(5 6 11 / 0.95) 0%, rgb(5 6 11 / 0.9) 48%, rgb(5 6 11 / 0.7) 62%, transparent 76%);
+  }
+  .content > .positioning {
+    max-width: 31rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .canvas {
     transform: none;
@@ -888,10 +1039,10 @@
   }
 }
 
+/* Só opacidade (compositor); o glow estático apaga junto. */
 @keyframes dot-pulse {
   50% {
     opacity: 0.45;
-    box-shadow: 0 0 4px var(--lime);
   }
 }
 
@@ -901,8 +1052,9 @@
   .content {
     justify-content: flex-start;
     gap: 0.8rem;
-    /* Faixa curta do grafo no alto (~110 px em 390×844): os dois CTAs cabem na dobra. */
-    padding-top: calc(var(--header-h) + 5svh);
+    /* Faixa curta do grafo no alto (~100 px em 390×844): os dois CTAs cabem na dobra
+     * mesmo com as linhas stack:/agentes: inteiras (2–3 linhas cada). */
+    padding-top: calc(var(--header-h) + 3svh);
     padding-bottom: 4.5rem;
   }
   /* Telas baixas (iPhone SE): menos respiro entre blocos para o CTA principal caber. */
@@ -924,19 +1076,55 @@
   }
 }
 
+/* Foco: o texto some de vez depois do fade (visibility no fim da transição), sem o
+ * fantasma do botão branco e do H1 atrás dos rótulos; na volta, aparece já no início. */
 .content {
-  transition: opacity 0.5s var(--curve-out-expo);
+  transition:
+    opacity 0.5s var(--curve-out-expo),
+    visibility 0s linear 0s;
+}
+.hero[data-focus="true"] .content {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.28s ease-out,
+    visibility 0s linear 0.28s;
 }
 
-.hero[data-focus="true"] .content {
-  opacity: 0.14;
+/* A legenda do pé libera a faixa de baixo para os rótulos enquanto a gaveta está aberta. */
+.caption {
+  transition:
+    opacity 0.2s ease-out,
+    visibility 0s linear 0s;
+}
+.hero[data-focus="true"] .caption {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s ease-out,
+    visibility 0s linear 0.2s;
+}
+
+/* Foco num nó com a gaveta aberta: o grafo ocupa a área livre (a metade
+ * esquerda no desktop), então o texto esmaecido não intercepta cliques e o
+ * véu que protegia a leitura recua junto com ele. */
+.hero[data-focus="true"] .content :is(a, button, .interactive) {
+  pointer-events: none;
+}
+
+.veil {
+  transition: opacity 0.7s var(--curve-out-expo);
+}
+
+.hero[data-focus="true"] .veil {
+  opacity: 0.22;
 }
 
 /* Tablet: mesma lógica do celular, com uma faixa um pouco maior. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .content {
     justify-content: flex-start;
-    padding-top: calc(var(--header-h) + 22svh);
+    padding-top: calc(var(--header-h) + 18svh);
     padding-bottom: 5rem;
   }
 }
@@ -1072,13 +1260,9 @@
   cursor: zoom-in;
 }
 
-/* Telas largas: rótulos de nós não invadem a coluna de texto. */
-@media (min-width: 1024px) {
-  .graph:not([data-explore]) .labels {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0 56%, #000 64%);
-    mask-image: linear-gradient(90deg, transparent 0 56%, #000 64%);
-  }
-}
+/* Telas largas: rótulos de nós não invadem a coluna de texto. O motor decide por rótulo
+   (canto esquerdo a partir de 62% da largura) e esconde o que não cabe com opacidade:
+   sem máscara em gradiente, nenhum texto aparece cortado no meio da palavra. */
 
 .nudge {
   position: absolute;
@@ -1137,9 +1321,8 @@
   }
 }
 
-.graph[data-explore] .canvas {
-  -webkit-mask-image: none;
-  mask-image: none;
+.graph[data-explore] .canvasFade {
+  display: none;
 }
 
 .graph[data-explore] .canvas[data-on="true"] {
@@ -1325,13 +1508,6 @@
   }
 }
 
-/* Gaveta do terminal aberta com nós acesos: o texto recua, os rótulos do ranking ficam livres. */
-@media (min-width: 1024px) {
-  .hero[data-focus="true"] .graph .labels {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-}
 
 /* Explorar: ajuda em cima; embaixo, numa linha só, "Filtrar" e os tipos à
  * esquerda (rolam na horizontal se faltar espaço) e o zoom à direita. */
@@ -1487,7 +1663,8 @@
     flex-wrap: wrap;
     row-gap: 0.5rem;
   }
-  /* Os 7 tipos quebram em linhas (nada cortado na borda); pausa e zoom fecham a última linha. */
+  /* Os 9 tipos quebram em linhas (nada cortado na borda); pausa e zoom fecham a última linha.
+   * Cada filtro com o alvo de 44 px dos outros controles da barra. */
   .graph[data-explore] .legend {
     flex: 1 0 100%;
     flex-wrap: wrap;
@@ -1497,6 +1674,17 @@
   .graph[data-explore] .legend > li {
     flex: none;
     scroll-snap-align: start;
+  }
+  .graph[data-explore] .legendItem {
+    height: 2.75rem;
+  }
+  /* A dica fica sobre os nós: fundo da barra (contraste estável, não o que passa atrás). */
+  .graph[data-explore] .exHelp {
+    align-self: flex-start;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 0.6rem;
+    background: rgb(10 12 20 / 0.8);
   }
   .graph[data-explore] .zoom {
     order: 3;
@@ -1547,4 +1735,139 @@
 }
 .graph[data-explore] .pauseBtn ~ .zoom {
   margin-left: 0;
+}
+
+/* A legenda nunca colapsa numa coluna estreita: cede espaço à barra até 14rem e,
+ * abaixo disso, a barra é que encolhe (ver a faixa 1024–1365 abaixo). */
+@media (min-width: 768px) {
+  .graph:not([data-explore]) .caption {
+    flex: 1 1 18rem;
+    min-width: 14rem;
+  }
+}
+
+/* 1024–1365 (iPad deitado, notebook pequeno): dica curta e só 3 tipos na barra, sem
+ * contagem; o filtro completo continua no modo explorar. A barra cabe ao lado da legenda. */
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .graph:not([data-explore]) .legendWide,
+  .graph:not([data-explore]) .legendCount,
+  .graph:not([data-explore]) .legendTitle {
+    display: none;
+  }
+  .graph:not([data-explore]) .captionHint {
+    display: none;
+  }
+  .graph:not([data-explore]) .captionHintShort {
+    display: inline;
+  }
+}
+
+/* Telas baixas no desktop (1440x900, 1366x768, 1280x720): menos respiro vertical, para o
+ * HUD do grafo (legenda com a dica de clique e a barra) caber na primeira dobra. */
+@media (min-width: 1024px) and (max-height: 950px) {
+  .content {
+    gap: 0.85rem;
+    padding-top: calc(var(--header-h) + 1.25rem);
+    padding-bottom: 6.75rem;
+  }
+}
+
+/* Notebook de 720–820 px de altura (1024x768, 1280x720, 1366x768): nome, parágrafo e
+ * números mais compactos, para os CTAs e o HUD do grafo caberem juntos na primeira tela. */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .content {
+    gap: 0.6rem;
+    /* O selo respira abaixo do header maior (≈24 px). */
+    padding-top: calc(var(--header-h) + 1rem);
+    padding-bottom: 6rem;
+  }
+  .name {
+    margin-top: 0;
+    font-size: min(var(--text-mega), 11.25svh);
+  }
+  /* A frase curta (a mesma do celular): o parágrafo cai de 4 para 2–3 linhas e devolve o
+   * respiro entre ele e as listas stack/agentes. */
+  .positioning .posLong {
+    display: none;
+  }
+  .positioning .posShort {
+    display: inline;
+  }
+  .content > .positioning {
+    max-width: 40rem;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .proof li {
+    padding-block: 0.5rem 0.55rem;
+  }
+  /* O link "na prática" respira ~1.5rem até a régua dos números (como a 1440); o espaço
+   * sai de dentro do bloco stack/agentes e do topo, não da folga dos CTAs. */
+  .agents {
+    row-gap: 0.15rem;
+    margin-block: 0.5rem 0.9rem;
+  }
+  .agentRow + .agentRow > * {
+    margin-top: 0.3rem;
+  }
+  .agents > .agentsMore {
+    margin-top: 0.1rem;
+  }
+}
+
+/* 1024–1279 baixo (1024x768): o parágrafo não passa de ~x 580, onde o grafo é denso; a
+ * régua dos números também para na coluna de texto, sem entrar na área do grafo. */
+@media (min-width: 1024px) and (max-width: 1279.98px) and (max-height: 820px) {
+  .content > .positioning {
+    max-width: 34rem;
+  }
+  .content > .proofBlock {
+    max-width: 34rem;
+  }
+}
+
+/* 1280x720 e afins: o último aperto (sem perder nenhum bloco). */
+@media (min-width: 1024px) and (max-height: 740px) {
+  .content {
+    gap: 0.5rem;
+    padding-bottom: 5rem;
+  }
+  .ctas {
+    margin-top: 0.15rem;
+  }
+  .graph:not([data-explore]) .hud {
+    padding-bottom: 1rem;
+  }
+}
+
+/* Toque no modo explorar: pausa, −, ajustar e + com o alvo de 44 px do resto do site. */
+@media (pointer: coarse) {
+  .graph[data-explore] .zoom {
+    height: 2.75rem;
+  }
+  .graph[data-explore] .zoomBtn,
+  .graph[data-explore] .pauseBtn {
+    --btn-h: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+/* Celular comum (390x844): com a linha stack: o bloco cresceu e "Abrir terminal" encostava
+ * no pé da tela, com os ícones sociais fora dela. Respiros um pouco menores entre os blocos
+ * e CTAs de 48 px (alvo de toque ainda folgado) trazem CTAs e ícones para a primeira tela,
+ * sem tirar nenhum conteúdo. */
+@media (max-width: 479px) {
+  .content {
+    padding-top: calc(var(--header-h) + 1rem);
+    gap: 0.65rem;
+  }
+  .agents {
+    margin-block: 0.15rem 0.1rem;
+  }
+  .ctas {
+    margin-top: 0.35rem;
+  }
+  .ctas :global(.btn-lg) {
+    --btn-h: 3rem;
+  }
 }

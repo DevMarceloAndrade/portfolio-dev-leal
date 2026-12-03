@@ -8,7 +8,7 @@ import styles from "./divider.module.css";
 export function SectionDivider({ flip }: { flip?: boolean }) {
   return (
     <div aria-hidden="true" className="container-page">
-      <Reveal variant="clip" duration={1.4} amount={0.5}>
+      <Reveal variant="clip" duration={1} amount={0.5}>
         <div className={`${styles.line} ${flip ? styles.flip : ""}`}>
           <span className={styles.pulse} />
           <span className={styles.node} />
