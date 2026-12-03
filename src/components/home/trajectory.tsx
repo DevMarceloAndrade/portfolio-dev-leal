@@ -47,10 +47,16 @@ const ECO_RANGE: [number, null] = [42, null];
  * Período sem o ano do grupo (o ano grande já o diz): "set–nov 2026" vira
  * "set–nov"; "2026" e "2026–" somem. Intervalos entre anos ficam inteiros.
  */
+/** Etapa em andamento: período aberto ("2026–", "jul 2026 – hoje", "Jul 2026 – now"). */
+const ONGOING = /\s*–\s*(hoje|now)?$/i;
+function isOngoing(period: string): boolean {
+  return ONGOING.test(period.trim());
+}
+
 function shortPeriod(period: string, year: number): string {
-  const p = period.trim();
+  const p = period.trim().replace(ONGOING, "");
   const y = String(year);
-  if (p === y || p === `${y}–`) return "";
+  if (p === y) return "";
   if (p.endsWith(` ${y}`)) return p.slice(0, -(y.length + 1));
   return p;
 }
@@ -70,7 +76,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
   }
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip pb-12 pt-16 md:pb-16 md:pt-24" style={{ "--cv-h": "2425px", "--cv-h-m": "3080px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip pb-12 pt-16 md:pb-16 md:pt-24" style={{ "--cv-h": "2300px", "--cv-h-t": "2720px", "--cv-h-m": "3000px" } as CSSProperties}>
       <div className="container-page">
         <SectionHead heading={t.heading} titleId={titleId} variant="scale" numeral={false} />
         <TrajectorySpy sectionId={anchor} />
@@ -132,24 +138,28 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                 key={g.year}
                 className={styles.group}
                 data-traj-group=""
-                data-now={g.items.some((it) => it.period.trim().endsWith("–")) || undefined}
+                data-now={g.items.some((it) => isOngoing(it.period)) || undefined}
               >
                 <div className={styles.yearCol}>
                   <p className={styles.year}>
                     <time dateTime={String(g.year)}>{g.year}</time>
                   </p>
+                  {/* Ano com uma etapa só, já encerrada: o título dela está logo ao lado, então a
+                      coluna presa fica só com o ano (sem "1 etapa" nem repetir período e título). */}
+                  {g.items.length === 1 && !isOngoing(g.items[0].period) ? null : (
                   <p className={styles.yearCount}>
-                    {g.items.some((it) => it.period.trim().endsWith("–")) && g.items.length > 1
+                    {g.items.some((it) => isOngoing(it.period)) && g.items.length > 1
                       ? ui.nestedCount.replace("{n}", String(g.items.length - 1))
                       : `${g.items.length} ${ui.milestone[g.items.length === 1 ? 0 : 1]}`}
                   </p>
+                  )}
                   {/* Índice do ano: cada etapa com o período; a que está em leitura fica marcada.
                       Num ano com um cargo em andamento, as outras etapas são marcos dentro dele. */}
                   {(() => {
-                    const nowItem = g.items.find((it) => it.period.trim().endsWith("–"));
+                    const nowItem = g.items.find((it) => isOngoing(it.period));
                     const nested = !!nowItem && g.items.length > 1;
                     const link = (item: (typeof g.items)[number], mark?: number) => {
-                      const now = item.period.trim().endsWith("–");
+                      const now = isOngoing(item.period);
                       if (mark !== undefined) {
                         // Marco dentro do ano corrente: o título já está ao lado, aqui só
                         // número e período (o nome fica para leitor de tela e no title).
@@ -159,7 +169,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                               <span className={styles.yearLinkNum}>{String(mark).padStart(2, "0")}</span>
                               <span className={styles.yearLinkName}>{ui.short[item.id] ?? item.role}</span>
                               <span className={styles.yearLinkWhen}>
-                                {shortPeriod(item.period, g.year) || item.period.replace(/–$/, "")}
+                                {shortPeriod(item.period, g.year) || item.period.trim().replace(ONGOING, "")}
                               </span>
                               <span aria-hidden="true" className={styles.yearLinkArrow}>
                                 ↓
@@ -184,6 +194,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                         </a>
                       );
                     };
+                    if (g.items.length === 1 && !nowItem) return null;
                     return nested && nowItem ? (
                       <ol className={styles.yearIndex} data-year-index="">
                         <li>{link(nowItem)}</li>
@@ -213,7 +224,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                 </div>
                 <ol className={styles.items}>
                   {g.items.map((item) => {
-                    const now = item.period.trim().endsWith("–");
+                    const now = isOngoing(item.period);
                     return (
                       <li key={item.id} id={`etapa-${item.id}`} className={styles.item} data-now={now || undefined}>
                         <span aria-hidden="true" className={styles.dot} />
@@ -263,9 +274,10 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                                     .filter((p) => p.highlight)
                                     .map((p, k) => (
                                       <li key={p.label} className={`flex min-w-0 flex-col ${k > 0 ? "md:border-l md:border-lime/20 md:pl-6" : ""}`}>
+                                        {/* Sem período aqui: só uma das duas frentes tinha data, e as metades
+                                            ficavam desiguais (o período do ecossistema está na régua acima). */}
                                         <p className="font-mono text-[0.75rem] font-medium tracking-[0.08em] text-lime uppercase">
                                           {p.label}
-                                          {p.when ? <span className="ml-2 tracking-normal text-text-3 normal-case">{p.when}</span> : null}
                                         </p>
                                         <p className="mt-1.5 text-text">{p.what}</p>
                                         {(k === 0 ? ui.ecoStats : (ui.mapStats ?? [])).length ? (

@@ -45,6 +45,7 @@
   position: relative;
   display: none;
   width: 100%;
+  container-type: inline-size;
 }
 
 .svg {
@@ -187,6 +188,25 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow-wrap: anywhere;
+}
+
+/* Diagrama estreito (card da home a 1024–1280): a caixa tem altura fixa e só cabe uma linha
+   de subtítulo. Uma linha, corpo menor e reticências de segurança: nunca meia linha cortada. */
+@container (max-width: 600px) {
+  .node {
+    padding-inline: 0.4rem;
+  }
+  .label {
+    font-size: 0.6875rem;
+    letter-spacing: -0.04em;
+  }
+  .sub {
+    display: block;
+    font-size: 0.625rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
 }
 
 .bar {

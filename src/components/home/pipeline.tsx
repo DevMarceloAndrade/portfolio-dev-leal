@@ -1,7 +1,7 @@
 "use client";
 
-import { AnimatePresence, m, useInView } from "motion/react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useInView } from "@/components/fx/use-in-view";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { usePrefersReducedMotion } from "@/components/fx";
 import { AGENT_FOCUS_EVENT, agentKey, type AgentFocusDetail } from "./agent-rail";
 import { Glyph } from "@/components/icons";
@@ -56,6 +56,27 @@ export function Pipeline({
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const inView = useInView(ref, { amount: 0.4 });
   const reduced = usePrefersReducedMotion();
+  // Entrada do painel quando a etapa (ou o agente) muda: WAAPI no elemento novo, só
+  // opacity/transform. No primeiro render, nada (o painel inicial já sai do servidor).
+  const mounted = useRef(false);
+  const reducedRef = useRef(reduced);
+  useEffect(() => {
+    reducedRef.current = reduced;
+  }, [reduced]);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
+  const enterRefs = useMemo(() => {
+    const make = (dy: number, ms: number) => (el: HTMLDivElement | null) => {
+      if (!el || !mounted.current || reducedRef.current) return;
+      el.animate([{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: "translateY(0px)" }], {
+        duration: ms,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+      });
+    };
+    return { agent: make(12, 350), step: make(16, 450) };
+  }, []);
+  const enter = (dy: number, ms: number) => (dy === 12 && ms === 350 ? enterRefs.agent : enterRefs.step);
   const [active, setActive] = useState(0);
   const [auto, setAuto] = useState(true);
   /** Agente escolhido na faixa de agentes: os passos dele acendem. */
@@ -178,7 +199,6 @@ export function Pipeline({
               setAuto((a) => !a);
             }}
             className="btn btn-secondary btn-sm"
-            aria-pressed={!auto}
             aria-label={auto ? pauseLabel : playLabel}
           >
             <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="currentColor">
@@ -206,14 +226,11 @@ export function Pipeline({
             tabIndex={0}
             className="focus-visible:outline-none"
           >
-            <AnimatePresence mode="wait" initial={false}>
-              {i === active && notHere && agent ? (
+            {i === active && notHere && agent ? (
                 /* Agente fora do Foco: o painel não mostra etapa nenhuma como se fosse dele. */
-                <m.div
+                <div
                   key={`fora-${agent.id}`}
-                  initial={reduced ? false : { opacity: 0, transform: "translateY(12px)" }}
-                  animate={{ opacity: 1, transform: "translateY(0px)" }}
-                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                  ref={enter(12, 350)}
                   className="rounded-card border border-dashed border-cyan/40 bg-cyan/[0.04] p-5 sm:p-7"
                 >
                   <p className="label-mono text-cyan">{agent.name}</p>
@@ -228,20 +245,14 @@ export function Pipeline({
                     </a>
                     <span className="font-mono text-[0.75rem] text-text-3">{agentNotHereHint}</span>
                   </div>
-                </m.div>
+                </div>
               ) : i === active ? (
-                <m.div
-                  key={i}
-                  initial={reduced ? false : { opacity: 0, transform: "translateY(16px)" }}
-                  animate={{ opacity: 1, transform: "translateY(0px)" }}
-                  transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                >
+                <div key={i} ref={enter(16, 450)}>
                   {panel}
-                </m.div>
+                </div>
               ) : (
                 <div>{panel}</div>
               )}
-            </AnimatePresence>
           </div>
         ))}
       </div>

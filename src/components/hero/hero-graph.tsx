@@ -7,6 +7,7 @@ import { useTerminal } from "../terminal/terminal-provider";
 import type { GraphEngine } from "./graph-engine";
 import { ZOOM_MAX, ZOOM_MAX_EXPLORE, ZOOM_MIN } from "./graph-engine";
 import { hasWebGL, loadRecords } from "./graph-source";
+import { onScrollState } from "@/lib/scroll-state";
 import styles from "./hero.module.css";
 
 export type HeroGraphStrings = {
@@ -72,10 +73,10 @@ function applyInsets(engine: GraphEngine | null, open: boolean, wrap: HTMLElemen
   let freeBottom = Math.min(r.bottom, vh);
   if (wide) {
     freeRight = drawer?.width ? drawer.left - 16 : r.right - Math.min(r.width / 2, 600);
-    // A barra do grafo fica no pé, à esquerda da gaveta: os rótulos dos acesos não descem
-    // sobre ela (a legenda some no foco; a barra continua).
+    // A barra do grafo fica no pé: o recorte aceso para 48 px acima dela (o centro sobe e
+    // nenhum aceso nem etiqueta encosta na barra; a legenda some no foco, a barra continua).
     const bar = wrap.querySelector<HTMLElement>("[data-graph-bar]")?.getBoundingClientRect();
-    if (bar?.height) freeBottom = Math.min(freeBottom, bar.top - 24);
+    if (bar?.height) freeBottom = Math.min(freeBottom, bar.top - 48);
   } else freeBottom = Math.min(freeBottom, drawer?.height ? drawer.top - 8 : vh * 0.45);
   const freeTop = Math.max(r.top, head ? head.bottom : r.top);
   const clamp = (v: number) => Math.max(0, Math.min(0.9, v));
@@ -126,22 +127,46 @@ function whenReady(mobile: boolean, cb: () => void): () => void {
 }
 
 
+/** Segmentos que não dizem nada sozinhos: dinâmicos, grupos, índice, layout. */
+const GENERIC_TERM = /^(\[.*\]|\(.*\)|\+.*|_.*|id|index|page|layout|default|src|app|lib)$/i;
+
+/** Último segmento com sentido de um caminho ("/resumos-do-mes/[id]" → "resumos-do-mes"). */
+function pathTerm(p: string): string {
+  const segs = p
+    .split("/")
+    .map((s) => s.replace(/\.(tsx?|jsx?|md|json)$/i, "").trim())
+    .filter((s) => s && !GENERIC_TERM.test(s));
+  return segs.pop() ?? "";
+}
+
 /**
- * Texto curto para a consulta do clique: o eco no terminal cabe numa linha. Fatos têm
- * chave longa ("src/lib/aparelho.ts | registro do token…"): vale o arquivo (ou o tópico).
- * O nó clicado vai junto como `pin` e fica no topo do ranking de qualquer jeito.
+ * Texto curto para a consulta do clique: o eco no terminal cabe numa linha e o termo
+ * tem de puxar vizinhos de verdade. Rota usa o último segmento estático; fato com
+ * etiqueta em caixa alta ("PAGE | /empresa/[id]/demonstracoes/[ano] | …") usa o campo
+ * seguinte; fato em frase usa o trecho antes do "—". Sobrou um termo genérico? Vale o
+ * caminho do arquivo. O nó clicado vai junto como `pin` e fica no topo de qualquer jeito.
  */
 function clickQuery(n: { key: string; path: string }): string {
-  const head = n.key.split(" | ")[0].trim();
-  const base = head.includes("/") ? (head.split("/").pop() ?? head) : head;
-  if (base.length <= 32) return base;
-  const words = base.split(/\s+/);
+  const fields = n.key.split(" | ").map((f) => f.trim()).filter(Boolean);
+  let head = fields[0] ?? n.key;
+  if (/^[A-Z_]+$/.test(head) && fields.length > 1) head = fields[1];
+  head = head.split(" — ")[0].split(" … ")[0].trim();
+  // "Demonstrações contábeis (app da equipe…)": o parêntese vira ruído quando cortado.
+  if (head.length > 32) head = head.replace(/\s*\(.*$/, "") || head;
+  let term = head.includes("/") ? pathTerm(head) : head;
+  // Frase longa de fato: o arquivo que ela cita puxa vizinhos melhor que as primeiras palavras.
+  if (term.length > 32) {
+    const file = n.key.match(/src\/[\w\-/()[\].]+\.[a-z]+/)?.[0];
+    if (file) term = pathTerm(file) || term;
+  }
+  if (!term || GENERIC_TERM.test(term)) term = pathTerm(n.path) || head;
+  if (term.length <= 32) return term;
   let out = "";
-  for (const w of words) {
+  for (const w of term.split(/\s+/)) {
     if ((out + " " + w).trim().length > 32) break;
     out = (out + " " + w).trim();
   }
-  return out || base.slice(0, 32);
+  return out || term.slice(0, 32);
 }
 
 /**
@@ -232,8 +257,16 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
       setIsMac(/Mac|iPhone|iPad/.test(navigator.userAgent));
     });
 
-    const sync = () => engineRef.current?.setRunning(visible && !document.hidden && !coveredRef.current);
+    // Rolando a página, o grafo segura o quadro (como os vídeos e os pulsos, ver ScrollCalm) e
+    // volta ~180 ms depois que ela para: a GPU fica livre para a seção que entra (r5: a entrada
+    // de Trabalho, logo abaixo do hero, perdia ~1 vsync a cada 6 quadros com o WebGL rodando).
+    let scrolling = false;
+    const sync = () => engineRef.current?.setRunning(visible && !scrolling && !document.hidden && !coveredRef.current);
     syncRef.current = sync;
+    const offScroll = onScrollState((on) => {
+      scrolling = on;
+      sync();
+    });
     const io = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
@@ -419,6 +452,7 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
       clearTimeout(clearTimer);
       off();
       io.disconnect();
+      offScroll();
       document.removeEventListener("visibilitychange", sync);
       setGraphVisible(false);
       engineRef.current?.dispose();
@@ -434,10 +468,13 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
   }, [isPaletteOpen]);
 
   // Gaveta aberta com nós acesos (ou um nó escolhido): o texto do hero recua e o grafo vira o palco.
+  // No desktop (≥ 1024 px) a gaveta lateral cobre o fim do H1 mesmo sem nó (aberta pelo CTA
+  // ou pela paleta): o texto recua sempre que ela abre. Abaixo disso a gaveta é modal.
   useEffect(() => {
     const section = wrapRef.current?.parentElement;
     if (!section) return;
-    const on = terminalOpen && (litCount > 0 || selected !== null);
+    const wide = window.matchMedia("(min-width: 1024px)").matches;
+    const on = terminalOpen && (wide || litCount > 0 || selected !== null);
     sideRef.current = on;
     if (on) section.setAttribute("data-focus", "true");
     else section.removeAttribute("data-focus");
@@ -616,6 +653,7 @@ export function HeroGraph({ strings }: { strings: HeroGraphStrings }) {
       data-ready={ready}
       data-explore={explore || undefined}
       data-engaged={(engaged && !explore) || undefined}
+      data-term={terminalOpen || undefined}
       role={explore ? "dialog" : undefined}
       aria-modal={explore || undefined}
       aria-label={explore ? ex.title : undefined}

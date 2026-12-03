@@ -1,5 +1,6 @@
 "use client";
 
+import { isScrolling, onScrollState } from "@/lib/scroll-state";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { DiagramEdge, DiagramNode } from "@/content/types";
 import { usePrefersReducedMotion } from "@/components/fx";
@@ -99,12 +100,27 @@ export function MemoryLayers({
     const svg = svgRef.current;
     if (!svg || typeof IntersectionObserver === "undefined") return;
     svg.pauseAnimations();
-    const io = new IntersectionObserver(([e]) => {
-      if (e?.isIntersecting) svg.unpauseAnimations();
+    // Também seguram durante a rolagem da página (como as animações CSS em ScrollCalm): SMIL
+    // roda no main thread, e cada quadro dele na entrada de Trabalho disputava o vsync (r5).
+    let seen = false;
+    let scrolling = isScrolling();
+    const sync = () => {
+      if (seen && !scrolling) svg.unpauseAnimations();
       else svg.pauseAnimations();
+    };
+    const io = new IntersectionObserver(([e]) => {
+      seen = !!e?.isIntersecting;
+      sync();
     });
     io.observe(svg);
-    return () => io.disconnect();
+    const off = onScrollState((on) => {
+      scrolling = on;
+      sync();
+    });
+    return () => {
+      io.disconnect();
+      off();
+    };
   }, []);
 
   // Passeio automático: uma volta pelas camadas, até alguém interagir ou pausar.
@@ -112,6 +128,8 @@ export function MemoryLayers({
   useEffect(() => {
     if (!touring) return;
     const t = setInterval(() => {
+      // Rolando: o passo espera (a troca de destaque repinta bordas e sombras das peças).
+      if (isScrolling()) return;
       setActive((a) => {
         const next = (order.indexOf(a) + 1) % order.length;
         if (next === 0) {

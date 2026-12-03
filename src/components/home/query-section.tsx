@@ -3,7 +3,7 @@ import { content } from "@/content";
 import { homeUi } from "@/content/home-ui";
 import benchmark from "@/content/map/benchmark.json";
 import type { Locale } from "@/lib/i18n";
-import { Counter, PanBorder, Reveal, RevealItem, SpotlightCard } from "@/components/fx";
+import { Counter, Reveal, RevealItem, SpotlightCard } from "@/components/fx";
 import { Terminal } from "@/components/terminal/terminal";
 import { SectionHead } from "./section-head";
 
@@ -30,7 +30,7 @@ export function QuerySection({ lang }: { lang: Locale }) {
   const maxWeight = Math.max(...q.algorithm.weights.map((w) => w.weight));
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip border-t border-border py-16 md:py-24" style={{ "--cv-h": "1850px", "--cv-h-m": "2505px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip border-t border-border py-16 md:py-24" style={{ "--cv-h": "1660px", "--cv-h-t": "2035px", "--cv-h-m": "2380px" } as CSSProperties}>
       {/* teto em perspectiva já no topo da seção + glow ciano atrás do terminal */}
       <div
         aria-hidden="true"
@@ -68,8 +68,10 @@ export function QuerySection({ lang }: { lang: Locale }) {
               <span className="inline-block size-2 animate-pulse-glow rounded-full bg-lime shadow-[0_0_8px_rgb(198_255_61/0.6)]" aria-hidden="true" />
               {ui.terminalHint}
             </p>
+            {/* Sem <PanBorder/> aqui: a moldura do terminal já tem o próprio anel animado logo
+                por dentro, e a segunda faixa (3× a largura do painel, 1,1 mil px de altura) era
+                mais uma camada enorme para rasterizar na entrada da seção. */}
             <div className="relative rounded-panel gradient-border shadow-[0_40px_100px_-40px_rgb(124_92_255/0.7)]">
-              <PanBorder />
               <Terminal lang={lang} variant="inline" />
             </div>
             <p className="mt-4 text-small text-text-3">{q.subsetNote}</p>

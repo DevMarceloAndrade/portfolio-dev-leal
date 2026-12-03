@@ -103,7 +103,7 @@ export function MethodSection({ lang }: { lang: Locale }) {
       id={anchor}
       aria-labelledby={titleId}
       className={`${styles.band} cv-auto relative overflow-hidden border-y border-border bg-bg-2 py-16 md:py-24`}
-      style={{ "--cv-h": "2530px", "--cv-h-m": "4010px" } as CSSProperties}
+      style={{ "--cv-h": "2380px", "--cv-h-t": "3025px", "--cv-h-m": "3910px" } as CSSProperties}
     >
       {/* Faixa full-bleed: grade, ruído e pulsos correndo pelas bordas. */}
       <div aria-hidden="true" className="grid-bg pointer-events-none absolute inset-0 opacity-70" />

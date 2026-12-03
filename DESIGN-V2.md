@@ -10,7 +10,7 @@ Next 16.4.6, React 19.3, Tailwind v4, TypeScript estrito. Use Node 22 (`export P
 - Estilize com utilitários do Tailwind e/ou com **CSS Modules** (`*.module.css`) no diretório do próprio componente. Dentro do módulo, use os tokens via `var(--…)`.
 - Se o módulo precisar de keyframes, declare-os no próprio módulo. Os keyframes globais disponíveis são `gradient-pan`, `blink`, `pulse-glow`, `marquee` e `float`.
 - Camadas: use as variáveis `--z-*` ou os valores equivalentes (`z-[40]`, etc.). Não invente números soltos.
-- `prefers-reduced-motion`: o global já zera durações de CSS. Animações em JS (three, motion, contadores, scramble) precisam checar `matchMedia("(prefers-reduced-motion: reduce)")` por conta própria. Com movimento reduzido, mostre o estado final.
+- `prefers-reduced-motion`: o global já zera durações de CSS. Animações em JS (three, WAAPI, contadores, scramble) precisam checar `matchMedia("(prefers-reduced-motion: reduce)")` por conta própria. Com movimento reduzido, mostre o estado final.
 - Não use emoji. Não use as classes antigas (`grid-page`, `col-text`, `rule-top`, `text-annotation`, `bg-paper`...). Elas são aliases temporários e vão sumir.
 
 ## 2. Tokens (`:root`) e utilitários Tailwind
@@ -66,6 +66,8 @@ O `--text-3` do brief (#6B7194) foi ajustado para #7A80A6, porque o original dav
 | Space Grotesk 500/600/700 | `--ff-display` | `font-display` | títulos, nome do hero (LCP, com preload) |
 | Inter (variável) | `--ff-sans` | `font-sans` (padrão do body) | texto corrido (com preload) |
 | JetBrains Mono 400/500/700 | `--ff-mono` | `font-mono` | terminal, rótulos, números, tags (sem preload) |
+
+As três são arquivos próprios (`next/font/local`, `src/assets/fonts`): os variáveis "latin" do Google recortados para os caracteres do site e o intervalo de peso usado (60 KB em vez de 102 KB, no caminho do LCP). Texto novo com caractere fora do ASCII e do português cai na fonte do sistema: refaça o recorte com `scripts/fonts/subset.sh` e atualize o `unicode-range` em `fonts.ts`.
 
 As TTFs das OG images (`src/assets/og`, `src/lib/og.tsx`) **ainda são as antigas**, Newsreader e Plex Mono. A troca não tem dono definido. Fica pendente para o orquestrador.
 
@@ -149,6 +151,6 @@ O `global-not-found.tsx` usa o mesmo `SiteChrome`, com `boot={false}`. As págin
 | `src/components/terminal/*`, `src/components/command-palette.tsx`, `src/content/terminal.ts` | agente do terminal |
 | demais seções da home, estudos, 404, legais (`home.tsx`, `case-study.tsx`, `not-found-view.tsx`...) | os agentes respectivos, definidos pelo orquestrador |
 
-Dependências instaladas em versões exatas: `three@0.187.0`, `@types/three@0.187.0` (dev) e `motion@12.43.0` (`import { motion } from "motion/react"`). Não adicione outras sem combinar.
+Dependências instaladas em versões exatas: `three@0.187.0` e `@types/three@0.187.0` (dev). O `motion` saiu (rodada v7): levava ~45 KB ao JS inicial de todas as páginas só para `useInView`, uma mola e uma troca de painel; use `useInView` de `@/components/fx/use-in-view`, WAAPI (`el.animate`) e o `<Reveal>`. Não adicione outras sem combinar.
 
 Removidos: `theme-toggle.tsx`, o tema claro, o script anti-flash (`themeScript`) e os antigos `site-header.tsx` e `site-footer.tsx`. Os campos `nav.theme` em `types.ts` ficaram sem uso.

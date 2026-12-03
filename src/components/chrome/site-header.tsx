@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import type { ChromeStrings } from "@/content/chrome";
 import { useTerminal } from "../terminal/terminal-provider";
 import styles from "./site-header.module.css";
@@ -54,6 +54,15 @@ function IconTerminal() {
       <path d="M8.5 12h4.5" strokeLinecap="round" />
     </svg>
   );
+}
+
+/**
+ * Link do outro idioma: pré-carrega só com intenção (ponteiro ou foco), não por estar à
+ * vista (r5: 3 × ?_rsc de /en logo no carregamento da home). Rotas sem par em /en (ver
+ * i18n) nunca pré-carregam.
+ */
+function LangLink({ prefetchOk, href, ...rest }: Omit<ComponentProps<typeof Link>, "prefetch" | "href"> & { href: string; prefetchOk: boolean }) {
+  return prefetchOk ? <IntentLink href={href} {...rest} /> : <Link href={href} prefetch={false} {...rest} />;
 }
 
 export function SiteHeader(props: SiteHeaderProps) {
@@ -236,9 +245,10 @@ export function SiteHeader(props: SiteHeaderProps) {
   return (
     <header className={styles.header} data-scrolled={scrolled || undefined} data-menu={menuOpen || undefined}>
       <div className={styles.bar}>
-        {/* Fora da home, a marca só pré-carrega a home com intenção (ver IntentLink). */}
+        {/* Fora da home, a marca só pré-carrega a home com intenção (ver IntentLink). Na
+            própria home, nenhum prefetch: ela só volta ao topo (r5: 2 × ~46 KB de ?_rsc no 4G). */}
         {isHome ? (
-          <Link href={homeHref} aria-label={homeAriaLabel} className={styles.brand}>
+          <Link href={homeHref} prefetch={false} aria-label={homeAriaLabel} className={styles.brand}>
             {brand}
           </Link>
         ) : (
@@ -296,16 +306,16 @@ export function SiteHeader(props: SiteHeaderProps) {
             <span className={styles.langCurrent} aria-current="true">
               {language.current}
             </span>
-            <Link
+            <LangLink
               href={alternate.href}
-              prefetch={alternate.prefetch ? undefined : false}
+              prefetchOk={alternate.prefetch}
               hrefLang={language.htmlLang}
               lang={language.htmlLang}
               className={styles.langOther}
             >
               {language.label}
               <span className="sr-only"> ({language.ariaLabel})</span>
-            </Link>
+            </LangLink>
           </div>
 
           <a
@@ -397,16 +407,16 @@ export function SiteHeader(props: SiteHeaderProps) {
               <span className={styles.menuLangCurrent} aria-current="true">
                 {language.current}
               </span>
-              <Link
+              <LangLink
                 href={alternate.href}
-                prefetch={alternate.prefetch ? undefined : false}
+                prefetchOk={alternate.prefetch}
                 hrefLang={language.htmlLang}
                 lang={language.htmlLang}
                 className={styles.menuLangOther}
               >
                 {language.label}
                 <span className="sr-only"> ({language.ariaLabel})</span>
-              </Link>
+              </LangLink>
             </div>
           </div>
 

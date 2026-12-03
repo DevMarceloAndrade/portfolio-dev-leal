@@ -99,9 +99,13 @@ export function Figure({ figure, number, label, lang, zoomLabels }: FigureProps)
             <code className="grid">
               {figure.code.split("\n").map((line, i) => (
                 <span key={i} className="grid grid-cols-[2.25rem_minmax(0,1fr)]">
-                  <span aria-hidden="true" className="pr-3 text-right text-text-3/60 select-none tabular">
-                    {i + 1}
-                  </span>
+                  {/* Número da linha como conteúdo gerado (::before): decoração apagada de propósito,
+                      fora da árvore de texto (o leitor de tela e o teste de contraste não a leem). */}
+                  <span
+                    aria-hidden="true"
+                    data-n={i + 1}
+                    className="pr-3 text-right text-text-3/60 select-none tabular before:content-[attr(data-n)]"
+                  />
                   <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
                     <CodeLine line={line} language={figure.language} />
                   </span>

@@ -84,7 +84,8 @@ export function Hero({ lang, dict }: HeroProps) {
               {" · "}
             </span>
             <span className="sr-only">: </span>
-            <span className={styles.eyebrowCurrent}>{h.current}</span>
+            {/* Sem o ano: em 2026, "desde 2026" lia como marco fraco no selo (r4). O whoami mantém. */}
+            <span className={styles.eyebrowCurrent}>{h.current.replace(/,?\s+(?:desde|since)\s+\d{4}$/i, "")}</span>
           </span>
         </p>
 

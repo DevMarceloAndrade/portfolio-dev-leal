@@ -23,13 +23,15 @@
 
 .pulse {
   position: absolute;
-  top: -1px;
+  top: -2px;
   left: 0;
   width: 18%;
-  height: 3px;
+  height: 5px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.9), transparent);
-  filter: blur(1px);
+  /* Brilho macio sem filter: blur (r5): um degradê radial achatado faz o mesmo halo e a
+     camada só é transladada, sem refazer o filtro. */
+  background: radial-gradient(50% 50% at 50% 50%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.35) 45%, transparent 100%);
+  will-change: transform;
   animation: run 3.6s var(--curve-in-out-quart) infinite;
 }
 

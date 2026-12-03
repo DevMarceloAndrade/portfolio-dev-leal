@@ -188,12 +188,13 @@ export function buildGraph(records: MapRecord[], opts: { maxNodes?: number; maxH
     degree[b]++;
   });
 
-  // Âncoras: os nós mais conectados com rótulo curto, no máximo 2 por tipo e
+  // Âncoras: os nós mais conectados com rótulo curto (mas legível: nada de "ios" ou "[id]"
+  // soltos, que no hero em repouso liam como sobra de hover), no máximo 2 por tipo e
   // afastados entre si, para a cena ter pontos focais espalhados.
   const maxHubs = opts.maxHubs ?? 8;
   const order = nodes
     .map((n, i) => i)
-    .filter((i) => nodes[i].kind !== "fact" && nodes[i].kind !== "doc" && nodes[i].key.length <= 16 && !/^[(.]/.test(nodes[i].key))
+    .filter((i) => nodes[i].kind !== "fact" && nodes[i].kind !== "doc" && nodes[i].key.length <= 16 && nodes[i].key.length >= 4 && !/^[(.[]/.test(nodes[i].key))
     .sort((a, b) => degree[b] - degree[a] || nodes[a].key.localeCompare(nodes[b].key));
   const perKind = new Map<string, number>();
   const chosen: number[] = [];

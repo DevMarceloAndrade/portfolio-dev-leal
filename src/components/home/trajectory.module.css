@@ -551,8 +551,13 @@
   background: linear-gradient(90deg, var(--text), var(--lime));
 }
 
-.rulerEco .rulerLabel {
+/* Um destaque só: lima para o que está em andamento (o cargo e o ecossistema de IA); o
+   branco é a etapa em leitura (a legenda da régua diz isso). */
+.rulerRow[data-open] .rulerLabel {
   color: var(--lime);
+}
+.rulerRow[data-open][data-active] .rulerLabel {
+  color: var(--text);
 }
 .rulerEco .rulerBar,
 .rulerEco[data-active] .rulerBar {

@@ -22,6 +22,7 @@ import { useTerminal } from "./terminal-provider";
 import { useReducedMotion } from "./use-reduced-motion";
 import styles from "./terminal.module.css";
 import { Arrow } from "@/components/icons";
+import { factParts } from "@/lib/map/fact-title";
 
 /* ------------------------------------------------------------------ índice */
 
@@ -98,6 +99,23 @@ let entrySeq = 0;
 const nextId = () => ++entrySeq;
 
 /** Posição no ranking de pontos: o nó clicado (no topo, marcado com ◆) não conta. */
+/**
+ * Chave do nó clicado na linha "você clicou": sem o prefixo de tipo dos fatos ("PAGE |") e,
+ * num caminho longo, só com o último segmento ("…/documentos"): o fim, que identifica o nó,
+ * nunca some (o caminho inteiro está na linha de baixo e na etiqueta do grafo).
+ */
+function pinKey(key: string): string {
+  const parts = key.split(" | ");
+  const head = parts.length > 1 && /^[A-Z_]+$/.test(parts[0]) ? parts.slice(1) : parts;
+  const k = head.join(" | ");
+  const path = head[0];
+  if (k.length <= 30 || path.includes(" ")) return k;
+  const seg = path.split("/").filter(Boolean);
+  if (seg.length < 3 || path.length <= 22) return k;
+  // Só o último segmento: a coluna ao lado do selo tem ~16 caracteres na gaveta estreita.
+  return [`…/${seg.at(-1)}`, ...head.slice(1)].join(" | ");
+}
+
 const rankNum = (i: number, pinned: number) => (pinned >= 0 && i > pinned ? i : i + 1);
 const rankMark = (i: number, pinned: number) => (i === pinned ? "◆" : `#${rankNum(i, pinned)}`);
 /** Ponteiro grosso (toque): o teclado virtual só sobe quando a pessoa toca no prompt. */
@@ -359,24 +377,29 @@ function QueryView({
         </span>
       </div>
       <div role="table" aria-label={done.q} className="-mx-1.5">
-        <div role="row" className="label-mono grid grid-cols-[1.5rem_4.5rem_1fr_2.5rem] gap-x-2 px-1.5 pb-1 sm:grid-cols-[1.5rem_5.5rem_1fr_3rem_2.5rem]">
+        <div role="row" className={`${styles.qgrid} label-mono grid grid-cols-[1.5rem_4.5rem_1fr_2.5rem] gap-x-2 px-1.5 pb-1 sm:grid-cols-[1.5rem_5.5rem_1fr_3rem_2.5rem]`}>
           <span role="columnheader">{s.queryColumns.rank}</span>
           <span role="columnheader">{s.queryColumns.kind}</span>
           <span role="columnheader">{s.queryColumns.key}</span>
           <span role="columnheader" className="hidden text-right sm:block">
             {s.queryColumns.score}
           </span>
-          <span role="columnheader" className="text-right">
+          <span role="columnheader" className={`${styles.tokCell} text-right`}>
             {s.queryColumns.tokens}
           </span>
         </div>
         {r.lines.map((l, i) => {
           const color = KIND_COLOR[l.kind] ?? "var(--cyan)";
+          const pinned = i === done.pinned;
+          // Fato: título humano na linha da chave (corte no fim) e o resto na linha cinza.
+          const fact = l.kind === "fact" ? factParts(l.key) : null;
+          const keyText = fact ? fact.title : pinned ? pinKey(l.key) : l.key;
+          const subText = fact?.sub ? `${fact.sub} · ${l.path}` : l.path;
           return (
             <div
               role="row"
               key={`${l.kind}:${l.path}:${l.key}`}
-              className={`${styles.row} grid grid-cols-[1.5rem_4.5rem_1fr_2.5rem] items-start gap-x-2 px-1.5 py-1 sm:grid-cols-[1.5rem_5.5rem_1fr_3rem_2.5rem]`}
+              className={`${styles.row} ${styles.qgrid} grid grid-cols-[1.5rem_4.5rem_1fr_2.5rem] items-start gap-x-2 px-1.5 py-1 sm:grid-cols-[1.5rem_5.5rem_1fr_3rem_2.5rem]`}
               style={{ "--i": i, "--kind": color, "--pct": l.score / max } as CSSProperties}
               onMouseEnter={() =>
                 highlightNodes(done.ids, {
@@ -395,20 +418,24 @@ function QueryView({
                 {l.kind}
               </span>
               <span role="cell" className="min-w-0">
-                {/* "você clicou" na mesma linha da chave (selo): a linha 1 tem a altura das outras. */}
-                <span className="flex min-w-0 items-baseline gap-1.5">
-                  {i === done.pinned ? (
-                    <span className={`${styles.pinned} shrink-0`}>
-                      <span aria-hidden="true">◉ </span>
-                      {s.queryPinned}
-                    </span>
-                  ) : null}
-                  <span className="min-w-0 truncate text-text">
-                    {l.key}
-                    {l.reserved ? <span className="ml-2 text-lime">↑ {s.queryReserved}</span> : null}
+                {/* "você clicou" numa linha própria, acima da chave: na gaveta estreita (1024) o
+                    selo ao lado espremia a chave a ~16 caracteres. */}
+                {pinned ? (
+                  <span className={`${styles.pinned} mb-0.5 inline-block`}>
+                    <span aria-hidden="true">◉ </span>
+                    {s.queryPinned}
                   </span>
+                ) : null}
+                {/* A chave do clicado identifica o nó: quebra em até 2 linhas em vez de perder o
+                    fim; as demais, uma linha com corte no fim. */}
+                <span className={`block min-w-0 text-text ${pinned ? "line-clamp-2 break-words" : "truncate"}`}>
+                  {keyText}
+                  {l.reserved ? <span className="ml-2 text-lime">↑ {s.queryReserved}</span> : null}
                 </span>
-                <span className="block truncate text-text-3">{l.path}</span>
+                {/* Gaveta estreita: o caminho corta pelo começo ("…/demonstracoes-contabeis.ts"). */}
+                <span className={`${styles.pathTail} block truncate text-text-3`} title={subText}>
+                  <span dir="ltr">{subText}</span>
+                </span>
                 <span className={`${styles.scoreTrack} mt-1 block`} aria-hidden="true">
                   <span className={`${styles.scoreFill} block`} />
                 </span>
@@ -416,7 +443,7 @@ function QueryView({
               <span role="cell" className="tabular hidden text-right text-text-2 sm:block">
                 {l.score}
               </span>
-              <span role="cell" className="tabular text-right text-text-2">
+              <span role="cell" className={`${styles.tokCell} tabular text-right text-text-2`}>
                 {l.tokens}
               </span>
             </div>
@@ -538,7 +565,6 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   const consumed = useRef<number | null>(null);
 
   const overlay = variant === "overlay";
-  const ran = entries.some((e) => !e.static);
   const active = overlay ? isOpen : true;
   // Com o grafo à vista, o overlay vira gaveta (sem véu): a consulta acende os nós na frente do usuário.
   const graphOn = useSyncExternalStore(onGraphVisibility, isGraphVisible, () => false);
@@ -942,12 +968,32 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   }
 
   /* ---- foco preso no diálogo (overlay) */
+  /**
+   * Teclado físico num aparelho de toque (iPad com teclado, Android com BT): o campo não
+   * recebe foco ao abrir, então a primeira tecla imprimível no diálogo leva o foco para ele
+   * e entra no comando, em vez de se perder.
+   */
+  function typeToInput(e: ReactKeyboardEvent<HTMLElement>) {
+    const input = inputRef.current;
+    if (!input || document.activeElement === input || e.defaultPrevented) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+    const t = e.target as HTMLElement;
+    if (t.closest("input, textarea, [contenteditable='true']")) return;
+    e.preventDefault();
+    input.focus();
+    const next = value + e.key;
+    setValue(next);
+    setSel(next.length);
+    histPos.current = -1;
+  }
+
   function onDialogKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
     if (e.key === "Escape") {
       e.stopPropagation();
       closeTerminal();
       return;
     }
+    typeToInput(e);
     if (e.key !== "Tab" || !dialogRef.current) return;
     const f = dialogRef.current.querySelectorAll<HTMLElement>(
       'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
@@ -993,7 +1039,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   const inputId = `${uid}-in`;
 
   const panel = (
-    <div className={`${styles.frame} ${className ?? ""}`}>
+    <div className={`${styles.frame} ${className ?? ""}`} data-query={last?.query ? "" : undefined}>
       <div className={`${styles.inner} font-mono text-[13px] leading-relaxed sm:text-sm`}>
         {/* barra de título */}
         <div className="relative z-[1] flex items-center gap-3 border-b border-border px-4 py-2.5">
@@ -1089,6 +1135,8 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
                 {at}
               </span>
               {after}
+              {/* Toque: o campo não pega foco sozinho (o teclado cobriria a saída); a dica diz onde tocar. */}
+              {!focused && !value ? <span className={styles.tapHint}>{s.tapToType}</span> : null}
             </div>
             <label htmlFor={inputId} className="sr-only">
               {s.inputLabel}
@@ -1118,10 +1166,13 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
         </div>
 
         {/* sugestões clicáveis */}
-        {/* No celular, depois do primeiro comando, as sugestões viram uma linha rolável: sobra altura para a saída. */}
-        <div className="relative z-[1] border-t border-border px-4 py-2.5">
+        {/* No celular as sugestões são uma linha rolável (chips de 40 px para o toque; em
+            várias linhas comiam a altura da saída). A partir de 640 px, quebram em linhas. */}
+        <div className={`${styles.chipsBar} relative z-[1] border-t border-border px-4 py-2.5`}>
           <div
-            className={`flex items-center gap-1.5 ${ran ? `flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible ${styles.chipsRow}` : "flex-wrap"}`}
+            role="group"
+            aria-label={fill(s.suggestionsGroup, { count: s.suggested.length })}
+            className={`flex items-center gap-1.5 flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible ${styles.chipsRow}`}
           >
             <span className="label-mono mr-1">{s.suggestionsLabel}</span>
             {s.suggested.map((cmd) => (
@@ -1164,9 +1215,11 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
             if (e.key === "Escape") {
               e.stopPropagation();
               closeTerminal();
+              return;
             }
+            typeToInput(e);
           }}
-          className={`${styles.drawer} pointer-events-auto outline-none absolute inset-x-0 bottom-0 px-3 pb-3 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-[calc(var(--header-h)+1rem)] lg:w-[34rem] lg:px-0 lg:pb-0`}
+          className={`${styles.drawer} pointer-events-auto outline-none absolute inset-x-0 bottom-0 px-3 pb-3 lg:inset-x-auto lg:bottom-6 lg:top-[calc(var(--header-h)+1rem)] lg:px-0 lg:pb-0`}
         >
           {panel}
         </div>

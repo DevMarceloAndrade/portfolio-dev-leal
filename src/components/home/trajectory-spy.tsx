@@ -64,6 +64,12 @@ export function TrajectorySpy({ sectionId }: { sectionId: string }) {
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
+          // Seção ainda pulada pelo content-visibility: a etapa não tem caixa (topo 0) e
+          // contaria como "já passou" — era o "Mapa" aceso enquanto se lia o Estudo.
+          if (e.boundingClientRect.height === 0) {
+            passed.delete(e.target);
+            continue;
+          }
           const line = e.rootBounds ? e.rootBounds.bottom : window.innerHeight * 0.45;
           if (e.isIntersecting || e.boundingClientRect.top <= line) passed.add(e.target);
           else passed.delete(e.target);
@@ -83,9 +89,22 @@ export function TrajectorySpy({ sectionId }: { sectionId: string }) {
     );
     items.forEach((el) => io.observe(el));
     ioLast.observe(last);
+    // Quando a seção deixa de ser pulada, as etapas ganham caixa sem cruzar a faixa (o
+    // observer não avisaria): observa de novo para receber o estado inicial já medido.
+    const onCv = (ev: Event) => {
+      if ((ev as Event & { skipped?: boolean }).skipped) return;
+      items.forEach((el) => {
+        io.unobserve(el);
+        io.observe(el);
+      });
+      ioLast.unobserve(last);
+      ioLast.observe(last);
+    };
+    section.addEventListener("contentvisibilityautostatechange", onCv);
     return () => {
       io.disconnect();
       ioLast.disconnect();
+      section.removeEventListener("contentvisibilityautostatechange", onCv);
     };
   }, [sectionId]);
   return null;

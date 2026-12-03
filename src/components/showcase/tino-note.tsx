@@ -40,6 +40,9 @@ export function TinoNote({
   /** Com pouca rede, o vídeo só baixa depois do primeiro "tocar". */
   const [fetchOk, setFetchOk] = useState(!lowData);
   const moving = !reduced && !paused;
+  /** O vídeo está tocando de fato (eventos do <video>), não só "devia tocar": o botão
+   *  nunca mostra "pausar" sobre o poster parado (r5: vídeo ainda sem fonte ou segurado). */
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const el = figRef.current;
@@ -64,8 +67,14 @@ export function TinoNote({
     }
     // Em vista e com a página parada: enquanto ela rola, o vídeo segura o quadro.
     let seen = false;
+    // Volta 300 ms depois da vitrine (vídeos vizinhos): uma decodificação por vez ao parar de rolar.
+    let timer = 0;
     const sync = () => {
-      if (seen && !isScrolling()) void v.play().catch(() => {});
+      clearTimeout(timer);
+      if (seen && !isScrolling())
+        timer = window.setTimeout(() => {
+          if (seen && !isScrolling()) void v.play().catch(() => {});
+        }, 300);
       else v.pause();
     };
     const io = new IntersectionObserver(([e]) => {
@@ -75,6 +84,7 @@ export function TinoNote({
     io.observe(v);
     const off = onScrollState(sync);
     return () => {
+      clearTimeout(timer);
       io.disconnect();
       off();
     };
@@ -94,6 +104,10 @@ export function TinoNote({
           playsInline
           preload="none"
           onError={videoFallbackToMp4}
+          onPlaying={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onWaiting={() => setPlaying(false)}
+          onEmptied={() => setPlaying(false)}
           aria-label={ui.portrait}
         >
           {near && !reduced && fetchOk ? (
@@ -107,16 +121,22 @@ export function TinoNote({
           <button
             type="button"
             className={styles.toggle}
-            aria-pressed={paused}
-            aria-label={paused ? ui.play : ui.pause}
-            title={paused ? ui.play : ui.pause}
+            aria-label={playing ? ui.pause : ui.play}
+            title={playing ? ui.pause : ui.play}
             onClick={() => {
+              if (playing) {
+                setPaused(true);
+                return;
+              }
+              // Pedido explícito: toca já (mesmo que a rolagem ou a fonte ainda o segurassem).
               setFetchOk(true);
-              setPaused((p) => !p);
+              setPaused(false);
+              const v = vidRef.current;
+              if (v && v.currentSrc) void v.play().catch(() => {});
             }}
           >
             <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
-              {paused ? (
+              {!playing ? (
                 <path d="M3 1.5v9L10.5 6z" fill="currentColor" />
               ) : (
                 <path d="M3 1.5h2v9H3zM7 1.5h2v9H7z" fill="currentColor" />

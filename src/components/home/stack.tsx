@@ -35,10 +35,11 @@ function StackText({ text }: { text: string }) {
   );
 }
 
-// Grade de 12 colunas no desktop, com larguras pelo conteúdo: em cada linha o card
-// de texto mais longo fica mais largo, para as alturas casarem sem vazios
-// (Front 6/Back 6, Dados 5/Mobile 7, IA 7/Infra 5).
-const SPANS = ["lg:col-span-6", "lg:col-span-6", "lg:col-span-5", "lg:col-span-7", "lg:col-span-7", "lg:col-span-5"];
+// Grade rígida no desktop: duas colunas iguais nas três linhas (as larguras alternadas
+// 5/7 e 7/5 liam como acaso, com o card de Infra alto e estreito). A altura casa por linha.
+const SPANS = ["lg:col-span-6"];
+/** Convenção de arquivo, não tecnologia: fica só como etiqueta do card, fora da faixa gigante. */
+const NOT_IN_BAND = /^[a-z][\w-]*\.(ts|tsx|mjs)$/;
 // Um acento só (ciano, no hover) para todos os grupos: a seção vem logo depois
 // da Trajetória dessaturada e não pode virar arco-íris (mesma regra do SectionHead).
 const SPOT = "rgb(44 229 255)";
@@ -55,7 +56,7 @@ function Marquee({ items, reverse, label }: { items: string[]; reverse?: boolean
     </ul>
   );
   return (
-    <div className="flex overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+    <div className="flex overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
       <div
         className={`${styles.track} flex w-max animate-marquee`}
         style={reverse ? { animationDirection: "reverse" } : undefined}
@@ -73,19 +74,20 @@ export function StackSection({ lang }: { lang: Locale }) {
   const ui = homeUi[lang];
   const anchor = c.sectionAnchors.stack;
   const titleId = `${anchor}-titulo`;
-  const all = terms(s.groups.map((g) => g.body));
+  const all = terms(s.groups.map((g) => g.body)).filter((t) => !NOT_IN_BAND.test(t));
   const half = Math.ceil(all.length / 2);
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-hidden bg-bg-2 py-16 md:py-24" style={{ "--cv-h": "1820px", "--cv-h-m": "2065px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-hidden bg-bg-2 py-16 md:py-24" style={{ "--cv-h": "1650px", "--cv-h-t": "2375px", "--cv-h-m": "1975px" } as CSSProperties}>
       {/* Emenda com a seção anterior (fundo mais escuro): degradê, sem corte reto. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-bg to-transparent" />
       <div className="container-page relative">
-        {/* A seção abre com o marquee: o título fica para leitores de tela. */}
+        {/* A seção abre com o marquee: o título fica para leitores de tela, e o eyebrow encosta
+            na faixa (mt menor) e funciona como legenda dela. */}
         <SectionHead heading={s.heading} titleId={titleId} accent="cyan" hideTitle numeral={false} />
       </div>
 
-      <div id={`${anchor}-faixa`} className={`${styles.band} mt-8 -rotate-2 space-y-3 border-y border-border bg-bg/70 py-6`}>
+      <div id={`${anchor}-faixa`} className={`${styles.band} mt-8 md:mt-10 -rotate-2 space-y-3 border-y border-border bg-bg/70 py-6`}>
         <Marquee items={all.slice(0, half)} label={ui.stack.marqueeLabel} />
         <Marquee items={all.slice(half)} reverse />
       </div>

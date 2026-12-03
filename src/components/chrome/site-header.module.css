@@ -745,3 +745,19 @@
     opacity: 0;
   }
 }
+
+/* Celular: a paleta de comandos a um toque (lupa de 44 px ao lado do menu), sem passar
+ * pelo menu. Só o ícone: o nome continua inteiro na cápsula. */
+@media (max-width: 639.98px) {
+  .search {
+    display: inline-flex;
+    justify-content: center;
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+  }
+  .search .kbd {
+    display: none;
+  }
+}

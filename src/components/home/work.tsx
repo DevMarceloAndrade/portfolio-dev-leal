@@ -66,6 +66,13 @@ function SceneTitle({ title }: { title: string }) {
   return <>{m ? m[1] : title}</>;
 }
 
+/** Altura do conteúdo do cartão [1440/1024, 768, 390] para o content-visibility. */
+const CARD_CV_H: Partial<Record<CaseId, [number, number, number]>> = {
+  "foco-contabilidade": [2690, 3025, 4475],
+  "mapa-de-projeto": [1115, 1570, 2080],
+  "community-memory": [1010, 1460, 1980],
+};
+
 function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; index: number }) {
   const c = content[lang];
   const ui = homeUi[lang];
@@ -77,20 +84,21 @@ function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; in
   const Visual = VISUALS[entry.caseId];
   const titleId = `estudo-${entry.caseId}`;
   const href = casePath(lang, entry.caseId);
+  const cv = index > 0 ? CARD_CV_H[entry.caseId] : undefined;
 
   return (
     // Do segundo estudo em diante, cada cartão pula o layout até chegar perto da
-    // vista: a seção encosta no hero e, com o content-visibility só nela, o
-    // celular montava os três cartões (~8 mil px) antes da primeira pintura.
+    // vista (o primeiro encosta no hero e pinta junto). Altura do conteúdo de cada
+    // cartão (1440/1024, 768, 390 px): a do Foco inclui a vitrine.
     <li
       aria-labelledby={titleId}
-      className={index > 0 ? "cv-auto relative" : "relative"}
-      style={{ "--accent": accent.css, ...(index > 0 ? { "--cv-h": "1080px", "--cv-h-m": "2080px" } : null) } as CSSProperties}
+      className={cv ? "cv-auto relative" : "relative"}
+      style={{ "--accent": accent.css, ...(cv ? { "--cv-h": `${cv[0]}px`, "--cv-h-t": `${cv[1]}px`, "--cv-h-m": `${cv[2]}px` } : null) } as CSSProperties}
     >
       <SpotlightCard
         color={accent.spot}
         size={560}
-        className="relative overflow-hidden rounded-panel border border-border bg-surface/55"
+        className="relative overflow-clip rounded-panel border border-border bg-surface/55"
       >
         {/* halo de cor da cena (sem filter: blur, refeito a cada quadro da rolagem; o degradê
             radial com paradas suaves dá o mesmo esmaecido) */}
@@ -204,7 +212,9 @@ export function WorkSection({ lang }: { lang: Locale }) {
   const anchor = c.sectionAnchors.trabalho;
   const titleId = `${anchor}-titulo`;
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative pb-16 pt-16 md:pb-20 md:pt-20" style={{ "--cv-h": "5335px", "--cv-h-m": "8975px" } as CSSProperties}>
+    // Sem content-visibility na seção: ela encosta no hero e sempre pintava junto com ele;
+    // quem pula o layout são os cartões abaixo do primeiro.
+    <section id={anchor} aria-labelledby={titleId} className="relative pb-16 pt-16 md:pb-20 md:pt-20">
       <div className="container-page">
         <SectionHead
           heading={w.heading}

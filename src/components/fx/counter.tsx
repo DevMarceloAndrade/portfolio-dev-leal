@@ -1,6 +1,6 @@
 "use client";
 
-import { useInView } from "motion/react";
+import { useInView } from "./use-in-view";
 import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "./use-reduced";
 

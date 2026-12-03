@@ -13,7 +13,7 @@ export function MarqueePause({ pause, resume, controls }: { pause: string; resum
     <button
       type="button"
       className={`btn btn-ghost btn-sm ${styles.pause}`}
-      aria-pressed={paused}
+      data-paused={paused || undefined}
       aria-controls={controls}
       onClick={() => {
         const next = !paused;

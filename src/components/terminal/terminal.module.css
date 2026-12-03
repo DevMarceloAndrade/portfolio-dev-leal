@@ -43,11 +43,11 @@
   top: 0;
   left: 0;
   z-index: -1;
-  width: 400%;
+  width: 300%;
   height: 100%;
-  background: var(--gradient-signature-wide);
-  background-size: 50% 100%;
-  animation: pan-x 9s linear infinite;
+  background: var(--gradient-signature-pan);
+  background-size: 66.6667% 100%;
+  animation: pan-x3 9s linear infinite;
   pointer-events: none;
 }
 
@@ -63,6 +63,12 @@
 @keyframes pan-x {
   to {
     transform: translate3d(-50%, 0, 0);
+  }
+}
+/* Faixa de 3× (moldura): desliza um período do degradê, 2/3 da faixa. */
+@keyframes pan-x3 {
+  to {
+    transform: translate3d(-66.6667%, 0, 0);
   }
 }
 
@@ -106,10 +112,11 @@
   mask-image: linear-gradient(to bottom, #000 calc(100% - 4.5rem), rgb(0 0 0 / 0.06) calc(100% - 2rem), transparent 100%);
 }
 
-/* Resto curto (sem pílula): só um degradê baixo no pé, o texto acima fica inteiro. */
+/* Resto curto (sem pílula): só um degradê baixo e leve no pé. A última linha (muitas vezes
+ * o "→ … em § Método", que leva à próxima seção) continua legível: o pé desce só até 45%. */
 .output[data-more="soft"] {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 0.875rem), rgb(0 0 0 / 0.45) 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 0.875rem), rgb(0 0 0 / 0.45) 100%);
 }
 
 /* Rolada para baixo: a linha que passa sob a barra de título some num degradê curto. */
@@ -118,12 +125,26 @@
   mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem);
 }
 .output[data-scrolled][data-more="soft"] {
-  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 1.75rem), transparent 100%);
-  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 1.75rem), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 0.875rem), rgb(0 0 0 / 0.45) 100%);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 0.875rem), rgb(0 0 0 / 0.45) 100%);
 }
 .output[data-scrolled][data-more=""] {
   -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 4.5rem), rgb(0 0 0 / 0.06) calc(100% - 2rem), transparent 100%);
   mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 4.5rem), rgb(0 0 0 / 0.06) calc(100% - 2rem), transparent 100%);
+}
+
+/* Celular: a pílula "continua abaixo" fica numa faixa limpa do pé (o texto termina de
+ * esmaecer 3rem acima do fundo), em vez de cair sobre uma linha meio apagada. O que
+ * está nessa faixa aparece ao rolar; no fim da saída a faixa some (data-more="soft"). */
+@media (max-width: 639px) {
+  .output[data-more=""] {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 6rem), transparent calc(100% - 3rem));
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 6rem), transparent calc(100% - 3rem));
+  }
+  .output[data-scrolled][data-more=""] {
+    -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 6rem), transparent calc(100% - 3rem));
+    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.1) 0, #000 0.875rem, #000 calc(100% - 6rem), transparent calc(100% - 3rem));
+  }
 }
 
 .entryIn {
@@ -228,7 +249,7 @@
   left: 0;
   width: 400%;
   height: 100%;
-  background: var(--gradient-signature-wide);
+  background: var(--gradient-signature-pan);
   background-size: 50% 100%;
   animation: pan-x 3s linear infinite;
 }
@@ -288,6 +309,18 @@
   pointer-events: none;
 }
 
+/* Dica do prompt vazio: só em telas de toque (no desktop o campo já abre focado). */
+.tapHint {
+  display: none;
+  margin-left: 0.5ch;
+  color: var(--text-3);
+}
+@media (pointer: coarse) {
+  .tapHint {
+    display: inline;
+  }
+}
+
 .caretBlock {
   background: var(--lime);
   color: var(--bg);
@@ -315,15 +348,21 @@
     background-color 140ms,
     transform 160ms var(--curve-spring);
 }
-/* Toque: área de 44 px de altura em volta do chip, sem mudar o desenho. */
+/* Toque: os chips são o jeito principal de usar o terminal no celular (o campo não recebe
+   foco sozinho). Chip de 40 px visíveis + 2 px de área em volta = 44 px, sem área
+   invisível sobreposta entre linhas quebradas. */
 @media (pointer: coarse) {
   .chip {
     position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding-inline: 0.75rem;
   }
   .chip::after {
     content: "";
     position: absolute;
-    inset: -9px -2px;
+    inset: -2px;
   }
 }
 .chip:hover,
@@ -467,8 +506,30 @@
   animation: sheet-in 420ms var(--curve-out-expo) both;
 }
 @media (min-width: 1024px) {
+  /* Borda direita na mesma grade do header e da barra do grafo (.container-page): a gaveta
+     termina sob o fim da cápsula, não colada na tela. Abaixo de 1280 px o container é a
+     tela inteira e a gaveta afina (31rem) para o grafo ganhar respiro ao lado dela. */
   .drawer {
     animation-name: drawer-in;
+    right: max(1.5rem, calc((100% - var(--page-max)) / 2 + var(--gutter)));
+    width: 31rem;
+  }
+}
+@media (min-width: 1280px) {
+  .drawer {
+    width: 34rem;
+  }
+}
+/* Folha no pé (abaixo de 1024 px): a faixa abaixo do cartão e a margem lateral ganham
+ * um véu do fundo, então o texto do hero não vaza por baixo da borda inferior. */
+@media (max-width: 1023px) {
+  .drawer::before {
+    content: "";
+    position: absolute;
+    inset: -1.5rem 0 0 0;
+    z-index: -1;
+    background: linear-gradient(to bottom, transparent, rgb(5 6 11 / 0.85) 1.5rem, rgb(5 6 11 / 0.92));
+    pointer-events: none;
   }
 }
 @keyframes drawer-in {
@@ -547,11 +608,19 @@
     mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
     padding-right: 1.5rem;
     /* Folga vertical para a área de toque dos chips (::after) não ser cortada pela rolagem. */
-    padding-block: 0.5625rem;
-    margin-block: -0.5625rem;
+    padding-block: 0.25rem;
+    margin-block: -0.25rem;
   }
   .chipsRow::-webkit-scrollbar {
     display: none;
+  }
+  /* Rolagem por chip: cada toque/arrasto para num chip inteiro, nunca cortado no meio. */
+  .chipsRow {
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 0 1.5rem;
+  }
+  .chipsRow > button {
+    scroll-snap-align: start;
   }
 }
 
@@ -563,4 +632,69 @@
   font-size: 0.6875rem;
   line-height: 1.35;
   color: var(--lime);
+}
+
+/* Gaveta estreita (1024–1279 px): as sugestões viram uma linha rolável e as linhas do
+ * ranking ficam mais juntas, para os 5 resultados e a barra de orçamento caberem sem rolar. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .drawer .chipsRow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+    padding-right: 1.5rem;
+  }
+  .drawer .chipsRow::-webkit-scrollbar {
+    display: none;
+  }
+  .drawer .row {
+    padding-block: 0.125rem;
+  }
+  /* As sugestões numa linha só devolvem ~2rem de altura à saída (a gaveta continua
+     terminando acima da barra do grafo). */
+  .drawer .output {
+    height: calc(100dvh - var(--header-h) - 15rem);
+  }
+  .drawer .scoreTrack {
+    margin-top: 0.125rem;
+  }
+  /* r5: a 1024 a coluna CHAVE · CAMINHO cortava quase todo caminho. O total de tokens já
+     está no cabeçalho ("330/350 tok"): a coluna TOK sai e dá a largura dela à chave, e o
+     caminho corta pelo começo, para o nome do arquivo ficar à vista. */
+  .drawer .qgrid {
+    grid-template-columns: 1.5rem 5.5rem minmax(0, 1fr) 2.5rem;
+  }
+  .drawer .tokCell {
+    display: none;
+  }
+  .drawer .pathTail {
+    direction: rtl;
+    text-align: left;
+  }
+  /* A pílula "continua abaixo" vai para o canto direito (sobre a coluna de pontos), não
+     sobre o caminho da última linha visível. */
+  .drawer .more {
+    left: auto;
+    right: 0.75rem;
+    transform: none;
+    animation-name: more-in-side;
+  }
+}
+@keyframes more-in-side {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Gaveta baixa (1024–1279 × até 820 px): com uma consulta aberta, as sugestões saem para o
+ * ranking inteiro e a barra de orçamento caberem sem rolar (voltam no próximo comando). */
+@media (min-width: 1024px) and (max-width: 1279.98px) and (max-height: 820px) {
+  .drawer [data-query] .chipsBar {
+    display: none;
+  }
+  .drawer [data-query] .output {
+    height: calc(100dvh - var(--header-h) - 12rem);
+  }
 }

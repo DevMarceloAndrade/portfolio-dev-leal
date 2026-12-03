@@ -37,10 +37,11 @@
   content: "✦";
   content: "✦" / "";
   font-family: var(--font-sans);
-  font-size: 1.0625rem;
+  font-size: 1.5rem;
   font-weight: 400;
   letter-spacing: normal;
-  color: var(--text-3);
+  /* Separador com ritmo (r4: pequeno e apagado demais entre nomes de 64 px). */
+  color: var(--violet-text);
   text-shadow: none;
 }
 
@@ -98,4 +99,10 @@
   .pause {
     display: none;
   }
+}
+
+/* Pausada: o mesmo realce do .btn-ghost ativo (o estado vai no rótulo "Retomar", sem aria-pressed). */
+.pause[data-paused] {
+  color: var(--text);
+  background: rgb(148 163 255 / 0.12);
 }

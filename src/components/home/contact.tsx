@@ -16,7 +16,7 @@ export function ContactSection({ lang }: { lang: Locale }) {
   const titleId = `${anchor}-titulo`;
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip pb-16 pt-14 md:pb-24 md:pt-20" style={{ "--cv-h": "695px", "--cv-h-m": "1175px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip pb-16 pt-14 md:pb-24 md:pt-20" style={{ "--cv-h": "528px", "--cv-h-t": "868px", "--cv-h-m": "1055px" } as CSSProperties}>
       {/* Glow inteiro dentro da seção, esmaecendo em todas as direções: sem corte reto no fim. */}
       <div
         aria-hidden="true"

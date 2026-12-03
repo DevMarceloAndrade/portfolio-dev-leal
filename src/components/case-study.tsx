@@ -40,14 +40,15 @@ const sectionReveal: Record<CaseSectionKey, RevealVariant> = {
 };
 
 /**
- * Altura medida de cada seção (1440 e 390 px, PT) para o content-visibility: abaixo da
- * primeira seção, o navegador pula estilo, layout e pintura até a seção chegar perto da
- * tela, como na home. O número é só a estimativa inicial (`auto` guarda o tamanho real).
+ * Altura do CONTEÚDO de cada seção (sem o padding, que o size containment soma por cima),
+ * medida a 1440/1024, 768 e 390 px (PT), para o content-visibility: abaixo da primeira
+ * seção, o navegador pula estilo, layout e pintura até a seção chegar perto da tela, como
+ * na home. O número é só a estimativa inicial (`auto` guarda o tamanho real).
  */
-const CV_H: Partial<Record<CaseId, Partial<Record<CaseSectionKey, [number, number]>>>> = {
-  "foco-contabilidade": { approach: [1110, 1770], architecture: [1410, 2180], decisions: [1040, 1460], numbers: [1720, 2690], next: [630, 630] },
-  "community-memory": { approach: [2185, 3420], architecture: [1475, 2770], decisions: [1125, 1600], numbers: [2430, 3450], figures: [2610, 2690], next: [600, 640] },
-  "mapa-de-projeto": { approach: [1380, 2360], architecture: [1195, 2180], decisions: [1006, 1300], numbers: [3015, 4560], figures: [1674, 2115], next: [600, 640] },
+const CV_H: Partial<Record<CaseId, Partial<Record<CaseSectionKey, [number, number, number]>>>> = {
+  "foco-contabilidade": { approach: [1010, 1040, 1640], architecture: [1180, 1135, 2120], decisions: [905, 940, 1325], numbers: [1615, 1645, 2570], next: [465, 430, 500] },
+  "community-memory": { approach: [2115, 2230, 3325], architecture: [1265, 1215, 2615], decisions: [1000, 1050, 1480], numbers: [2360, 2385, 3355], figures: [2325, 2255, 2595], next: [405, 385, 500] },
+  "mapa-de-projeto": { approach: [1295, 1385, 2300], architecture: [985, 960, 2085], decisions: [860, 895, 1200], numbers: [3230, 3575, 4470], figures: [1540, 1585, 2080], next: [430, 430, 525] },
 };
 
 function CaseSection({
@@ -63,7 +64,7 @@ function CaseSection({
   label: string;
   reveal: RevealVariant;
   /** Altura estimada [desktop, celular]: liga o content-visibility da seção. */
-  cv?: [number, number];
+  cv?: [number, number, number];
   children: ReactNode;
 }) {
   return (
@@ -71,7 +72,7 @@ function CaseSection({
       id={id}
       aria-labelledby={`${id}-titulo`}
       className={`scroll-mt-[calc(var(--header-h)+1.5rem)] border-t border-border py-16 first:border-t-0 first:pt-4 md:py-24 lg:first:pt-6 ${cv ? "cv-auto" : ""}`}
-      style={cv ? ({ "--cv-h": `${cv[0]}px`, "--cv-h-m": `${cv[1]}px` } as CSSProperties) : undefined}
+      style={cv ? ({ "--cv-h": `${cv[0]}px`, "--cv-h-t": `${cv[1]}px`, "--cv-h-m": `${cv[2]}px` } as CSSProperties) : undefined}
     >
       {/* Só o título entra animado (com a variação da seção). O corpo aparecia por um
           Reveal próprio, mas cada bloco animado virava uma camada rasterizada inteira no
@@ -95,10 +96,22 @@ function toObj(item: Paragraph): ParagraphObj {
  * recolhido. Sob um subtítulo numerado (camada ou marco), o cartão vai sem número
  * próprio: uma numeração só, a do grupo.
  */
-function ParagraphCard({ item, n, moreLabel, compact = false }: { item: ParagraphObj; n?: number; moreLabel?: string; compact?: boolean }) {
+function ParagraphCard({
+  item,
+  n,
+  moreLabel,
+  compact = false,
+  className = "",
+}: {
+  item: ParagraphObj;
+  n?: number;
+  moreLabel?: string;
+  compact?: boolean;
+  className?: string;
+}) {
   return (
     <li
-      className={`group grid gap-x-5 gap-y-2 rounded-card border border-border bg-surface/40 p-5 transition-[border-color,background-color] duration-300 hover:border-violet/50 hover:bg-surface/80 md:p-6 ${compact ? "content-start" : "sm:grid-cols-[2.5rem_minmax(0,1fr)]"}`}
+      className={`group grid gap-x-5 gap-y-2 rounded-card border border-border bg-surface/40 p-5 transition-[border-color,background-color] duration-300 hover:border-violet/50 hover:bg-surface/80 md:p-6 ${compact ? "content-start" : "sm:grid-cols-[2.5rem_minmax(0,1fr)]"} ${className}`}
     >
       {n !== undefined ? (
         <span aria-hidden="true" className="font-mono text-small text-violet-text tabular transition-colors group-hover:text-lime">
@@ -257,11 +270,18 @@ function StagedApproach({
               <span className={`font-display text-[1.25rem] leading-tight font-semibold ${si === last ? "text-lime" : "text-text"}`}>{st.label}</span>
               {st.sub ? <span className="font-mono text-[0.75rem] text-text-3">{st.sub}</span> : null}
             </h3>
-            {/* Sempre a grade de 2 colunas: o marco de cartão único ocupa uma coluna, no
-                mesmo ritmo dos pares, em vez de um cartão largo com o texto curto à esquerda. */}
+            {/* Grade de 2 colunas. Marco de cartão único: o cartão atravessa as duas colunas com
+                medida de leitura (~44rem), em vez de meia grade vazia ao lado (lia como conteúdo
+                que não carregou). */}
             <ol className="mt-4 grid gap-3 md:grid-cols-2">
               {cards.map(({ item }) => (
-                <ParagraphCard key={item.text} item={item} moreLabel={moreLabel} compact />
+                <ParagraphCard
+                  key={item.text}
+                  item={item}
+                  moreLabel={moreLabel}
+                  compact
+                  className={cards.length === 1 ? "md:col-span-2 md:max-w-[44rem]" : ""}
+                />
               ))}
             </ol>
           </li>
@@ -421,7 +441,20 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
           <h1 id="estudo-titulo" className="mt-5 max-w-[14ch] text-display font-bold">
             {h.title}
           </h1>
-          <p className="mt-8 max-w-measure text-body-lg text-text-2">{h.dek}</p>
+          {/* A 1ª frase em destaque: o resto do resumo lê como apoio (no celular a dobra não
+              fica um bloco único de texto). */}
+          <p className="mt-6 max-w-measure text-[1.0625rem]/[1.55] text-text-2 sm:mt-8 sm:text-body-lg">
+            {(() => {
+              const cut = h.dek.search(/[.:]\s/);
+              if (cut < 0) return h.dek;
+              return (
+                <>
+                  <span className="text-text">{h.dek.slice(0, cut + 1)}</span>
+                  {h.dek.slice(cut + 1)}
+                </>
+              );
+            })()}
+          </p>
           </div>
           {heroVisual ? <div className="mt-10 lg:mt-14">{heroVisual}</div> : null}
           </div>

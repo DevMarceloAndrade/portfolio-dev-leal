@@ -28,6 +28,8 @@ export type TerminalStrings = {
   regionLabel: string;
   dialogLabel: string;
   inputLabel: string;
+  /** Dica no prompt vazio em telas de toque (o campo não recebe foco sozinho). */
+  tapToType: string;
   outputLabel: string;
   close: string;
   closeHint: string;
@@ -38,6 +40,8 @@ export type TerminalStrings = {
   title: string;
   status: string;
   suggestionsLabel: string;
+  /** Nome do grupo de sugestões para leitor de tela ({count} itens). */
+  suggestionsGroup: string;
   /** Linhas do banner de boas-vindas. */
   banner: string[];
   /** Comando principal e apelidos, por comando. O primeiro é o exibido no help. */
@@ -137,6 +141,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     regionLabel: "Terminal interativo",
     dialogLabel: "Terminal",
     inputLabel: "Comando do terminal",
+    tapToType: "toque para digitar",
     outputLabel: "Saída do terminal",
     close: "Fechar o terminal",
     closeHint: "esc",
@@ -145,6 +150,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     title: "marcelo@leal — zsh",
     status: "conectado",
     suggestionsLabel: "Experimente",
+    suggestionsGroup: "Comandos sugeridos, {count} itens",
     banner: [
       "Portfólio de Marcelo Leal. Um terminal com poucos comandos, e a consulta ao mapa é a de verdade.",
       "Digite help, use Tab para completar e ↑/↓ para o histórico.",
@@ -244,6 +250,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     regionLabel: "Interactive terminal",
     dialogLabel: "Terminal",
     inputLabel: "Terminal command",
+    tapToType: "tap to type",
     outputLabel: "Terminal output",
     close: "Close the terminal",
     closeHint: "esc",
@@ -252,6 +259,7 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     title: "marcelo@leal — zsh",
     status: "connected",
     suggestionsLabel: "Try",
+    suggestionsGroup: "Suggested commands, {count} items",
     banner: [
       "Marcelo Leal's portfolio. A small terminal; the code-map query is the real one.",
       "Type help, use Tab to complete and ↑/↓ for history.",

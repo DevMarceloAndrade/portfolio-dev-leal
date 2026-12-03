@@ -41,6 +41,23 @@ const FatorRLab = dynamic(
   { ssr: false, loading: () => <div className={styles.extraLab} /> },
 );
 
+
+/**
+ * Rola SÓ a janela até o elemento. scrollIntoView rola todos os ancestrais roláveis,
+ * inclusive cartões com overflow:hidden (que viram contêiner de rolagem sem barra):
+ * o cartão da vitrine ficava com scrollTop > 0 e uma faixa vazia no topo, presa até
+ * recarregar. Desconta o header fixo (o mesmo scroll-padding-top do <html>).
+ */
+function scrollWindowTo(el: HTMLElement, block: "start" | "nearest", reduced: boolean) {
+  const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  const r = el.getBoundingClientRect();
+  let delta: number;
+  if (block === "start" || r.top < pad || r.height > window.innerHeight - pad) delta = r.top - pad;
+  else if (r.bottom > window.innerHeight) delta = r.bottom - window.innerHeight + 12;
+  else return;
+  window.scrollTo({ top: window.scrollY + delta, behavior: reduced ? "auto" : "smooth" });
+}
+
 export type ShowImg = {
   src: string;
   width: number;
@@ -885,8 +902,21 @@ export function ShowcaseClient({
       });
     });
     vids.forEach((v) => io.observe(v));
-    const off = onScrollState(() => vids.forEach(sync));
+    // A rolagem parou: o 1º vídeo volta já e o 2º 150 ms depois, para não somar duas
+    // decodificações de webm no mesmo quadro (r4: pico de 75 ms na entrada da vitrine).
+    // Pausar continua imediato.
+    const timers: number[] = [];
+    const syncAll = () => {
+      timers.forEach(clearTimeout);
+      timers.length = 0;
+      vids.forEach((v, k) => {
+        if (k === 0 || isScrolling()) sync(v);
+        else timers.push(window.setTimeout(() => sync(v), 150 * k));
+      });
+    };
+    const off = onScrollState(syncAll);
     return () => {
+      timers.forEach(clearTimeout);
       io.disconnect();
       off();
     };
@@ -941,10 +971,7 @@ export function ShowcaseClient({
       const i = tabs.findIndex((t) => t.id === m[1]);
       if (i < 0) return;
       setTabIdx(i);
-      rootRef.current?.scrollIntoView({
-        behavior: reduced ? "auto" : "smooth",
-        block: "start",
-      });
+      if (rootRef.current) scrollWindowTo(rootRef.current, "start", reduced);
     };
     queueMicrotask(onHash);
     window.addEventListener("hashchange", onHash);
@@ -1167,10 +1194,25 @@ export function ShowcaseClient({
   }
 
   function selectTab(i: number) {
+    // A aba Landing é muito mais alta (≈6500 px a 390, com Tino e Fator R) que as outras:
+    // trocada, o painel encolhe e a ancoragem de rolagem do navegador pode levar a vista
+    // para fora da vitrine. A fileira de abas fica onde estava na tela (ou, se já estava
+    // acima dela, volta para o topo), então quem tocou continua olhando a aba nova.
+    const bar = tabsRef.current;
+    const before = i !== tabIdx && bar ? bar.getBoundingClientRect().top : null;
     setTabIdx(i);
     setOpen(null);
     // Trocar de aba encerra o ao vivo: na volta, a moldura mostra a gravação, sem recarregar o site sozinha.
     if (i !== tabIdx) setLiveKey(null);
+    if (bar && before !== null)
+      requestAnimationFrame(() => {
+        if (before < 0) {
+          scrollWindowTo(bar, "start", reduced);
+          return;
+        }
+        const drift = bar.getBoundingClientRect().top - before;
+        if (Math.abs(drift) > 1) window.scrollBy({ top: drift, behavior: "instant" });
+      });
   }
 
   const toggleDevice = (d: "desktop" | "phone") => {
@@ -1265,10 +1307,7 @@ export function ShowcaseClient({
     if (!stage) return;
     const r = stage.getBoundingClientRect();
     if (r.top < 0 || r.bottom > window.innerHeight)
-      stage.scrollIntoView({
-        behavior: reduced ? "auto" : "smooth",
-        block: "nearest",
-      });
+      scrollWindowTo(stage, "nearest", reduced);
   }
 
   function followLink(to: string) {
@@ -1450,7 +1489,6 @@ export function ShowcaseClient({
     <button
       type="button"
       className={cls}
-      aria-pressed={playing}
       onClick={togglePlay}
     >
       <span
@@ -1478,7 +1516,6 @@ export function ShowcaseClient({
     <button
       type="button"
       className={cls}
-      aria-pressed={videoPlaying}
       onClick={toggleVideos}
     >
       <span
@@ -2251,7 +2288,6 @@ export function ShowcaseClient({
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
-                  aria-pressed={playing}
                   onClick={togglePlay}
                 >
                   <span

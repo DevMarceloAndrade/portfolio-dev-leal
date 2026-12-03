@@ -6,6 +6,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { Damp, hexToRgb, neighborsOf, pickNearest, showTooltip, ZOOM_MAX, ZOOM_MAX_EXPLORE, ZOOM_MIN, type GraphEngine, type GraphEngineOptions } from "./graph-engine";
 import type { GraphNode } from "./graph-data";
 import { createZoomInput } from "./graph-zoom";
+import { factParts } from "@/lib/map/fact-title";
 
 /*
  * Grafo 3D em three.js puro. Nós = Points com shader de brilho aditivo
@@ -515,6 +516,8 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   /** Forma intermediária: rank, nome abreviado (até 10 caracteres + …) e pontuação. */
   const litMid: string[] = Array(LIT_MAX).fill("");
   const litMode = new Int8Array(LIT_MAX);
+  /** Posição no ranking de cada etiqueta (◆ e sem ranking = 0), lida uma vez por consulta. */
+  const litRank = new Int16Array(LIT_MAX);
   /** Caixas dos rótulos acesos já postos neste quadro (colisão entre eles). */
   const litBox: number[] = [];
   /** Rótulos de nível de detalhe: com zoom, os nós perto do ponteiro ganham nome. */
@@ -581,7 +584,7 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       if (x1 < avoid[b + 2] && x2 > avoid[b] && y1 < avoid[b + 3] && y2 > avoid[b + 1]) return true;
     }
     // Explorar, ou foco ao lado da gaveta (o texto do hero esmaece): o texto não barra rótulos.
-    if (explore || (focusing && insets.right > 0)) return false;
+    if (explore || insets.right > 0) return false;
     for (let b = 0; b < avoidText.length; b += 4) {
       if (x1 < avoidText[b + 2] && x2 > avoidText[b] && y1 < avoidText[b + 3] && y2 > avoidText[b + 1]) return true;
     }
@@ -611,38 +614,23 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     return `${key.slice(0, h)}…${key.slice(key.length - (max - 1 - h))}`;
   };
   /**
-   * Fato (frase de um mapa): o começo da frase cortado não diz nada no grafo. Vira um
-   * identificador curto como os dos símbolos: arquivo de origem e o termo da frase
-   * ("MAP.md · Navegação", "MAP.md · certificados.ts", "MAP.md · chamadas tela").
+   * Fato (linha de um mapa): o rótulo é o título curto do fato, sem o arquivo de origem
+   * nem o tipo ("Demonstrações contábeis…", "src/lib/navegacao.ts"), o mesmo título que o
+   * terminal mostra na linha da chave. Frase: corte no fim, na palavra; caminho: no meio.
    */
-  const STOP = new Set(
-    "a o as os um uma uns umas de do da dos das e em no na nos nas por para pra com sem que se ao aos à às é são cada mesmo mesma seu sua the of and to in for on is".split(" "),
-  );
-  const factLabel = (node: GraphNode) => {
-    const file = node.path.split("/").pop() || node.path;
-    const head = node.key.split(" | ");
-    let term = "";
-    if (head.length > 1 && head[0].length <= 24) term = head[0].trim();
-    else {
-      const refs = node.key.split(" — ")[1];
-      const first = refs?.split(",")[0]?.trim();
-      if (first && first.includes("/")) term = first.split("/").pop() ?? "";
-      else
-        term = node.key
-          .replace(/[^\p{L}\p{N}\s-]/gu, " ")
-          .split(/\s+/)
-          .filter((w) => w.length > 2 && !STOP.has(w.toLowerCase()))
-          .slice(0, 2)
-          .join(" ")
-          .toLowerCase();
-    }
-    return term ? `${file} · ${term}` : file;
+  const factLabel = (node: GraphNode, max = 26) => {
+    const { title } = factParts(node.key);
+    if (!title.includes(" ")) return midCut(title, max + 4);
+    if (title.length <= max) return title;
+    const cut = title.slice(0, max);
+    const sp = cut.lastIndexOf(" ");
+    return `${(sp > 10 ? cut.slice(0, sp) : cut).replace(/[\s,.;:—–(-]+$/, "")}…`;
   };
   /** "#1 <chave> · 275": só a chave encolhe; o rank e a pontuação ficam inteiros. */
   const litLabel = (label: string, node?: GraphNode) => {
     const m = /^((?:#\d+|◆) )(.*)( · [\d.,]+)$/.exec(label);
     if (!m) return midCut(label, 44);
-    if (node?.kind === "fact") return `${m[1]}${midCut(factLabel(node), 30)}${m[3]}`;
+    if (node?.kind === "fact") return `${m[1]}${factLabel(node)}${m[3]}`;
     // Frase (fato, documento): corta no fim, na palavra; caminho ou chave: corte no meio.
     const key = m[2].split(" | ")[0];
     // Com espaço é frase (mesmo citando um caminho): corta no fim, sempre em palavra inteira.
@@ -662,14 +650,15 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   const edge = () => width * (1 - insets.right);
   /** Rótulo encobrindo a barra de controles ou o texto do hero: some. */
   const labelBlocked = (x: number, y: number, text = true) => {
-    if (y > height - 64 || y < 8 || x > edge() - 40) return true;
+    // Fechado (sem foco): nada na faixa da barra de controles, da legenda e do chip "nós acesos".
+    if (y > height - (focusing ? 64 : 136) || y < 8 || x > edge() - 40) return true;
     // Gaveta aberta: rótulos só dentro da área livre (abaixo do header, acima da barra).
     if (focusing && !explore && insets.bottom + insets.top > 0) {
       if (y > height * (1 - insets.bottom) - 6 || y < height * insets.top + 18) return true;
     }
     if (!text || explore) return false;
     // Foco ao lado da gaveta: o texto do hero recua e a metade esquerda é do grafo.
-    if (focusing && insets.right > 0) return false;
+    if (insets.right > 0) return false;
     // Telas largas: a coluna de texto do hero (até ~62% da largura) fica sem rótulos. A regra
     // vale pelo canto esquerdo da caixa: nenhum rótulo entra ali, nem cortado.
     return textCol && x < width * 0.62;
@@ -720,6 +709,8 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   const drag = { active: false, id: -1, x: 0, y: 0, sx: 0, sy: 0, vx: 0, vy: 0, moved: false };
   const pointer = { x: 0, y: 0, inside: false };
   let hovered = -1;
+  /** A câmera ainda desliza rumo ao foco (o tooltip espera ela parar). */
+  let camMoving = false;
   const insets = { right: 0, bottom: 0, top: 0 };
   // Zoom do usuário: nível (1 = padrão), ponto de ancoragem em NDC e deslocamento da câmera.
   let explore = false;
@@ -845,11 +836,38 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       const m = /^(#\d+|◆) (.*) (· [\d.,]+)$/.exec(orderedLabels[k] ?? "");
       litFull[k] = full;
       litShort[k] = ranked && m ? `${m[1]} ${m[3]}` : i !== undefined ? shortKey(data.nodes[i].key) : "";
-      litMid[k] = ranked && m && i !== undefined ? `${m[1]} ${abbr(data.nodes[i])} ${m[3]}` : "";
+      litMid[k] = ranked && m && i !== undefined ? `${m[1]} ${abbr(data.nodes[i])} ${m[3]}` : ranked ? "" : litShort[k];
       litMode[k] = 0;
+      litRank[k] = Number(/^#(\d+)/.exec(full)?.[1] ?? 0);
       el.textContent = full;
       putO(el, "0");
     });
+    // Resultado com o mesmo título do clicado (r4: "◆ Demonstrações contábeis…" e "#3
+    // Demonstrações contábeis", nós diferentes): o #n passa a mostrar o caminho dele.
+    if (ranked) {
+      const nameOf = (s: string) =>
+        (/^(?:#\d+|◆) (.*) · [\d.,]+$/.exec(s)?.[1] ?? "").replace(/…/g, "").trim().toLocaleLowerCase("pt-BR");
+      const kd = litFull.findIndex((s, k) => k < litOrder.length && s.startsWith("◆ "));
+      const dn = kd >= 0 ? nameOf(litFull[kd]) : "";
+      litOrder.forEach((i, k) => {
+        if (k === kd || dn.length < 6) return;
+        const n = nameOf(litFull[k]);
+        const len = Math.min(14, dn.length, n.length);
+        if (len < 6 || n.slice(0, len) !== dn.slice(0, len)) return;
+        const m = /^(#\d+) .* (· [\d.,]+)$/.exec(litFull[k]);
+        const node = data.nodes[i];
+        // Caminho do próprio nó (no fato, o 1º trecho do complemento), pelos dois últimos
+        // segmentos: "…/demonstracoes/[ano]".
+        const raw = node.kind === "fact" ? factParts(node.key).sub.split(" · ")[0] : node.key.split(" | ")[0];
+        const segs = raw.replace(/\/+$/, "").split("/").filter(Boolean);
+        if (!m || !segs.length) return;
+        const alt = segs.length > 2 ? midCut(`…/${segs.slice(-2).join("/")}`, 28) : midCut(raw, 28);
+        const tail = segs[segs.length - 1];
+        litFull[k] = `${m[1]} ${alt} ${m[2]}`;
+        litMid[k] = `${m[1]} ${tail.length <= 11 ? tail : `${tail.slice(0, 10)}…`} ${m[2]}`;
+        litEls[k].textContent = litFull[k];
+      });
+    }
     litRanked = ranked;
     shared.uLitK.value = count > LIT_MAX ? 0.5 : 1;
     const segs = ranked ? Math.min(PATH_MAX, ordered.length - 1) : 0;
@@ -912,59 +930,142 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   let selRanked: number[] = [];
   const frameC = new THREE.Vector3();
   /**
-   * Enquadra o nó escolhido + os primeiros acesos: centróide com peso maior no clicado e a
-   * distância que cabe a esfera deles na área livre (o grafo gira em volta do foco, então a
-   * esfera é o que garante). Se não couber, recua até 60% além do padrão com os 3 primeiros.
+   * Enquadra o nó escolhido no centro da área livre, com os primeiros acesos em volta. O
+   * centro parte do clicado e só desliza rumo ao grupo aceso enquanto o clicado ficar perto
+   * do centro da área livre (menos de 12% dele, nos dois eixos); os acesos decidem a distância, pela esfera
+   * em volta do centro que cabe na área livre com 48 px de folga (64 px dos lados, para as
+   * etiquetas). Se não couber, recua até 2,4× o padrão com os 3 primeiros.
    */
+  const frameG = new THREE.Vector3();
+  const frameQ = new THREE.Quaternion();
   function frameSelection(primary = sel, ranked = selRanked) {
     if (primary < 0) return;
     const sel = primary;
     const fallback = mobile ? 15 : 13;
     const others = ranked.filter((i) => i !== sel);
-    // Fração útil do quadro (a gaveta tira a direita no desktop, a base no celular).
-    const fw = Math.max(0.2, 1 - insets.right) * camera.aspect;
-    const fh = Math.max(0.2, 1 - insets.bottom - insets.top);
+    // Área livre em px (a gaveta tira a direita no desktop, a base no celular) e a fração
+    // útil dela depois da folga.
+    const freeW = Math.max(120, width * (1 - insets.right));
+    const freeH = Math.max(120, height * (1 - insets.bottom - insets.top));
+    const padX = Math.min(insets.right > 0 ? 64 : 24, freeW * 0.2);
+    const padY = Math.min(48, freeH * 0.2);
+    const fw = (freeW / width) * camera.aspect * ((freeW / 2 - padX) / (freeW / 2));
+    const fh = (freeH / height) * ((freeH / 2 - padY) / (freeH / 2));
     // Faixa livre estreita ao lado da gaveta (< 600 px, ex. 1024): as etiquetas acesas
-    // (até ~350 px à direita do nó) precisam de folga; o enquadramento recua um pouco.
-    const freePx = width * (1 - insets.right);
-    const fit = tanHalf * Math.min(fw, fh) * (insets.right > 0 && freePx < 600 ? 0.7 : 0.82);
-    // Tentativas: todos os acesos até a distância padrão; os 3 primeiros com até 60% a mais
-    // de recuo (faixa livre estreita, ex. 1024 px com a gaveta); por fim, os 3 primeiros
-    // nesse recuo máximo, com o centro puxado para o clicado (ele nunca sai do quadro).
-    const tries: [number, number, number][] = [
-      [others.length, baseDist * 1.1, 2],
-      [Math.min(3, others.length), baseDist * 1.6, 2],
-      [Math.min(3, others.length), Infinity, 3],
-    ];
-    for (const [k, limit, selW] of tries) {
-      if (k <= 0) break;
-      const set = [sel, ...others.slice(0, k)];
-      frameC.set(0, 0, 0);
-      let w = 0;
-      set.forEach((i, n) => {
-        const wi = n === 0 ? selW : 1;
-        frameC.x += pos[i * 3] * wi;
-        frameC.y += pos[i * 3 + 1] * wi;
-        frameC.z += pos[i * 3 + 2] * wi;
-        w += wi;
-      });
-      frameC.divideScalar(w);
-      let r = 0;
+    // precisam de mais folga; o enquadramento recua um pouco.
+    const fit = tanHalf * Math.min(fw, fh) * (insets.right > 0 && freeW < 600 ? 0.85 : 0.95);
+    // Meia-altura e meia-largura da área livre em unidades do mundo, por unidade de distância.
+    const halfH = tanHalf * (freeH / height);
+    const halfW = tanHalf * camera.aspect * (freeW / width);
+    const sx0 = pos[sel * 3];
+    const sy0 = pos[sel * 3 + 1];
+    const sz0 = pos[sel * 3 + 2];
+    const maxD = baseDist * 2.4;
+    // Faixa estreita ao lado da gaveta (< 600 px, ex. 1024): a esfera em volta do clicado
+    // sobrava num eixo e cortava no outro (r4: #4/#5 fora à esquerda, acesos colados à base).
+    // Aqui o centro é o próprio ◆ (decisão: o nó clicado no centro da área livre), na
+    // orientação atual (o giro para enquanto a gaveta enquadra), e a distância é a menor em
+    // que o ◆ e os cinco primeiros cabem em volta dele, de forma simétrica. r5: centrar a
+    // caixa do grupo deixava o ◆ colado ao header no 2º clique. Se nem a 2,4× couberem, o
+    // centro escorrega no máximo ~10% da área livre rumo ao grupo; o resto vira pílula.
+    if (insets.right > 0 && freeW < 600 && others.length) {
+      const set = [sel, ...others.slice(0, 5)];
+      frameQ.copy(q);
+      tmp.set(sx0, sy0, sz0).applyQuaternion(frameQ);
+      const ax = tmp.x;
+      const ay = tmp.y;
+      const az = tmp.z;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       for (const i of set) {
-        const dx = pos[i * 3] - frameC.x;
-        const dy = pos[i * 3 + 1] - frameC.y;
-        const dz = pos[i * 3 + 2] - frameC.z;
-        r = Math.max(r, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        tmp.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).applyQuaternion(frameQ);
+        x0 = Math.min(x0, tmp.x);
+        x1 = Math.max(x1, tmp.x);
+        y0 = Math.min(y0, tmp.y);
+        y1 = Math.max(y1, tmp.y);
       }
-      // Nó à frente do plano do foco aparece maior: soma o raio à distância.
-      const d = Math.max(fallback, r / fit + r * 0.5);
-      if (d <= limit || limit === Infinity) {
-        focusOn(frameC, Math.min(d, baseDist * 1.6));
+      const bx = (x0 + x1) / 2;
+      const by = (y0 + y1) / 2;
+      // Meia-largura útil: as etiquetas saem para o lado do nó (até ~150 px); a vertical
+      // guarda 56 px do header e da barra.
+      const hw = halfW * Math.max(0.3, (freeW / 2 - Math.min(150, freeW * 0.3)) / (freeW / 2));
+      const hh = halfH * Math.max(0.3, (freeH / 2 - Math.min(56, freeH * 0.2)) / (freeH / 2));
+      const need = (cx: number, cy: number) => {
+        let d = fallback;
+        for (const i of set) {
+          tmp.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).applyQuaternion(frameQ);
+          const dz = tmp.z - az;
+          d = Math.max(d, Math.abs(tmp.x - cx) / hw + dz, Math.abs(tmp.y - cy) / hh + dz);
+        }
+        return d;
+      };
+      let cx = ax;
+      let cy = ay;
+      let d = need(ax, ay);
+      if (d > maxD) {
+        for (let st = 1; st <= 10; st++) {
+          const sf = st / 10;
+          const tx = ax + (bx - ax) * sf;
+          const ty = ay + (by - ay) * sf;
+          const td = need(tx, ty);
+          const dd = Math.min(td, maxD);
+          // Desvio do ◆ até ~10% da área livre em cada eixo (meia-área = halfW·d).
+          if (Math.abs(tx - ax) > 0.2 * halfW * dd || Math.abs(ty - ay) > 0.2 * halfH * dd) break;
+          if (td < d) {
+            d = td;
+            cx = tx;
+            cy = ty;
+          }
+          if (td <= maxD) break;
+        }
+      }
+      frameC.set(cx, cy, az).applyQuaternion(frameQ.invert());
+      focusOn(frameC, Math.min(d, maxD));
+      return;
+    }
+    // Os cinco que o terminal lista cabem sempre (até 2,4× o padrão): a lista de 5 linhas vira
+    // 5 etiquetas no grafo. Antes, além de 1,3× o padrão o enquadramento caía para os 3
+    // primeiros e o #4/#5 ficavam fora da tela à esquerda ou sem rótulo. O que ainda não
+    // couber vira pílula na borda (edgePill).
+    const tries: [number, number][] = [[Math.min(5, others.length), Infinity]];
+    for (const [k, limit] of tries) {
+      if (k <= 0) break;
+      const set = others.slice(0, k);
+      frameG.set(0, 0, 0);
+      for (const i of set) frameG.add(tmp.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]));
+      frameG.divideScalar(set.length);
+      // Desliza o centro do clicado (s = 0) rumo ao grupo (s = 1): fica a menor distância
+      // em que todos cabem com o clicado ainda perto do centro.
+      let best = Infinity;
+      let bestS = 0;
+      for (let st = 0; st <= 10; st++) {
+        const sf = st / 10;
+        const cx = sx0 + (frameG.x - sx0) * sf;
+        const cy = sy0 + (frameG.y - sy0) * sf;
+        const cz = sz0 + (frameG.z - sz0) * sf;
+        let r = Math.hypot(sx0 - cx, sy0 - cy, sz0 - cz);
+        for (const i of set) r = Math.max(r, Math.hypot(pos[i * 3] - cx, pos[i * 3 + 1] - cy, pos[i * 3 + 2] - cz));
+        const d = Math.max(fallback, r / fit + r);
+        // Desvio do clicado (ele orbita o centro): até 11% da área livre em cada eixo (folga para a
+        // profundidade e a órbita lenta: na tela fica a menos de ~15%).
+        const off = Math.hypot(sx0 - cx, sy0 - cy, sz0 - cz);
+        // Com a gaveta (a vista aproxima ~15% no fim, ver `tight`): o desvio cabe em ~6%.
+        if (off > (insets.right > 0 ? 0.12 : 0.22) * Math.min(d, maxD) * Math.min(halfH, halfW)) break;
+        if (d < best) {
+          best = d;
+          bestS = sf;
+        }
+      }
+      if (best <= limit || limit === Infinity) {
+        frameC.set(sx0 + (frameG.x - sx0) * bestS, sy0 + (frameG.y - sy0) * bestS, sz0 + (frameG.z - sz0) * bestS);
+        // Gaveta à direita com área larga (1440): a esfera 3D é folgada demais na tela (r5: a
+        // nuvem ocupava ~480×450 px da metade esquerda); aproxima ~15% no mesmo tween.
+        const tight = insets.right > 0 ? 0.85 : 1;
+        focusOn(frameC, Math.max(fallback, Math.min(best, maxD) * tight));
         return;
       }
     }
-    tmp.set(pos[sel * 3], pos[sel * 3 + 1], pos[sel * 3 + 2]);
-    focusOn(tmp, fallback);
+    frameC.set(sx0, sy0, sz0);
+    focusOn(frameC, fallback);
   }
 
   function select(id: string | null) {
@@ -1098,6 +1199,53 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     pathPosAttr.needsUpdate = true;
   }
 
+  /** Deslocamentos verticais tentados para uma etiqueta acesa: no nó, acima/abaixo, e mais longe. */
+  const LIT_DY = [0, -26, 26, -50, 50];
+  /** Os cinco primeiros do ranking vão mais longe antes de desistir. */
+  const LIT_DY_TOP = [0, -26, 26, -50, 50, -76, 76];
+  /** Margem das etiquetas acesas até a borda da tela e da gaveta. */
+  const LIT_EDGE = 24;
+
+  /**
+   * Pílula compacta na borda da área livre para um resultado sem lugar perto do nó: na
+   * altura do nó (limitada à área livre), do lado em que ele está, com seta para ele. Procura
+   * uma altura livre de 24 em 24 px; sem nenhuma, desiste (o ponto aceso e o terminal ficam).
+   */
+  function edgePill(k: number, i: number) {
+    const el = litEls[k];
+    const ex = edge();
+    const left = sx[i] < ex / 2;
+    // Com o nome curto ("#5 ferias-13… · 120"): uma seta só com o número não diz para onde aponta.
+    const rank = litMid[k] || litShort[k];
+    if (!rank) return false;
+    const text = left ? `← ${rank}` : `${rank} →`;
+    const w = Math.min(352, text.length * 7.1 + 22);
+    const x = left ? LIT_EDGE : ex - LIT_EDGE - w;
+    const yMin = Math.max(height * insets.top + 28, 28);
+    const yMax = (insets.bottom > 0 ? height * (1 - insets.bottom) : height - 64) - 8;
+    const y0 = Math.min(yMax, Math.max(yMin, sy[i]));
+    for (let t = 0; t < 12; t++) {
+      const y = y0 + (t % 2 ? 1 : -1) * Math.ceil(t / 2) * 24;
+      if (y < yMin || y > yMax || hitsAvoid(x, y - 10, x + w, y + 10)) continue;
+      let clash = false;
+      for (let b = 0; b < litBox.length; b += 4)
+        if (x < litBox[b + 2] + 10 && x + w + 10 > litBox[b] && y - 20 < litBox[b + 3] && y + 21 > litBox[b + 1]) {
+          clash = true;
+          break;
+        }
+      if (clash) continue;
+      litBox.push(x, y - 10, x + w, y + 11);
+      if (litMode[k] !== 3 || el.textContent !== text) {
+        litMode[k] = 3;
+        el.textContent = text;
+      }
+      putO(el, Math.min(1, Math.max(0.6, lit[i] * 1.3)).toFixed(2));
+      putT(el, `translate(${Math.round(x)}px, ${Math.round(y - 10)}px)`);
+      return true;
+    }
+    return false;
+  }
+
   function placeLabels() {
     const near = shared.uFogNear.value;
     const far = shared.uFogFar.value;
@@ -1110,32 +1258,80 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     // clicado (◆) escolhe primeiro. Faixa livre estreita (ex. 1024 com a gaveta): do 5º em
     // diante, começa direto na forma abreviada (o nome nunca some de saída).
     // Margem segura de 24 px da borda da tela e da gaveta.
-    const narrow = edge() < 480;
+    const narrow = edge() < 600;
+    // 2ª passada dos cinco primeiros: podem descer até rente à barra de controles (desktop,
+    // a área livre termina 48 px acima dela), nunca sobre ela nem sobre a folha do celular.
+    // Fechado (repouso com acesos): nunca rente à barra de controles e à legenda.
+    const passLow = !focusing
+      ? height - 136
+      : insets.bottom > 0
+        ? height * (1 - insets.bottom) + (insets.right > 0 ? 30 : -6)
+        : height - 20;
+    // Gaveta aberta: cada resultado listado no terminal tem a sua etiqueta no grafo. O que
+    // não couber (ou cair fora da área livre) vira uma pílula compacta presa à borda, com
+    // seta para o lado do nó ("← #4 · 120"), em vez de sumir.
+    const pinEdge = focusing && litRanked && insets.right + insets.bottom + insets.top > 0 && !explore;
     litBox.length = 0;
     for (let k = 0; k < LIT_MAX; k++) {
       const el = litEls[k];
       const i = litOrder[k];
-      if (i === undefined || !vis[i] || !litFull[k]) {
+      if (i === undefined || !litFull[k]) {
         putO(el, "0");
+        continue;
+      }
+      const top = litRanked && litRank[k] <= 5;
+      // Fechado com acesos (repouso): só a etiqueta do ◆ fica, e só fora da coluna do texto
+      // (r5: "#5" encostava no h1 ao fechar e, sem o ◆, as etiquetas perdiam a referência).
+      if (quiet && litRanked && litRank[k] !== 0) {
+        putO(el, "0");
+        litMode[k] = -1;
+        continue;
+      }
+      if (!vis[i]) {
+        if (!(pinEdge && top && dep[i] > 0.1 && edgePill(k, i))) putO(el, "0");
         continue;
       }
       let px = 0;
       let py = 0;
       let mode = -1;
-      for (let m = narrow && k >= 4 ? 1 : 0; m < 3 && mode < 0; m++) {
+      // Posição no ranking (◆ = 0): etiqueta sem nome não existe (um "#8" solto parece selo
+      // vazio). Faixa estreita (ex. 1024 com a gaveta): só ◆ e #1–#4 ganham etiqueta; os
+      // demais ficam no ponto aceso e na lista do terminal. ◆ e #1–#5 (os cinco que o terminal
+      // lista) nunca somem: tentam mais longe do nó, ignoram a faixa da barra, descem para a
+      // forma compacta "#5 · 120" e, por fim, viram pílula na borda.
+      if (narrow && litRanked && !top) {
+        putO(el, "0");
+        litMode[k] = -1;
+        continue;
+      }
+      const dys = top ? LIT_DY_TOP : LIT_DY;
+      for (let pass = 0; pass < (top && !quiet ? 2 : 1) && mode < 0; pass++)
+      for (let m = 0; m < (top ? 3 : 2) && mode < 0; m++) {
         const text = m === 0 ? litFull[k] : m === 1 ? litMid[k] : litShort[k];
         if (!text) continue;
-        // Largura com folga (a mono varia um pouco por fonte de reserva) e 6 px entre caixas.
-        const w = Math.min(352, text.length * 6.8 + 20);
-        for (const dy of [0, -26, 26]) {
+        // Largura com folga (11 px de mono ≈ 6,6 px por caractere, mais a reserva da fonte de
+        // fallback, o padding e a borda) e, entre caixas, 10 px na horizontal e 10 px na
+        // vertical (10 px): duas etiquetas nunca encostam (r8: "#5" colado em "#1" a 1024).
+        const w = Math.min(352, text.length * 7.1 + 22);
+        for (const dy of dys) {
           const y = sy[i] + dy;
           for (const side of [1, -1]) {
             let x = side > 0 ? sx[i] + 14 : sx[i] - 14 - w;
-            x = Math.max(24, Math.min(x, edge() - 24 - w));
-            if (labelBlocked(x, y) || hitsAvoid(x, y - 10, x + w, y + 10)) continue;
+            const want = x;
+            // Sempre inteira na área visível: 24 px da borda da tela e da gaveta.
+            x = Math.max(LIT_EDGE, Math.min(x, edge() - LIT_EDGE - w));
+            if (x < LIT_EDGE) continue;
+            // Presa pela borda a mais de 80 px do nó, a etiqueta parece de outro ponto: tenta
+            // o outro lado, outra altura ou a forma mais curta; sem lugar, vira pílula com seta
+            // (r5: "#3" colada à borda esquerda, longe do nó, sem ligação visível).
+            if (Math.abs(x - want) > 80) continue;
+            // 2ª passada (só os cinco primeiros): a faixa da barra não barra mais; header,
+            // bordas e as outras etiquetas continuam barrando.
+            if (pass === 0 ? labelBlocked(x, y) || hitsAvoid(x, y - 10, x + w, y + 10) : y < 8 || y > passLow || hitsAvoid(x, y - 10, x + w, y + 10))
+              continue;
             let clash = false;
             for (let b = 0; b < litBox.length; b += 4)
-              if (x < litBox[b + 2] + 6 && x + w + 6 > litBox[b] && y - 16 < litBox[b + 3] && y + 16 > litBox[b + 1]) {
+              if (x < litBox[b + 2] + 10 && x + w + 10 > litBox[b] && y - 10 - 10 < litBox[b + 3] && y + 11 + 10 > litBox[b + 1]) {
                 clash = true;
                 break;
               }
@@ -1143,14 +1339,16 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
             px = x;
             py = y;
             mode = m;
-            litBox.push(x, y - 10, x + w, y + 10);
+            litBox.push(x, y - 10, x + w, y + 11);
             break;
           }
           if (mode >= 0) break;
         }
       }
-      if (mode < 0) {
-        putO(el, "0");
+      // Nó sob a gaveta ou fora da área livre: a etiqueta presa na borda já não aponta para ele.
+      const outside = sx[i] < 0 || sx[i] > edge() || sy[i] < 0 || sy[i] > height;
+      if (mode < 0 || (outside && pinEdge && top)) {
+        if (!(pinEdge && top && edgePill(k, i))) putO(el, "0");
         continue;
       }
       if (litMode[k] !== mode) {
@@ -1282,7 +1480,9 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
   }
 
   function updateHover() {
-    if (!pointer.inside || drag.moved) {
+    // Durante o deslize do foco, nenhum nó passa sob um ponteiro parado e acende um cartão
+    // fora de contexto: o hover espera a câmera assentar.
+    if (!pointer.inside || drag.moved || (camMoving && focusing)) {
       if (hovered >= 0) setHover(-1);
       return;
     }
@@ -1441,7 +1641,12 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
         // Com foco, a rotação vira uma órbita mais lenta em volta do ponto focado.
         drag.vx *= 0.94;
         drag.vy *= 0.94;
-        rotateBy(drag.vx + (motion ? dt * (focusing ? 0.035 : 0.07) : 0), drag.vy);
+        // Ao lado da gaveta, a órbita fica bem lenta: o clicado é o eixo e a constelação
+        // acesa deriva sem sair do enquadramento.
+        // Gaveta enquadrando (fora do explorar): sem giro, para o enquadramento calculado
+        // valer até o próximo clique (r4: o giro levava os acesos para fora da faixa a 1024).
+        const spin = focusing ? (insets.right + insets.bottom + insets.top > 0 ? (explore ? 0.015 : 0) : 0.035) : 0.07;
+        rotateBy(drag.vx + (motion ? dt * spin : 0), drag.vy);
       }
       parallax.x += (parallax.tx - parallax.x) * easeK(dt, 3);
       parallax.y += (parallax.ty - parallax.y) * easeK(dt, 3);
@@ -1496,7 +1701,9 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
     // Câmera: aproxima no foco e volta ao soltar (mola suave, sem tranco ao trocar de alvo).
     const fdt = reduced ? 1e3 : dt;
     // Gaveta aberta: o eixo da câmera vai para o centro da área livre (à esquerda dela no desktop, acima no celular).
-    const framed = focusing && insets.right + insets.bottom + insets.top > 0;
+    // Gaveta lateral (desktop) aberta sem nó escolhido (CTA, paleta): o texto do hero recua e o
+    // grafo inteiro passa para o centro da área livre, à esquerda dela.
+    const framed = (focusing || insets.right > 0) && insets.right + insets.bottom + insets.top > 0;
     const distT = focusing ? focusDist : baseDist;
     baseZ = dist.to(distT, fdt);
     for (let a = 0; a < 3; a++) pivot[a].to(focusing ? focusPt.getComponent(a) : 0, fdt);
@@ -1515,8 +1722,10 @@ export function createGraph(opts: GraphEngineOptions): GraphEngine {
       rigXD.moving(rigXT) ||
       rigYD.moving(rigYT) ||
       pivot.some((p, a) => p.moving(focusing ? focusPt.getComponent(a) : 0))
-    )
+    ) {
       changed = true;
+      camMoving = true;
+    } else camMoving = false;
     const ox = Math.round(offX.x * 10) / 10;
     const oy = Math.round(offY.x * 10) / 10;
     if (ox !== viewOff.x || oy !== viewOff.y || width !== viewOff.w || height !== viewOff.h) {

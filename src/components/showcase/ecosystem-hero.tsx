@@ -60,7 +60,8 @@ function Diagram({
       { x: W - 8 - 140, y: 392, w: 140, h: 34 },
     ];
   } else {
-    W = 468;
+    // Saídas com 100 de largura e 4 de margem até a borda: "Git do time" tinha ~3 px de folga.
+    W = 484;
     H = 320;
     const bw = 114;
     const bh = 30;
@@ -69,8 +70,8 @@ function Diagram({
     hub = { x: 166, y: 140, w: 98, h: 40 };
     engine = { cx: 318, cy: 160, r: 34 };
     outs = [
-      { x: 378, y: 92, w: 88, h: 32 },
-      { x: 378, y: 196, w: 88, h: 32 },
+      { x: 380, y: 92, w: 100, h: 32 },
+      { x: 380, y: 196, w: 100, h: 32 },
     ];
   }
   const hubMid = { x: hub.x + hub.w / 2, y: hub.y + hub.h / 2 };

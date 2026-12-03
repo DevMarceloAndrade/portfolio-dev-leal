@@ -26,6 +26,7 @@
 .tabs {
   display: inline-flex;
   max-width: 100%;
+  scroll-margin-top: calc(var(--header-h) + 1rem);
   padding: 4px;
   gap: 2px;
   overflow-x: auto;
@@ -469,21 +470,36 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: linear-gradient(100deg, var(--bg-2) 30%, #121628 50%, var(--bg-2) 70%);
-  background-size: 300% 100%;
-  animation: shimmer 1.4s linear infinite;
+  overflow: hidden;
+  background: var(--bg-2);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--text-3);
   pointer-events: none;
 }
 
+/* Brilho do carregamento: faixa de degradê fixa que só desliza (transform, no compositor),
+ * no lugar de animar background-position, que repintava a caixa inteira a cada quadro. */
+.skeleton::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 300%;
+  background: linear-gradient(100deg, var(--bg-2) 30%, #121628 50%, var(--bg-2) 70%);
+  animation: shimmer 1.4s linear infinite;
+  will-change: transform;
+}
+
+.skeleton > * {
+  position: relative;
+}
+
 @keyframes shimmer {
   from {
-    background-position: 100% 0;
+    transform: translate3d(-66.667%, 0, 0);
   }
   to {
-    background-position: -50% 0;
+    transform: translate3d(16.667%, 0, 0);
   }
 }
 
@@ -2467,5 +2483,14 @@
   }
   50% {
     opacity: 1;
+  }
+}
+
+/* Toque: o índice da ficha com alvo de 44 px, como as abas e o menu. */
+@media (pointer: coarse) {
+  .fichaIndexBtn {
+    min-height: 2.75rem;
+    padding-block: 0.5rem;
+    align-items: center;
   }
 }

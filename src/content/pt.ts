@@ -77,7 +77,7 @@ export const pt: SiteContent = {
       name: "Marcelo Leal",
       role: "Desenvolvedor full stack",
       positioning:
-        "Construo APIs e apps web, mobile e desktop com vários agentes de IA, e criei na empresa o ecossistema de IA que o time usa: memória técnica versionada, mapas de código, hooks e um MCP comuns a sete agentes.",
+        "Construo APIs e apps web, mobile e desktop com agentes de IA. Na empresa, criei o ecossistema de IA que o time usa: memória técnica versionada, mapas de código, hooks e um MCP.",
       positioningShort:
         "Full stack com vários agentes de IA. Criei o ecossistema de IA do time na empresa: memória, mapas e MCP.",
       current: "full stack na SGA desde 2026",
@@ -111,7 +111,7 @@ export const pt: SiteContent = {
           number: "01",
           caseId: "community-memory",
           title: "Ecossistema de IA do time",
-          period: "jul 2026–",
+          period: "jul 2026 – hoje",
           result:
             "O ecossistema de desenvolvimento com IA que criei na empresa: memória versionada em Git com MR diária, hooks que decidem quem escreve, mapas de código por stack e um MCP para 7 agentes, em 11 repositórios.",
           resultMethod: "manifesto do inventário e especificação do motor, 01/12/2026",
@@ -514,7 +514,7 @@ export const pt: SiteContent = {
         },
         {
           id: "sga",
-          period: "2026–",
+          period: "2026 – hoje",
           startYear: 2026,
           role: "Desenvolvedor full stack",
           org: "SGA",
@@ -997,7 +997,7 @@ export const pt: SiteContent = {
           "Criei, dentro da empresa, o ecossistema de desenvolvimento com IA do time: memória versionada em Git, hooks que governam quem escreve, mapas de código por stack e um MCP que 7 agentes consultam.",
         marginalia: {
           role: "Autor: concepção, código, especificação e a integração com cada agente",
-          period: "jul 2026–",
+          period: "jul 2026 – hoje",
           status: "11 repositórios, 692 notas e 42 regras ativas; 7 agentes, Hermes em validação",
           stack: [
             "Python 3.11+, só biblioteca padrão no runtime",
@@ -1100,17 +1100,17 @@ export const pt: SiteContent = {
         summary:
           "Sete clientes de agente de código chegam ao motor por dois caminhos. Os hooks recebem os eventos de cada sessão, decidem quem é a sessão escritora do worktree, mostram as regras antes de uma edição e exigem finalize ou skip no fim. O MCP, somente leitura, entrega notas, regras e a consulta ao mapa. O motor guarda notas e regras e faz a recuperação. Ele grava no cofre em Git por staging por sessão e commit transacional; o publish leva o dia de cada pessoa para uma MR diária no GitLab. Os mapas leem 8 dos 11 repositórios por espelho Git, sem executar código. A CLI e um painel local, feitos para as pessoas do time, leem o motor. A edição Community, só especificada, é um recorte local do motor.",
         nodes: [
-          { id: "agents", label: "Agentes", sub: "7, 6 validados", col: 0, row: 1, variant: "external" },
-          { id: "people", label: "Time", sub: "CLI e painel", col: 0, row: 3, variant: "external" },
-          { id: "hooks", label: "Hooks", sub: "posse · portões", col: 1, row: 0 },
-          { id: "mcp", label: "MCP", sub: "4 tools, leitura", col: 1, row: 2 },
-          { id: "panel", label: "Painel", sub: "doc viva, saúde", col: 1, row: 3 },
-          { id: "engine", label: "Motor", sub: "notas e regras", col: 2, row: 1, variant: "accent" },
+          { id: "agents", label: "Agentes", sub: "7 clientes", col: 0, row: 1, variant: "external" },
+          { id: "people", label: "Time", sub: "CLI, painel", col: 0, row: 3, variant: "external" },
+          { id: "hooks", label: "Hooks", sub: "portões", col: 1, row: 0 },
+          { id: "mcp", label: "MCP", sub: "só leitura", col: 1, row: 2 },
+          { id: "panel", label: "Painel", sub: "doc viva", col: 1, row: 3 },
+          { id: "engine", label: "Motor", sub: "memória", col: 2, row: 1, variant: "accent" },
           { id: "maps", label: "Mapas", sub: "8 por stack", col: 2, row: 2 },
           { id: "vault", label: "Cofre Git", sub: "692 notas", col: 3, row: 0 },
           { id: "gitlab", label: "GitLab", sub: "MR diária", col: 3, row: 1, variant: "external" },
           { id: "repos", label: "Repositórios", sub: "8 com mapa", col: 3, row: 2, variant: "external" },
-          { id: "community", label: "Community", sub: "especificada", col: 3, row: 3, variant: "planned" },
+          { id: "community", label: "Community", sub: "planejada", col: 3, row: 3, variant: "planned" },
         ],
         edges: [
           { from: "agents", to: "hooks", label: "eventos" },

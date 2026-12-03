@@ -117,6 +117,8 @@ export function hexToRgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
+const tipBox = new WeakMap<HTMLElement, { h: number; bottom: number }>();
+
 /** Escreve o tooltip (DOM direto, sem React, para não renderizar a cada quadro). */
 export function showTooltip(
   el: HTMLElement,
@@ -145,10 +147,21 @@ export function showTooltip(
     hint.className = "hint";
     hint.textContent = opts.tooltipClick;
     el.append(head, key, path, hint);
+    // Medido só ao trocar de nó (não a cada quadro): altura do cartão e o limite de baixo,
+    // acima da barra de controles do grafo e dentro da janela.
+    const c = opts.container.getBoundingClientRect();
+    const bar = opts.container.querySelector<HTMLElement>("[data-graph-bar]")?.getBoundingClientRect();
+    let bottom = Math.min(c.height, window.innerHeight - c.top);
+    if (bar?.height && bar.top - c.top > c.height * 0.5) bottom = Math.min(bottom, bar.top - c.top);
+    tipBox.set(el, { h: el.offsetHeight, bottom: bottom - 8 });
   }
   const w = opts.container.clientWidth;
   const flip = x > w - 260;
-  el.style.transform = `translate(${Math.round(flip ? x - 16 : x + 16)}px, ${Math.round(y - 12)}px) translateX(${flip ? "-100%" : "0"})`;
+  const box = tipBox.get(el);
+  let top = y - 12;
+  // Não cabe abaixo do nó (perto da barra ou da borda de baixo): sobe para cima dele.
+  if (box && top + box.h > box.bottom) top = Math.max(8, Math.min(y - box.h - 12, box.bottom - box.h));
+  el.style.transform = `translate(${Math.round(flip ? x - 16 : x + 16)}px, ${Math.round(top)}px) translateX(${flip ? "-100%" : "0"})`;
   el.dataset.show = "true";
 }
 
