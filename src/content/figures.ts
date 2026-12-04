@@ -123,7 +123,13 @@ export const figureImages: Record<string, FigureImage> = {
   },
   /* ---------------------------------------------------------------- *
    * Landing (v4): gravadas da homologação no ar (foco-contabilidade.vercel.app)
-   * em 1/dez/2026, quadro a quadro, em escala 2×. Os exemplos que aparecem
+   * em 1/dez/2026, em escala 2×. Os vídeos (v2-landing-*, v2-tino-chat,
+   * v3-tino-loop e portal-tour) foram regravados em 3/dez/2026 quadro a
+   * quadro, com tempo virtual (relógio, rAF e animações CSS andando 1/60 s
+   * por quadro), capturados em escala 2× (3× no celular e no recorte do Tino)
+   * e reduzidos com lanczos: 60 fps, sem quadro repetido no movimento, VP9 e
+   * MP4 (H.264) em faixa de cor tv/BT.709. Sem screencast, que descartava
+   * quadros. Os exemplos que aparecem
    * ("Hospital São Lucas", "DAS de setembro") são os ilustrativos da própria
    * landing. Nenhum enquadramento mostra telefone, e-mail ou dado de cliente.
    * ---------------------------------------------------------------- */
@@ -137,8 +143,8 @@ export const figureImages: Record<string, FigureImage> = {
       en: "The Foco landing hero: the headline “A agilidade da IA. A segurança de ter um contador por perto.”, the flow from client message to a bookkeeping entry checked by two AI reviewers to an issued invoice, Tino with the bubble “Oi, eu sou o Tino!” and the invoice tape coming out of the printer on the right.",
     },
     caption: {
-      pt: "Ao carregar, a landing imprime uma NFS-e de exemplo e o Tino pula para o hero. Da mensagem do cliente à nota, com dois olhos de IA conferindo o lançamento.",
-      en: "On load, the landing prints a sample invoice and Tino hops into the hero. From the client's message to the invoice, with two AI reviewers checking the entry.",
+      pt: "A landing abre com uma NFS-e de exemplo já impressa na fita, e o Tino pula para o hero. Da mensagem do cliente à nota, com dois olhos de IA conferindo o lançamento.",
+      en: "The landing opens with a sample invoice already printed on the tape, and Tino hops into the hero. From the client's message to the invoice, with two AI reviewers checking the entry.",
     },
   },
   "foco-landing-hero-m": {
@@ -432,8 +438,8 @@ export const figureImages: Record<string, FigureImage> = {
     display: "wide",
     poster: "/work/foco/portal-tour-poster.webp",
     alt: {
-      pt: "Apresentação guiada do portal no passo 4 de 27, com um recorte iluminado destacando o painel “Organize sua empresa”.",
-      en: "The portal's guided tour at step 4 of 27, with a spotlight on the “Organize sua empresa” (set up your company) panel.",
+      pt: "Apresentação guiada do portal no passo 4 de 25, com um recorte iluminado destacando o painel “Organize sua empresa”.",
+      en: "The portal's guided tour at step 4 of 25, with a spotlight on the “Organize sua empresa” (set up your company) panel.",
     },
     caption: {
       pt: "Apresentação guiada do portal, que destaca cada área da tela. O vídeo mostra os passos 1 a 5. Dados fictícios.",
