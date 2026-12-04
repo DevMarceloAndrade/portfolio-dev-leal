@@ -11,6 +11,8 @@ export type ChromeStrings = {
   openPaletteShort: string;
   /** Rótulo do campo de busca do header (abre a paleta). */
   search: string;
+  /** Versão curta, quando a cápsula não comporta o texto inteiro. */
+  searchShort: string;
   progress: string;
   closeLabel: string;
   menu: string;
@@ -34,6 +36,7 @@ export const chrome: Record<Locale, ChromeStrings> = {
     openPalette: "Abrir a paleta de comandos",
     openPaletteShort: "comandos",
     search: "Buscar ou rodar comando",
+    searchShort: "Buscar…",
     progress: "Progresso de leitura",
     closeLabel: "Fechar",
     menu: "Menu",
@@ -53,6 +56,7 @@ export const chrome: Record<Locale, ChromeStrings> = {
     openPalette: "Open the command palette",
     openPaletteShort: "commands",
     search: "Search or run a command",
+    searchShort: "Search…",
     progress: "Reading progress",
     closeLabel: "Close",
     menu: "Menu",

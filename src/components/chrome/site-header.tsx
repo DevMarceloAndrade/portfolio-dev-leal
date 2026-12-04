@@ -296,6 +296,9 @@ export function SiteHeader(props: SiteHeaderProps) {
             <span className={styles.searchText} aria-hidden="true">
               {strings.search}
             </span>
+            <span className={styles.searchShort} aria-hidden="true">
+              {strings.searchShort}
+            </span>
             <span className={styles.kbd} aria-hidden="true">
               <kbd>{isMac ? "⌘" : "Ctrl"}</kbd>
               <kbd>K</kbd>

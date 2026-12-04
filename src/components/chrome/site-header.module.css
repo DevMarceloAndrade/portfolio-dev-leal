@@ -163,6 +163,7 @@
 /* -------------------------------------------------------------- nav */
 
 .nav {
+  --nav-h: 2.375rem;
   position: relative;
   display: none;
   margin-inline: auto;
@@ -180,13 +181,15 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  height: 2.375rem;
+  height: var(--nav-h);
   padding: 0 0.8rem;
   border-radius: 0.65rem;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--text-2);
-  transition: color 0.2s;
+  transition:
+    color 0.2s,
+    height 0.45s var(--curve-out-expo);
 }
 
 .navLink:hover,
@@ -211,9 +214,9 @@
 
 .indicator {
   position: absolute;
-  top: calc(50% - 1.1875rem);
+  top: calc(50% - var(--nav-h) / 2);
   left: 0;
-  height: 2.375rem;
+  height: var(--nav-h);
   width: 0;
   border: 1px solid var(--border-strong);
   border-radius: 0.65rem;
@@ -224,6 +227,8 @@
   transition:
     transform 0.5s var(--curve-out-expo),
     width 0.5s var(--curve-out-expo),
+    height 0.45s var(--curve-out-expo),
+    top 0.45s var(--curve-out-expo),
     opacity 0.25s,
     background-color 0.25s,
     border-color 0.25s;
@@ -279,9 +284,15 @@
   color: var(--text-2);
 }
 
-.searchText {
+.searchText,
+.searchShort {
   display: none;
   white-space: nowrap;
+}
+
+/* Com texto, a busca vira um campo de verdade: o atalho vai para a direita. */
+.kbd {
+  margin-left: auto;
 }
 
 .kbd {
@@ -477,7 +488,18 @@
     display: inline;
   }
 }
+@container hdrbar (min-width: 1100px) {
+  .searchShort {
+    display: inline;
+  }
+  .search {
+    min-width: 10.5rem;
+  }
+}
 @container hdrbar (min-width: 1340px) {
+  .searchShort {
+    display: none;
+  }
   .searchText {
     display: inline;
   }
@@ -504,9 +526,20 @@
   .name {
     font-size: 1.1875rem;
   }
-  .navLink,
-  .indicator {
-    height: 2.75rem;
+  .nav {
+    --nav-h: 2.75rem;
+  }
+  /* Cápsula achatada (3.375rem − 2 × 0.5rem de respiro): os links e o destaque encolhem
+     junto, senão o destaque da seção vaza pela borda. */
+  .header[data-scrolled] .nav {
+    --nav-h: 2.25rem;
+  }
+  .header[data-scrolled] .search,
+  .header[data-scrolled] .lang {
+    height: 2.25rem;
+  }
+  .header[data-scrolled] .cta {
+    --btn-h: 2.25rem;
   }
   .navLink {
     padding: 0 0.95rem;
