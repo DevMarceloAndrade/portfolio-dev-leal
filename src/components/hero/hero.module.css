@@ -486,33 +486,10 @@
   text-shadow: none;
 }
 
-/* Fase "sem cara de IA" (r2): o nome saiu do gradiente lima→ciano→azul (o tratamento de
-   mil templates) e ficou branco sólido. O acento lima mora num detalhe só: o cursor-bloco
-   depois de "Leal", o mesmo do favicon, do header e das OGs. Pisca 4 vezes e fica aceso
-   (sem movimento permanente na periferia); só opacity, em steps. */
+/* Fase "sem cara de IA" (r2): o nome saiu do gradiente lima→ciano→azul e ficou branco
+   sólido, sem cursor-bloco ao lado (pedido do autor: o bloco lima pesava demais no título). */
 .nameTail {
   white-space: nowrap;
-}
-
-/* Bloco quadrado na linha de base, como no favicon (o cursor tem ~4/7 da altura do ">"). */
-.nameCaret {
-  display: inline-block;
-  width: 0.4em;
-  height: 0.4em;
-  margin-left: 0.08em;
-  vertical-align: baseline;
-  background: var(--lime);
-  animation: name-caret 1.1s steps(1, end) 0.4s 4;
-}
-
-@keyframes name-caret {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
 }
 
 .scramble {

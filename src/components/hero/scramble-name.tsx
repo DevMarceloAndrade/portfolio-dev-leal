@@ -113,7 +113,7 @@ export function ScrambleName({ text }: { text: string }) {
         {display[i] ? <span className={styles.glyph} data-g={display[i]} aria-hidden="true" /> : null}
       </span>
     );
-  // A última palavra e o cursor-bloco não se separam na quebra ("Marcelo / Leal▮").
+  // A última palavra fica inteira na quebra ("Marcelo / Leal").
   const tailAt = chars.lastIndexOf(" ") + 1;
 
   return (
@@ -121,7 +121,6 @@ export function ScrambleName({ text }: { text: string }) {
       {chars.slice(0, tailAt).map((ch, i) => cell(ch, i))}
       <span className={styles.nameTail}>
         {chars.slice(tailAt).map((ch, i) => cell(ch, tailAt + i))}
-        <span className={styles.nameCaret} aria-hidden="true" />
       </span>
     </span>
   );
