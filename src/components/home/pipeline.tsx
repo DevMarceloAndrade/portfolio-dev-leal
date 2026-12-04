@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { usePrefersReducedMotion } from "@/components/fx";
 import { AGENT_FOCUS_EVENT, agentKey, type AgentFocusDetail } from "./agent-rail";
 import { Glyph } from "@/components/icons";
+import { AutoToggle } from "@/components/showcase/auto-toggle";
 import styles from "./method.module.css";
 
 type Step = { number: string; title: string; role: string; agents?: string[] };
@@ -18,8 +19,6 @@ type Props = {
   pauseLabel: string;
   playLabel: string;
   /** Rótulos curtos do mesmo botão, abaixo de sm. */
-  pauseShort: string;
-  playShort: string;
   /** Texto para leitor de tela no passo aceso pelo agente escolhido. */
   agentHere: string;
   /** Aviso quando o agente escolhido não entrou em nenhum passo ({name}). */
@@ -43,8 +42,6 @@ export function Pipeline({
   stepOf,
   pauseLabel,
   playLabel,
-  pauseShort,
-  playShort,
   agentHere,
   agentNotHere,
   agentNotHereBody,
@@ -137,7 +134,6 @@ export function Pipeline({
       <div className="relative" data-dim={notHere || undefined}>
         <div className={`${styles.track} hidden sm:block`} aria-hidden="true">
           <div className={styles.fill} style={{ transform: `scaleX(${n > 1 ? active / (n - 1) : 1})` }} />
-          {reduced ? null : [0, 1, 2].map((i) => <span key={i} className={styles.pulse} style={{ ["--i" as string]: i }} />)}
         </div>
         <div
           role="tablist"
@@ -162,7 +158,7 @@ export function Pipeline({
                 data-done={i < active}
                 data-agent={lit || undefined}
                 onClick={() => select(i)}
-                className={`${styles.tab} group flex flex-col items-center gap-3 rounded-card py-1 text-center focus-visible:outline-none`}
+                className={`${styles.tab} group flex flex-col items-center gap-3 rounded-md py-1 text-center focus-visible:outline-none`}
               >
                 <span className={styles.node}>
                   <span className={styles.ring} aria-hidden="true" />
@@ -190,28 +186,17 @@ export function Pipeline({
           {stepOf.replace("{n}", String(active + 1)).replace("{total}", String(n))}
         </p>
         {reduced ? null : (
-          <button
-            type="button"
+          <AutoToggle
+            paused={!auto}
+            pauseLabel={pauseLabel}
+            playLabel={playLabel}
             onClick={() => {
               // Voltar à troca automática só apaga o agente que estava fora do pipeline;
               // o realce de um agente do Foco continua (a bancada segue com ele marcado).
               if (!auto && notHere) setAgent(null);
               setAuto((a) => !a);
             }}
-            className="btn btn-secondary btn-sm"
-            aria-label={auto ? pauseLabel : playLabel}
-          >
-            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="currentColor">
-              {auto ? <path d="M4.5 3h2.2v10H4.5zM9.3 3h2.2v10H9.3z" /> : <path d="M5 3.2v9.6L12.6 8z" />}
-            </svg>
-            {/* No celular, o rótulo curto; o completo fica no aria-label. */}
-            <span className="sm:hidden" aria-hidden="true">
-              {auto ? pauseShort : playShort}
-            </span>
-            <span className="hidden sm:inline" aria-hidden="true">
-              {auto ? pauseLabel : playLabel}
-            </span>
-          </button>
+          />
         )}
       </div>
 
@@ -231,7 +216,7 @@ export function Pipeline({
                 <div
                   key={`fora-${agent.id}`}
                   ref={enter(12, 350)}
-                  className="rounded-card border border-dashed border-cyan/40 bg-cyan/[0.04] p-5 sm:p-7"
+                  className="rounded-md border border-dashed border-cyan/40 bg-cyan/[0.04] p-5 sm:p-7"
                 >
                   <p className="label-mono text-cyan">{agent.name}</p>
                   <p className="mt-3 font-display text-h3 font-semibold text-text">{agentNotHere.replace("{name}", agent.name)}</p>

@@ -14,7 +14,6 @@ import { CommandPalette } from "../command-palette";
 import { Terminal } from "../terminal/terminal";
 import { TerminalProvider } from "../terminal/terminal-provider";
 import { AnimationPauser } from "./animation-pauser";
-import { CursorGlow } from "./cursor-glow";
 import { CvWarmup } from "./cv-warmup";
 import { ScrollCalm } from "./scroll-calm";
 import { ProgressBar } from "./progress-bar";
@@ -23,7 +22,7 @@ import { SiteHeader, type AlternateLink } from "./site-header";
 
 /**
  * Casca global de todas as páginas: provider do terminal/paleta, barra de
- * progresso, spotlight do cursor, header, overlays e rodapé. O <main> fica
+ * progresso, header, overlays e rodapé. O <main> fica
  * com cada página (PageShell). Usada pelo layout de [lang] e pelo
  * global-not-found (este sem boot).
  */
@@ -46,7 +45,6 @@ export function SiteChrome({ lang, children, boot = true }: { lang: Locale; chil
         {c.nav.skipToContent}
       </a>
       <ProgressBar label={s.progress} />
-      <CursorGlow />
       <AnimationPauser />
       <CvWarmup />
       <ScrollCalm />

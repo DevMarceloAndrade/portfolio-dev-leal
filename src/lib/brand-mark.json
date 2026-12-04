@@ -1,0 +1,40 @@
+{
+  "$comment": "Marca do site: o prompt '>' em escada de pixels e um bloco quadrado na linha de base (o cursor do terminal, que também é um nó do grafo), em lima sobre placa sólida de cantos cortados (chanfro de 1/16 do lado) com um aro fino um tom acima da placa. UM desenho só, na grade de 16: o favicon de 16 px é a própria grade (pixels16), e todos os outros tamanhos, o header (BrandMark) e as imagens OG (src/lib/og.tsx) desenham as mesmas formas em vetor (scripts/brand/build-icons.mjs). Hinting por tamanho só no aro: 1 px da grade a 16 px; 1/32 do lado acima disso.",
+  "grid": 16,
+  "chamfer": 1,
+  "plate": "#0a0c14",
+  "ring": "#4a4d5c",
+  "ink": "#c6ff3d",
+  "platePath": "M1 0H15L16 1V15L15 16H1L0 15V1Z",
+  "ringPath": "M1 0H15L16 1V15L15 16H1L0 15V1ZM1.2071 0.5L14.7929 0.5L15.5 1.2071L15.5 14.7929L14.7929 15.5L1.2071 15.5L0.5 14.7929L0.5 1.2071Z",
+  "ringPath16": "M1 0H15L16 1V15L15 16H1L0 15V1ZM1.4142 1L14.5858 1L15 1.4142L15 14.5858L14.5858 15L1.4142 15L1 14.5858L1 1.4142Z",
+  "chevron": "M3 5h2v1h-2zM4 6h2v1h-2zM5 7h2v1h-2zM6 8h2v1h-2zM5 9h2v1h-2zM4 10h2v1h-2zM3 11h2v1h-2z",
+  "cursor": {
+    "x": 10,
+    "y": 8,
+    "width": 4,
+    "height": 4
+  },
+  "pixels16": {
+    "$comment": "Camada de 16 px desenhada à mão (fonte da geometria): '>' de 2 px em diagonais de 45° exatas com vértice de 1 linha (linha 8), cursor 4×4 na linha de base do '>' (linhas 8–11), placa com cantos cortados em 1 px e aro opaco de 1 px um tom acima da placa. '.' placa, '#' aro, 'x' lima, ' ' transparente.",
+    "ring16": "#4a4d5c",
+    "rows": [
+      " ############## ",
+      "#..............#",
+      "#..............#",
+      "#..............#",
+      "#..............#",
+      "#..xx..........#",
+      "#...xx.........#",
+      "#....xx........#",
+      "#.....xx..xxxx.#",
+      "#....xx...xxxx.#",
+      "#...xx....xxxx.#",
+      "#..xx.....xxxx.#",
+      "#..............#",
+      "#..............#",
+      "#..............#",
+      " ############## "
+    ]
+  }
+}

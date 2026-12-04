@@ -8,11 +8,9 @@
   position: relative;
   padding: 1rem;
   border: 1px solid rgb(44 229 255 / 0.25);
-  border-radius: var(--radius-panel);
-  background:
-    radial-gradient(80% 60% at 50% 0%, rgb(44 229 255 / 0.08), transparent 70%),
-    rgb(10 12 20 / 0.82);
-  box-shadow: 0 40px 80px -40px rgb(44 229 255 / 0.35);
+  border-radius: var(--radius-lg);
+  background: rgb(10 12 20 / 0.82);
+  box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.85);
 }
 
 @media (min-width: 640px) {
@@ -28,7 +26,7 @@
   margin-bottom: 1rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-3);
 }
@@ -36,9 +34,8 @@
 .titleDot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-dot);
   background: var(--cyan);
-  box-shadow: var(--glow-cyan);
 }
 
 .canvas {
@@ -113,7 +110,7 @@
   padding: 0.35rem 0.55rem 0.45rem;
   overflow: hidden;
   border: 1px solid rgb(148 163 255 / 0.24);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background: rgb(15 18 32 / 0.92);
   text-align: left;
   cursor: pointer;
@@ -215,7 +212,7 @@
   right: 2rem;
   bottom: 0.3rem;
   height: 2px;
-  border-radius: 2px;
+  border-radius: 0;
   background: rgb(148 163 255 / 0.12);
 }
 
@@ -253,7 +250,7 @@
   height: 100%;
   padding: 0.5rem 0.65rem;
   border: 1px solid rgb(148 163 255 / 0.24);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background: rgb(15 18 32 / 0.9);
   text-align: left;
 }

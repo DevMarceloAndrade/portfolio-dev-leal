@@ -8,6 +8,7 @@ import { useTerminal } from "../terminal/terminal-provider";
 import styles from "./site-header.module.css";
 import { Arrow, Glyph } from "@/components/icons";
 import { IntentLink } from "@/components/intent-link";
+import { BrandMark } from "@/components/brand-mark";
 
 export type HeaderNavItem = { id: string; label: string; anchor: string; href: string };
 export type AlternateLink = { href: string; prefetch: boolean };
@@ -234,10 +235,7 @@ export function SiteHeader(props: SiteHeaderProps) {
   const contactActive = isHome && active === contactAnchor;
   const brand = (
     <>
-      <span className={styles.mark} aria-hidden="true">
-        <span className={styles.markPrompt}>&gt;</span>
-        <span className={styles.markCaret} />
-      </span>
+      <BrandMark className={styles.mark} promptClassName={styles.markPrompt} caretClassName={styles.markCaret} />
       <span className={styles.name}>{name}</span>
     </>
   );
@@ -300,8 +298,10 @@ export function SiteHeader(props: SiteHeaderProps) {
               {strings.searchShort}
             </span>
             <span className={styles.kbd} aria-hidden="true">
-              <kbd>{isMac ? "⌘" : "Ctrl"}</kbd>
-              <kbd>K</kbd>
+              {/* Cápsula estreita (1024): um kbd só, na notação de terminal (^K / ⌘K). */}
+              <kbd className={styles.kbdPair}>{isMac ? "⌘" : "Ctrl"}</kbd>
+              <kbd className={styles.kbdPair}>K</kbd>
+              <kbd className={styles.kbdOne}>{isMac ? "⌘K" : "^K"}</kbd>
             </span>
           </button>
 

@@ -57,8 +57,6 @@ export type HomeUiStrings = {
     gateReplay: string;
     autoplayPause: string;
     autoplayPlay: string;
-    autoplayPauseShort: string;
-    autoplayPlayShort: string;
   };
   stack: { marqueeLabel: string; context: string; pause: string; resume: string };
   trajectory: { now: string; milestone: [string, string]; marks: string; /** Contagem do ano com cargo em andamento: "{n}" = projetos próprios. */ nestedCount: string; /** Rótulos dos dois níveis da lista de frentes na empresa. */ featured: string; teams: string; ruler: string; /** Rótulo de quando, para etapas cujo período é só o ano do grupo. */ when: Record<string, string>; /** Nome curto de cada etapa (chips de marcos). */ short: Record<string, string>; /** Linha do ecossistema de IA na régua. */ eco: string; ecoPeriod: string; /** Números do ecossistema no card de destaque (todos da especificação). */ ecoStats: { value: string; label: string }[]; /** Números dos mapas de código (segunda coluna do card): mesma anatomia da primeira. */ mapStats?: { value: string; label: string }[]; /** Célula de resumo que fecha a grade "Nos times". */ teamsSummary?: { label: string; text: string; tags: string[] } };
@@ -110,8 +108,6 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       gateReplay: "Rodar de novo",
       autoplayPause: "Pausar a troca automática",
       autoplayPlay: "Retomar a troca automática",
-      autoplayPauseShort: "Pausar",
-      autoplayPlayShort: "Retomar",
     },
     stack: { marqueeLabel: "Tecnologias citadas abaixo", context: "Onde usei", pause: "Pausar faixa", resume: "Retomar faixa" },
     trajectory: { now: "atual", milestone: ["etapa", "etapas"], marks: "projetos próprios no ano", nestedCount: "1 cargo + {n} projetos próprios", featured: "Destaque: o ecossistema de IA", teams: "Nos times", ruler: "Duração de cada etapa, de 2023 a 2026 (2026 em escala ampliada) · lima: em andamento · branco: a etapa em leitura", when: {}, short: { sga: "SGA", foco: "Foco", mapa: "Mapa" }, eco: "Ecossistema de IA (memória + mapas)", ecoPeriod: "jul 2026 – hoje", ecoStats: [{ value: "7", label: "agentes" }], mapStats: [{ value: "≈67×", label: "menos tokens" }, { value: "8", label: "adaptadores" }], teamsSummary: { label: "Notas fiscais · nos dois lados", text: "NFC-e no app de pedidos da empresa e NFS-e no Foco, meu projeto próprio (em homologação).", tags: ["NFC-e", "NFS-e", "fiscal"] } },
@@ -161,8 +157,6 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       gateReplay: "Run again",
       autoplayPause: "Pause auto-advance",
       autoplayPlay: "Resume auto-advance",
-      autoplayPauseShort: "Pause",
-      autoplayPlayShort: "Resume",
     },
     stack: { marqueeLabel: "Technologies mentioned below", context: "Where I used it", pause: "Pause ticker", resume: "Resume ticker" },
     trajectory: { now: "now", milestone: ["role", "roles"], marks: "side projects this year", nestedCount: "1 job + {n} side projects", featured: "Highlight: the AI ecosystem", teams: "On the teams", ruler: "How long each stage ran, 2023 to 2026 (2026 zoomed in) · lime: ongoing · white: the stage you are reading", when: {}, short: { sga: "SGA", foco: "Foco", mapa: "Map" }, eco: "AI ecosystem (memory + maps)", ecoPeriod: "Jul 2026 – now", ecoStats: [{ value: "7", label: "agents" }], mapStats: [{ value: "≈67×", label: "fewer tokens" }, { value: "8", label: "adapters" }], teamsSummary: { label: "Tax invoices · on both sides", text: "NFC-e in the company's restaurant ordering app, and NFS-e in Foco, my own project (in staging).", tags: ["NFC-e", "NFS-e", "tax"] } },

@@ -491,7 +491,7 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
               type="button"
               onClick={closePalette}
               aria-label={s.closeLabel}
-              className={`${styles.touchOnly} -mr-2 h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-2 hover:text-text`}
+              className={`${styles.touchOnly} -mr-2 h-11 w-11 shrink-0 items-center justify-center rounded-sm text-text-2 hover:text-text`}
             >
               <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                 <path d="m4 4 8 8M12 4l-8 8" />
@@ -522,7 +522,7 @@ export function CommandPaletteClient({ data }: { data: PaletteData }) {
                     aria-selected={i === current}
                     onMouseMove={() => i !== current && setActive(i)}
                     onClick={() => choose(i)}
-                    className={`${styles.option} flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-small text-text-2`}
+                    className={`${styles.option} flex cursor-pointer items-center gap-3 rounded-sm px-3 py-2.5 text-small text-text-2`}
                   >
                     <span className={`w-6 shrink-0 text-center text-[12px] ${item.tone}`} aria-hidden="true">
                       {item.glyph}

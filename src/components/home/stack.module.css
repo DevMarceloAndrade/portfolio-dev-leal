@@ -1,82 +1,35 @@
-/* A faixa girada com dois marquees: pintura contida nela (nada de fora repinta junto). */
-.band {
-  contain: paint;
-}
-
-.track:hover,
-.band[data-paused] .track {
-  animation-play-state: paused;
-}
-
-.pause {
-  color: var(--text-3);
-}
-
-.word {
-  display: flex;
-  align-items: center;
-  gap: 2.5rem;
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: rgb(238 240 255 / 0.88);
-  transition:
-    color 0.2s,
-    text-shadow 0.25s;
-}
-
-.track:hover .word:hover {
-  color: var(--text);
-  text-shadow: 0 0 28px color-mix(in srgb, var(--cyan) 45%, transparent);
-}
-
-/* Separador entre os termos: decorativo, fora da árvore de acessibilidade. */
-.word::after {
-  content: "✦";
-  content: "✦" / "";
-  font-family: var(--font-sans);
-  font-size: 1.5rem;
-  font-weight: 400;
-  letter-spacing: normal;
-  /* Separador com ritmo (r4: pequeno e apagado demais entre nomes de 64 px). */
-  color: var(--violet-text);
-  text-shadow: none;
-}
-
-/* Cards neutros: o acento (ciano) só aparece no hover/foco, igual para os seis. */
-.card {
-  transition: border-color 0.25s;
-}
-.card:hover,
-.card:focus-within {
-  border-color: color-mix(in srgb, var(--cyan) 45%, transparent);
-}
-.num {
+/* Linhas da lista: o acento (ciano) só aparece no hover/foco, no nome do grupo. */
+.term {
   transition: color 0.25s;
 }
-.card:hover .num,
-.card:focus-within .num {
+.row:hover .term,
+.row:focus-within .term {
   color: var(--cyan);
 }
 
-.chip {
-  padding: 0.3rem 0.7rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: rgb(238 240 255 / 0.03);
+/* Termos numa linha mono sem moldura, separados por " / " (como num lockfile). No celular
+   vêm antes do contexto recolhido; no desktop, embaixo do parágrafo (r2: o texto corrido
+   ficou numa cor só, sem palavra-chave realçada a cada três palavras). */
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-2);
-  transition:
-    box-shadow 0.2s,
-    border-color 0.2s;
-}
-
-.chip:hover {
-  border-color: color-mix(in srgb, var(--cyan) 60%, transparent);
+  font-size: 0.8125rem;
   color: var(--text);
+}
+@media (min-width: 768px) {
+  .terms {
+    order: 2;
+    margin-top: 0.85rem;
+    color: var(--text-2);
+  }
+}
+.terms li:not(:last-child)::after {
+  content: "/";
+  content: "/" / "";
+  margin-inline: 0.5rem;
+  color: var(--text-3);
 }
 
 .details summary {
@@ -92,17 +45,4 @@
 }
 .details[open] .chev {
   transform: rotate(90deg);
-}
-
-/* Movimento reduzido: a faixa já está parada; o botão não tem função. */
-@media (prefers-reduced-motion: reduce) {
-  .pause {
-    display: none;
-  }
-}
-
-/* Pausada: o mesmo realce do .btn-ghost ativo (o estado vai no rótulo "Retomar", sem aria-pressed). */
-.pause[data-paused] {
-  color: var(--text);
-  background: rgb(148 163 255 / 0.12);
 }

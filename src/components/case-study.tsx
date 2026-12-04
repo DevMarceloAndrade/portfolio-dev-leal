@@ -3,9 +3,11 @@ import type { CSSProperties, ReactNode } from "react";
 import { content } from "@/content";
 import { figureImages } from "@/content/figures";
 import { pagesUi } from "@/content/pages-ui";
+import { seo } from "@/content/seo";
 import type { CaseId, CaseStudy as CaseData, Figure as FigureData, Paragraph } from "@/content/types";
 import { getPath, type Locale } from "@/lib/i18n";
 import { Adr } from "./adr";
+import { CaseGraph } from "./case-graph";
 import { CaseToc } from "./case-toc";
 import { Diagram } from "./diagram";
 import { Figure, figureDisplay } from "./figure";
@@ -78,7 +80,7 @@ function CaseSection({
           Reveal próprio, mas cada bloco animado virava uma camada rasterizada inteira no
           quadro em que entrava: era a maior parte dos quadros > 50 ms na rolagem do estudo. */}
       <Reveal variant={reveal} duration={0.6} amount={0.2}>
-        <SectionHeading label={`${String(number).padStart(2, "0")} /`} title={label} titleId={`${id}-titulo`} size="h1" />
+        <SectionHeading label={`[${String(number).padStart(2, "0")}]`} title={label} titleId={`${id}-titulo`} size="h1" />
       </Reveal>
       <div className="mt-10 md:mt-12">{children}</div>
     </section>
@@ -111,7 +113,7 @@ function ParagraphCard({
 }) {
   return (
     <li
-      className={`group grid gap-x-5 gap-y-2 rounded-card border border-border bg-surface/40 p-5 transition-[border-color,background-color] duration-300 hover:border-violet/50 hover:bg-surface/80 md:p-6 ${compact ? "content-start" : "sm:grid-cols-[2.5rem_minmax(0,1fr)]"} ${className}`}
+      className={`group grid gap-x-5 gap-y-2 rounded-md border border-border bg-surface/40 p-5 transition-[border-color,background-color] duration-300 hover:border-violet/50 hover:bg-surface/80 md:p-6 ${compact ? "content-start" : "sm:grid-cols-[2.5rem_minmax(0,1fr)]"} ${className}`}
     >
       {n !== undefined ? (
         <span aria-hidden="true" className="font-mono text-small text-violet-text tabular transition-colors group-hover:text-lime">
@@ -180,7 +182,7 @@ function Paragraphs({ items, moreLabel }: { items: Paragraph[]; moreLabel?: stri
     <div className="space-y-10">
       {groups.map((g, gi) => (
         <div key={g.layer}>
-          <h3 className="flex items-center gap-3 font-mono text-label tracking-[0.08em] uppercase">
+          <h3 className="flex items-center gap-3 font-mono text-label tracking-[0.05em] uppercase">
             <span className="text-text-3 tabular">{String(gi + 1).padStart(2, "0")}</span>
             <span className="text-violet-text">{g.layer}</span>
             <span aria-hidden="true" className="h-px flex-1 bg-border" />
@@ -318,7 +320,7 @@ function HeadlineStats({ headline, methodLabel }: { headline: NonNullable<CaseDa
         ))}
       </dl>
       <p className="mt-3 font-mono text-label leading-relaxed text-text-3">
-        <span className="uppercase tracking-[0.08em]">{methodLabel}:</span> {headline.method}
+        <span className="text-text-3/80">{"// "}{methodLabel.toLowerCase()}:</span> {headline.method}
       </p>
     </div>
   );
@@ -368,7 +370,24 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
       <MapaVisual lang={lang} />
     ) : null;
 
-  const heroVisual = id === "community-memory" ? <EcosystemHero lang={lang} /> : null;
+  // Ecossistema: o diagrama vivo. Foco e Mapa: a constelação da OG com o nó do estudo aceso
+  // (só no desktop; no celular a dobra fica com título e resumo).
+  const heroVisual =
+    id === "community-memory" ? (
+      <div className="mt-10 lg:mt-14">
+        <EcosystemHero lang={lang} />
+      </div>
+    ) : (
+      <div className="hidden lg:mt-14 lg:block lg:w-full lg:max-w-[24rem] lg:justify-self-end">
+        <CaseGraph
+          id={id}
+          slug={c.cases[id].slug}
+          path={`~/${c.paths.workSegment}/${c.cases[id].slug}`}
+          metric={seo[lang].cases[id].ogMetric}
+          label={seo[lang].cases[id].ogAlt}
+        />
+      </div>
+    );
 
   const toc: [CaseSectionKey, boolean][] = [
     ["problem", true],
@@ -401,19 +420,8 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
     <article aria-labelledby="estudo-titulo">
       {/* Cabeçalho */}
       <header className={styles.hero}>
-        <div aria-hidden="true" className={styles.heroBg}>
-          <div className={styles.orbA} />
-          <div className={styles.orbB} />
-          <div className="absolute inset-x-[-20%] bottom-0 h-[55%] overflow-hidden">
-            <div className="grid-floor absolute inset-0" />
-          </div>
-        </div>
-        {/* Ecossistema: a miniatura viva do diagrama ocupa o lugar do número contornado. */}
-        {heroVisual ? null : (
-          <span aria-hidden="true" className={`text-outline ${styles.bigNum}`}>
-            {String(index).padStart(2, "0")}
-          </span>
-        )}
+        {/* Textura plana e discreta (a grade do Método), sem o piso em perspectiva. */}
+        <div aria-hidden="true" className={`${styles.heroBg} grid-bg opacity-60`} />
 
         <div className="container-page relative">
           <IntentLink
@@ -429,11 +437,8 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
 
           <div className={heroVisual ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-center lg:gap-x-12" : undefined}>
           <div className="min-w-0">
-          <p className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-label tracking-[0.08em] uppercase md:mt-14">
-            <span className="inline-flex items-center gap-2 text-lime">
-              <span className="size-2 rounded-full bg-lime shadow-glow-lime animate-pulse-glow" aria-hidden="true" />
-              {h.kicker}
-            </span>
+          <p className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-label tracking-[0.05em] uppercase md:mt-14">
+            <span className="text-lime">{h.kicker}</span>
             <span className="text-text-3" aria-hidden="true">
               {x.caseOf(index, c.caseOrder.length)}
             </span>
@@ -456,7 +461,7 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
             })()}
           </p>
           </div>
-          {heroVisual ? <div className="mt-10 lg:mt-14">{heroVisual}</div> : null}
+          {heroVisual}
           </div>
 
           <Marginalia
@@ -584,7 +589,8 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
                   <span aria-hidden="true">git log --oneline · </span>
                   {x.adrLog(data.decisions.length - OPEN_ADRS)}
                 </p>
-                <div className="mt-4 space-y-2">
+                {/* Log com fios entre as linhas, não caixas empilhadas. */}
+                <div className="mt-4 divide-y divide-border border-y border-border">
                   {data.decisions.slice(OPEN_ADRS).map((d, j) => (
                     <Adr
                       key={d.id}
@@ -633,7 +639,7 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
           ) : null}
 
           <CaseSection {...section("next")}>
-            <SpotlightCard color="var(--lime)" className="group relative overflow-clip rounded-panel gradient-border [overflow-clip-margin:1px]">
+            <SpotlightCard color="var(--lime)" className="group relative overflow-clip rounded-lg border border-border-strong bg-surface [overflow-clip-margin:1px]">
               <PanBorder />
               <Link
                 href={getPath(data.next.caseId, lang)}
@@ -655,7 +661,7 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
                 <Magnetic strength={0.4}>
                   <span
                     aria-hidden="true"
-                    className="flex size-16 items-center justify-center rounded-full border border-border-strong bg-bg text-h2 text-lime transition-[transform,box-shadow,border-color] duration-300 group-hover:border-lime group-hover:shadow-glow-lime md:size-20"
+                    className="flex size-16 items-center justify-center rounded-sm border border-border-strong bg-bg text-h2 text-lime transition-[transform,border-color] duration-300 group-hover:border-lime md:size-20"
                   >
                     <Arrow size={28} />
                   </span>
@@ -678,7 +684,7 @@ function DataTableView({ table, label, id }: { table: NonNullable<CaseData["tabl
   return (
     <div className="mt-16">
       <p id={`${id}-legenda`} className="mb-4 max-w-measure text-small text-text-2">
-        <span className="font-mono text-label tracking-[0.08em] text-cyan uppercase">{label} 01</span>
+        <span className="font-mono text-label tracking-[0.05em] text-cyan uppercase">{label} 01</span>
         <span aria-hidden="true" className="text-text-3">
           {" // "}
         </span>
@@ -688,7 +694,7 @@ function DataTableView({ table, label, id }: { table: NonNullable<CaseData["tabl
           há mais tabela (some no fim da rolagem, via scroll-timeline). */}
       <div className={styles.tableWrap}>
       <div
-        className={`${styles.tableScroll} overflow-x-auto rounded-card border border-border bg-bg-2/80`}
+        className={`${styles.tableScroll} overflow-x-auto rounded-md border border-border bg-bg-2/80`}
         tabIndex={0}
         role="group"
         aria-labelledby={`${id}-legenda`}
@@ -731,9 +737,9 @@ function DataTableView({ table, label, id }: { table: NonNullable<CaseData["tabl
                       >
                         {i === reductionCol && ratios[r] ? (
                           <span className="inline-flex items-center justify-end gap-3">
-                            <span aria-hidden="true" className="relative h-1.5 w-20 overflow-hidden rounded-full bg-border">
+                            <span aria-hidden="true" className="relative h-1.5 w-20 overflow-hidden bg-border">
                               <span
-                                className="absolute inset-y-0 left-0 rounded-full gradient-bg"
+                                className="absolute inset-y-0 left-0 bg-lime"
                                 style={{ width: `${Math.max(4, (Math.log10(ratios[r]!) / maxLog) * 100)}%` }}
                               />
                             </span>

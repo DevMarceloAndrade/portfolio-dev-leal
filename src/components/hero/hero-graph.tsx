@@ -8,6 +8,7 @@ import type { GraphEngine } from "./graph-engine";
 import { ZOOM_MAX, ZOOM_MAX_EXPLORE, ZOOM_MIN } from "./graph-engine";
 import { hasWebGL, loadRecords } from "./graph-source";
 import { onScrollState } from "@/lib/scroll-state";
+import { clickQuery } from "@/lib/map/click-query";
 import styles from "./hero.module.css";
 
 export type HeroGraphStrings = {
@@ -126,48 +127,6 @@ function whenReady(mobile: boolean, cb: () => void): () => void {
   };
 }
 
-
-/** Segmentos que não dizem nada sozinhos: dinâmicos, grupos, índice, layout. */
-const GENERIC_TERM = /^(\[.*\]|\(.*\)|\+.*|_.*|id|index|page|layout|default|src|app|lib)$/i;
-
-/** Último segmento com sentido de um caminho ("/resumos-do-mes/[id]" → "resumos-do-mes"). */
-function pathTerm(p: string): string {
-  const segs = p
-    .split("/")
-    .map((s) => s.replace(/\.(tsx?|jsx?|md|json)$/i, "").trim())
-    .filter((s) => s && !GENERIC_TERM.test(s));
-  return segs.pop() ?? "";
-}
-
-/**
- * Texto curto para a consulta do clique: o eco no terminal cabe numa linha e o termo
- * tem de puxar vizinhos de verdade. Rota usa o último segmento estático; fato com
- * etiqueta em caixa alta ("PAGE | /empresa/[id]/demonstracoes/[ano] | …") usa o campo
- * seguinte; fato em frase usa o trecho antes do "—". Sobrou um termo genérico? Vale o
- * caminho do arquivo. O nó clicado vai junto como `pin` e fica no topo de qualquer jeito.
- */
-function clickQuery(n: { key: string; path: string }): string {
-  const fields = n.key.split(" | ").map((f) => f.trim()).filter(Boolean);
-  let head = fields[0] ?? n.key;
-  if (/^[A-Z_]+$/.test(head) && fields.length > 1) head = fields[1];
-  head = head.split(" — ")[0].split(" … ")[0].trim();
-  // "Demonstrações contábeis (app da equipe…)": o parêntese vira ruído quando cortado.
-  if (head.length > 32) head = head.replace(/\s*\(.*$/, "") || head;
-  let term = head.includes("/") ? pathTerm(head) : head;
-  // Frase longa de fato: o arquivo que ela cita puxa vizinhos melhor que as primeiras palavras.
-  if (term.length > 32) {
-    const file = n.key.match(/src\/[\w\-/()[\].]+\.[a-z]+/)?.[0];
-    if (file) term = pathTerm(file) || term;
-  }
-  if (!term || GENERIC_TERM.test(term)) term = pathTerm(n.path) || head;
-  if (term.length <= 32) return term;
-  let out = "";
-  for (const w of term.split(/\s+/)) {
-    if ((out + " " + w).trim().length > 32) break;
-    out = (out + " " + w).trim();
-  }
-  return out || term.slice(0, 32);
-}
 
 /**
  * Grafo vivo do hero. Carrega o índice e o motor (three.js ou 2D) só depois

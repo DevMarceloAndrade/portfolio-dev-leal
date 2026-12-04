@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { content } from "@/content";
 import { homeUi } from "@/content/home-ui";
 import type { Locale } from "@/lib/i18n";
-import { Reveal, RevealItem, SpotlightCard } from "@/components/fx";
+import { Reveal, RevealItem } from "@/components/fx";
 import { Rich, SmartLink } from "@/components/smart-link";
 import { AgentRail } from "./agent-rail";
 import { GateRun } from "./gate-run";
@@ -12,7 +12,6 @@ import { SectionHead } from "./section-head";
 import styles from "./method.module.css";
 import { Glyph } from "@/components/icons";
 
-const ROLE_COLORS = ["rgb(124 92 255)", "rgb(44 229 255)", "rgb(198 255 61)"];
 const ROLE_TEXT = ["text-violet-text", "text-cyan", "text-lime"];
 
 export function MethodSection({ lang }: { lang: Locale }) {
@@ -31,7 +30,7 @@ export function MethodSection({ lang }: { lang: Locale }) {
           <Rich text={step.body} />
         </p>
         {step.artifact ? (
-          <p className="mt-5 inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-bg/70 px-3 py-2 font-mono text-[0.8rem] text-lime">
+          <p className="mt-5 inline-flex max-w-full items-center gap-2 rounded-sm border border-border bg-bg/70 px-3 py-2 font-mono text-[0.8rem] text-lime">
             <span aria-hidden="true" className="text-text-3">
               $
             </span>
@@ -39,14 +38,14 @@ export function MethodSection({ lang }: { lang: Locale }) {
           </p>
         ) : null}
         <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.75rem]">
-          <span className="uppercase tracking-[0.08em] text-text-3">{ui.method.stepAgents}:</span>
+          <span className="text-text-3">{ui.method.stepAgents}:</span>
           <span className="text-text">{step.role}</span>
           {step.agents?.length ? (
             <>
               <span aria-hidden="true" className="text-text-3">
                 ·
               </span>
-              <span className="uppercase tracking-[0.08em] text-text-3">{ui.method.stepWho}:</span>
+              <span className="text-text-3">{ui.method.stepWho}:</span>
               <span className="text-cyan">{step.agents.join(", ")}</span>
             </>
           ) : null}
@@ -54,7 +53,7 @@ export function MethodSection({ lang }: { lang: Locale }) {
       </div>
       {step.notes?.length ? (
         <div className="min-w-0 lg:col-span-5">
-          <p className="label-mono mb-4 text-text-2">{m.measuredLabel}</p>
+          <p className="label-comment mb-4">{m.measuredLabel}</p>
           <div className="space-y-6 border-l border-violet/40 pl-5">
             {step.notes.map((n) => (
               <MetricBlock key={n.value} metric={n} lang={lang} howLabel={ui.howMeasured} size="md" accentClass="text-text" />
@@ -64,13 +63,11 @@ export function MethodSection({ lang }: { lang: Locale }) {
       ) : step.outline?.length ? (
         // Passo sem números: o esqueleto do artefato ocupa a coluna da direita (sem metade vazia).
         <div className="min-w-0 lg:col-span-5">
-          <p className="label-mono mb-4 text-text-2">{ui.method.outlineLabel}</p>
-          <div className="overflow-hidden rounded-card border border-border bg-bg/70">
+          <p className="label-comment mb-4">{ui.method.outlineLabel}</p>
+          <div className="overflow-hidden rounded-md border border-border bg-bg/70">
             <p className="flex items-center gap-2 border-b border-border px-4 py-2.5 font-mono text-[0.75rem] text-text-3">
-              <span aria-hidden="true" className="flex gap-1.5">
-                <span className="size-2 rounded-full bg-border-strong" />
-                <span className="size-2 rounded-full bg-border-strong" />
-                <span className="size-2 rounded-full bg-border-strong" />
+              <span aria-hidden="true" className="text-lime">
+                {"~/"}
               </span>
               <span className="min-w-0 truncate">{step.artifact}</span>
             </p>
@@ -103,12 +100,10 @@ export function MethodSection({ lang }: { lang: Locale }) {
       id={anchor}
       aria-labelledby={titleId}
       className={`${styles.band} cv-auto relative overflow-hidden border-y border-border bg-bg-2 py-16 md:py-24`}
-      style={{ "--cv-h": "2380px", "--cv-h-t": "3025px", "--cv-h-m": "3910px" } as CSSProperties}
+      style={{ "--cv-h": "2350px", "--cv-h-t": "3010px", "--cv-h-m": "3820px" } as CSSProperties}
     >
       {/* Faixa full-bleed: grade, ruído e pulsos correndo pelas bordas. */}
       <div aria-hidden="true" className="grid-bg pointer-events-none absolute inset-0 opacity-70" />
-      <span aria-hidden="true" className={`${styles.edgePulse} top-0`} />
-      <span aria-hidden="true" className={`${styles.edgePulse} ${styles.edgePulseReverse} bottom-0`} />
       <div className="container-page relative">
         <SectionHead heading={m.heading} titleId={titleId} variant="left" accent="violet-text" highlight={lang === "en" ? "agents" : "agentes"} />
         {/* A bancada de agentes vem logo abaixo do título: é a peça-assinatura da seção. */}
@@ -121,7 +116,9 @@ export function MethodSection({ lang }: { lang: Locale }) {
         </Reveal>
 
         <Reveal variant="up" className="mt-8">
-          <div className="rounded-panel border border-border bg-surface/60 p-5 sm:p-8 lg:p-10">
+          {/* Sem cartão em volta (máx. 2 níveis de borda): um fio no topo separa o passo a passo,
+              e o frame do artefato é a única moldura lá dentro. */}
+          <div className="border-t border-border pt-8 sm:pt-10">
             <Pipeline
               steps={m.steps.map((s) => ({ number: s.number, title: s.title, role: s.role, agents: s.agents }))}
               agentHere={ui.method.agentHere}
@@ -134,8 +131,6 @@ export function MethodSection({ lang }: { lang: Locale }) {
               stepOf={ui.method.stepOf}
               pauseLabel={ui.method.autoplayPause}
               playLabel={ui.method.autoplayPlay}
-              pauseShort={ui.method.autoplayPauseShort}
-              playShort={ui.method.autoplayPlayShort}
             />
           </div>
         </Reveal>
@@ -143,18 +138,14 @@ export function MethodSection({ lang }: { lang: Locale }) {
         <div className="mt-14 grid gap-8 lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-6">
             <Reveal variant="clip">
-              <h3 className="label-mono text-text-2">{ui.method.rolesTitle}</h3>
+              <h3 className="block-title">{ui.method.rolesTitle}</h3>
             </Reveal>
-            <Reveal as="ul" variant="left" stagger={0.1} className="mt-4 space-y-3">
+            {/* Lista com fios, não caixas empilhadas: o nome do papel em cor já separa um do outro. */}
+            <Reveal as="ul" variant="left" stagger={0.1} className="mt-4 divide-y divide-border border-y border-border">
               {m.roles.map((r, i) => (
-                <RevealItem as="li" key={r.who} variant="left">
-                  <SpotlightCard
-                    color={ROLE_COLORS[i % 3]}
-                    className="rounded-card border border-border bg-bg-2/70 p-5 transition-colors hover:border-border-strong"
-                  >
-                    <p className={`font-display text-h3 font-semibold ${ROLE_TEXT[i % 3]}`}>{r.who}</p>
-                    <p className="mt-1 text-text-2">{r.does}</p>
-                  </SpotlightCard>
+                <RevealItem as="li" key={r.who} variant="left" className="py-4">
+                  <p className={`font-display text-h3 font-semibold ${ROLE_TEXT[i % 3]}`}>{r.who}</p>
+                  <p className="mt-1 text-text-2">{r.does}</p>
                 </RevealItem>
               ))}
             </Reveal>

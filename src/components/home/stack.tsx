@@ -2,9 +2,8 @@ import type { CSSProperties } from "react";
 import { content } from "@/content";
 import { homeUi } from "@/content/home-ui";
 import type { Locale } from "@/lib/i18n";
-import { Reveal, RevealItem, SpotlightCard } from "@/components/fx";
+import { Reveal, RevealItem } from "@/components/fx";
 import { SectionHead } from "./section-head";
-import { MarqueePause } from "./marquee-pause";
 import styles from "./stack.module.css";
 
 /** Tecnologias entre crases nos textos, sem repetição. */
@@ -18,54 +17,9 @@ function terms(bodies: string[]) {
   return out;
 }
 
-/** Texto corrido sem pílulas: as tecnologias só ganham cor (as etiquetas vêm embaixo). */
+/** Texto corrido numa cor só: as crases do conteúdo só marcam os termos da linha mono. */
 function StackText({ text }: { text: string }) {
-  return (
-    <>
-      {text.split("`").map((part, i) =>
-        i % 2 === 1 ? (
-          <span key={i} className="text-text">
-            {part}
-          </span>
-        ) : (
-          part
-        ),
-      )}
-    </>
-  );
-}
-
-// Grade rígida no desktop: duas colunas iguais nas três linhas (as larguras alternadas
-// 5/7 e 7/5 liam como acaso, com o card de Infra alto e estreito). A altura casa por linha.
-const SPANS = ["lg:col-span-6"];
-/** Convenção de arquivo, não tecnologia: fica só como etiqueta do card, fora da faixa gigante. */
-const NOT_IN_BAND = /^[a-z][\w-]*\.(ts|tsx|mjs)$/;
-// Um acento só (ciano, no hover) para todos os grupos: a seção vem logo depois
-// da Trajetória dessaturada e não pode virar arco-íris (mesma regra do SectionHead).
-const SPOT = "rgb(44 229 255)";
-
-function Marquee({ items, reverse, label }: { items: string[]; reverse?: boolean; label?: string }) {
-  const row = (hidden: boolean) => (
-    <ul className="flex shrink-0 items-center gap-10 pr-10" aria-hidden={hidden || undefined} aria-label={hidden ? undefined : label}>
-      {/* Um nó por termo (o ✦ vem do CSS): a faixa repete tudo duas vezes. */}
-      {items.map((t) => (
-        <li key={t} className={styles.word}>
-          {t}
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <div className="flex overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
-      <div
-        className={`${styles.track} flex w-max animate-marquee`}
-        style={reverse ? { animationDirection: "reverse" } : undefined}
-      >
-        {row(false)}
-        {row(true)}
-      </div>
-    </div>
-  );
+  return <>{text.replaceAll("`", "")}</>;
 }
 
 export function StackSection({ lang }: { lang: Locale }) {
@@ -74,65 +28,53 @@ export function StackSection({ lang }: { lang: Locale }) {
   const ui = homeUi[lang];
   const anchor = c.sectionAnchors.stack;
   const titleId = `${anchor}-titulo`;
-  const all = terms(s.groups.map((g) => g.body)).filter((t) => !NOT_IN_BAND.test(t));
-  const half = Math.ceil(all.length / 2);
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-hidden bg-bg-2 py-16 md:py-24" style={{ "--cv-h": "1650px", "--cv-h-t": "2375px", "--cv-h-m": "1975px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-hidden bg-bg-2 py-16 md:py-24" style={{ "--cv-h": "1115px", "--cv-h-t": "1460px", "--cv-h-m": "1450px" } as CSSProperties}>
       {/* Emenda com a seção anterior (fundo mais escuro): degradê, sem corte reto. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-bg to-transparent" />
       <div className="container-page relative">
-        {/* A seção abre com o marquee: o título fica para leitores de tela, e o eyebrow encosta
-            na faixa (mt menor) e funciona como legenda dela. */}
-        <SectionHead heading={s.heading} titleId={titleId} accent="cyan" hideTitle numeral={false} />
-      </div>
-
-      <div id={`${anchor}-faixa`} className={`${styles.band} mt-8 md:mt-10 -rotate-2 space-y-3 border-y border-border bg-bg/70 py-6`}>
-        <Marquee items={all.slice(0, half)} label={ui.stack.marqueeLabel} />
-        <Marquee items={all.slice(half)} reverse />
-      </div>
-      <div className="container-page relative mt-5 flex justify-end">
-        <MarqueePause pause={ui.stack.pause} resume={ui.stack.resume} controls={`${anchor}-faixa`} />
+        <SectionHead heading={s.heading} titleId={titleId} accent="cyan" compact numeral={false} />
       </div>
 
       <div className="container-page mt-8">
-        <Reveal as="ul" variant="up" stagger={0.06} amount={0.1} className="grid gap-4 lg:grid-cols-12">
-          {s.groups.map((g, i) => {
+        {/* Lista de definição, não grade de cartões: o grupo à esquerda, as tecnologias e o
+            contexto à direita, separados por fios de 1px. Sem caixa e sem número no canto.
+            Sem a faixa inclinada com ✦ (r1, lente autoral: clichê de landing que só repetia
+            os termos) e sem chips com borda: no desktop os termos vêm realçados no próprio
+            texto; no celular, onde o texto fica recolhido, uma linha mono sem moldura. */}
+        <p className="font-mono text-small text-text-3" aria-hidden="true">
+          <span className="text-lime">$</span> cat stack.lock
+        </p>
+        <Reveal as="ul" variant="up" stagger={0.06} amount={0.1} className="mt-3 grid border-t border-border lg:grid-cols-2 lg:gap-x-12">
+          {s.groups.map((g) => {
             const chips = terms([g.body]);
             return (
-              <RevealItem as="li" key={g.id} variant={i % 2 ? "scale" : "up"} className={`min-w-0 ${SPANS[i % SPANS.length]}`}>
-                <SpotlightCard
-                  color={SPOT}
-                  className={`${styles.card} group h-full rounded-panel border border-border bg-surface/60 p-6 md:p-8`}
-                >
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h3 className="text-h3 font-bold text-text">{g.title}</h3>
-                    <span aria-hidden="true" className={`${styles.num} font-mono text-label text-text-3 tabular`}>
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                  </div>
-                  <ul className="mt-4 flex flex-wrap gap-2">
-                    {chips.map((t) => (
-                      <li key={t} className={styles.chip}>
-                        {t}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-5 hidden text-text-2 md:block">
-                    <StackText text={g.body} />
-                  </p>
-                  <details className={`${styles.details} mt-4 md:hidden`}>
-                    <summary className="inline-flex min-h-9 cursor-pointer items-center gap-2 font-mono text-small text-text-2">
-                      <span aria-hidden="true" className={styles.chev}>
-                        ›
-                      </span>
-                      {ui.stack.context}
-                    </summary>
-                    <p className="mt-2 text-text-2">
+              <RevealItem as="li" key={g.id} variant="up" className={`${styles.row} min-w-0 border-b border-border`}>
+                <div className="grid gap-x-8 gap-y-4 py-6 sm:grid-cols-[9.5rem_minmax(0,1fr)] md:py-8 lg:grid-cols-1 xl:grid-cols-[9.5rem_minmax(0,1fr)]">
+                  <h3 className={`${styles.term} text-h3 font-bold text-text`}>{g.title}</h3>
+                  <div className="flex min-w-0 flex-col">
+                    <ul className={styles.terms}>
+                      {chips.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                    <p className="hidden text-text-2 md:block">
                       <StackText text={g.body} />
                     </p>
-                  </details>
-                </SpotlightCard>
+                    <details className={`${styles.details} mt-3 md:hidden`}>
+                      <summary className="inline-flex min-h-9 cursor-pointer items-center gap-2 font-mono text-small text-text-2">
+                        <span aria-hidden="true" className={styles.chev}>
+                          ›
+                        </span>
+                        {ui.stack.context}
+                      </summary>
+                      <p className="mt-2 text-text-2">
+                        <StackText text={g.body} />
+                      </p>
+                    </details>
+                  </div>
+                </div>
               </RevealItem>
             );
           })}

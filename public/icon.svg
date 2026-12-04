@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <style>.t{display:none}@media (min-width:64px){.s{display:none}.t{display:inline}}</style>
+  <path fill="#0a0c14" d="M1 0H15L16 1V15L15 16H1L0 15V1Z"/>
+  <path class="s" fill="#4a4d5c" fill-rule="evenodd" d="M1 0H15L16 1V15L15 16H1L0 15V1ZM1.4142 1L14.5858 1L15 1.4142L15 14.5858L14.5858 15L1.4142 15L1 14.5858L1 1.4142Z"/>
+  <path class="t" fill="#4a4d5c" fill-rule="evenodd" d="M1 0H15L16 1V15L15 16H1L0 15V1ZM1.2071 0.5L14.7929 0.5L15.5 1.2071L15.5 14.7929L14.7929 15.5L1.2071 15.5L0.5 14.7929L0.5 1.2071Z"/>
+  <path fill="#c6ff3d" d="M3 5h2v1h-2zM4 6h2v1h-2zM5 7h2v1h-2zM6 8h2v1h-2zM5 9h2v1h-2zM4 10h2v1h-2zM3 11h2v1h-2z"/><rect fill="#c6ff3d" x="10" y="8" width="4" height="4"/>
+</svg>

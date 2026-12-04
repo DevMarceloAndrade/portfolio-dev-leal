@@ -85,7 +85,7 @@ export const pt: SiteContent = {
         ["TypeScript", "NestJS", "Next.js", "React", "Expo", "Electron", "Python"],
         ["Codex", "agy", "opencode", "omp", "Claude Code", "OpenClaude", "Hermes"],
         ["LLM", "MCP", "RAG lexical"],
-        ["AWS EC2", "DynamoDB", "Cognito", "Firebase"],
+        ["AWS", "Firebase"],
       ],
       links: {
         contact: { label: "Escrever para mim", href: "#contato" },
@@ -113,7 +113,7 @@ export const pt: SiteContent = {
           title: "Ecossistema de IA do time",
           period: "jul 2026 – hoje",
           result:
-            "O ecossistema de desenvolvimento com IA que criei na empresa: memória versionada em Git com MR diária, hooks que decidem quem escreve, mapas de código por stack e um MCP para 7 agentes, em 11 repositórios.",
+            "O ecossistema de desenvolvimento com IA que criei na empresa: memória versionada em Git com MR diária, hooks que decidem quem escreve, mapas de código por stack e um MCP para 7 agentes, em vários repositórios do time.",
           resultMethod: "manifesto do inventário e especificação do motor, 01/12/2026",
           tags: ["Python", "MCP", "Git + GitLab", "hooks", "7 agentes"],
           linkLabel: "Ler o estudo",
@@ -604,7 +604,7 @@ export const pt: SiteContent = {
         {
           id: "infra",
           title: "Infra e ferramentas",
-          body: "Na empresa, infra em `AWS` (`EC2`, `DynamoDB` e `Cognito`) e o `GitLab` com MR diária na memória do time. No Foco, `Docker` e docker-compose, `Caddy`, `Vercel`, `GitHub Actions` enquanto o CI existiu, git worktrees para isolar etapas, `Bash` e `Python` nos scripts.",
+          body: "Na empresa, nuvem `AWS` e `GitLab`. No Foco, `Docker` e docker-compose, `Caddy`, `Vercel`, `GitHub Actions` enquanto o CI existiu, git worktrees para isolar etapas, `Bash` e `Python` nos scripts.",
         },
       ],
       note: "Agrupado pelo contexto em que usei cada coisa, não por nível de domínio.",
@@ -987,7 +987,7 @@ export const pt: SiteContent = {
       meta: {
         title: "Ecossistema de IA do time: memória, mapas e sete agentes",
         description:
-          "Estudo de caso: o ecossistema de desenvolvimento com IA que criei dentro da empresa. Conhecimento do time versionado em Git com MR diária, hooks que governam quem escreve, mapas de código por stack e um MCP somente leitura para 7 clientes de agente, em 11 repositórios.",
+          "Estudo de caso: o ecossistema de desenvolvimento com IA que criei dentro da empresa. Conhecimento do time versionado em Git com MR diária, hooks que governam quem escreve, mapas de código por stack e um MCP somente leitura para 7 clientes de agente.",
         ogAlt: "Estudo 01: Ecossistema de IA do time.",
       },
       header: {
@@ -998,7 +998,7 @@ export const pt: SiteContent = {
         marginalia: {
           role: "Autor: concepção, código, especificação e a integração com cada agente",
           period: "jul 2026 – hoje",
-          status: "11 repositórios, 692 notas e 42 regras ativas; 7 agentes, Hermes em validação",
+          status: "em uso pelo time; 7 agentes, Hermes em validação",
           stack: [
             "Python 3.11+, só biblioteca padrão no runtime",
             "SQLite FTS5",
@@ -1044,7 +1044,7 @@ export const pt: SiteContent = {
           layer: "Conhecimento",
           stage: 2,
           head: "Documentação viva.",
-          note: "42 regras ativas · 3 ocorrências · teste negativo",
+          note: "regra com escopo · 3 ocorrências · teste negativo",
           text: "Notas viram regras com escopo e globs de caminho, mostradas ao agente antes de ele editar aqueles arquivos. Uma candidata só vira regra com 3 ocorrências independentes.",
           more: "As ocorrências têm de vir de sessões e tarefas distintas. Regra absorvida por código, teste, lint ou CI só gradua depois de um check positivo e de um teste negativo num snapshot isolado. Um painel local mostra a documentação viva de cada projeto.",
         },
@@ -1094,11 +1094,11 @@ export const pt: SiteContent = {
       approachMore: "Detalhes",
       architecture: {
         intro:
-          "O ecossistema numa figura: os agentes entram por hooks e por MCP, o motor guarda e entrega o conhecimento, e o Git leva o que cada sessão aprendeu para o resto do time. São 11 repositórios na memória; 8 deles têm mapa, cada um gerado por um dos 8 adaptadores de stack.",
+          "O ecossistema numa figura: os agentes entram por hooks e por MCP, o motor guarda e entrega o conhecimento, e o Git leva o que cada sessão aprendeu para o resto do time. Cada repositório com mapa usa um dos 8 adaptadores de stack.",
         caption: "Ecossistema Team Memory. Pontilhado: fora do motor. Tracejado: a edição Community, só especificada.",
         mobileCaption: "Ecossistema Team Memory, de cima para baixo. Pontilhado: fora do motor. Tracejado: só especificado.",
         summary:
-          "Sete clientes de agente de código chegam ao motor por dois caminhos. Os hooks recebem os eventos de cada sessão, decidem quem é a sessão escritora do worktree, mostram as regras antes de uma edição e exigem finalize ou skip no fim. O MCP, somente leitura, entrega notas, regras e a consulta ao mapa. O motor guarda notas e regras e faz a recuperação. Ele grava no cofre em Git por staging por sessão e commit transacional; o publish leva o dia de cada pessoa para uma MR diária no GitLab. Os mapas leem 8 dos 11 repositórios por espelho Git, sem executar código. A CLI e um painel local, feitos para as pessoas do time, leem o motor. A edição Community, só especificada, é um recorte local do motor.",
+          "Sete clientes de agente de código chegam ao motor por dois caminhos. Os hooks recebem os eventos de cada sessão, decidem quem é a sessão escritora do worktree, mostram as regras antes de uma edição e exigem finalize ou skip no fim. O MCP, somente leitura, entrega notas, regras e a consulta ao mapa. O motor guarda notas e regras e faz a recuperação. Ele grava no cofre em Git por staging por sessão e commit transacional; o publish leva o dia de cada pessoa para uma MR diária no GitLab. Os mapas leem os repositórios por espelho Git, sem executar código. A CLI e um painel local, feitos para as pessoas do time, leem o motor. A edição Community, só especificada, é um recorte local do motor.",
         nodes: [
           { id: "agents", label: "Agentes", sub: "7 clientes", col: 0, row: 1, variant: "external" },
           { id: "people", label: "Time", sub: "CLI, painel", col: 0, row: 3, variant: "external" },
@@ -1107,9 +1107,9 @@ export const pt: SiteContent = {
           { id: "panel", label: "Painel", sub: "doc viva", col: 1, row: 3 },
           { id: "engine", label: "Motor", sub: "memória", col: 2, row: 1, variant: "accent" },
           { id: "maps", label: "Mapas", sub: "8 por stack", col: 2, row: 2 },
-          { id: "vault", label: "Cofre Git", sub: "692 notas", col: 3, row: 0 },
+          { id: "vault", label: "Cofre Git", sub: "notas versionadas", col: 3, row: 0 },
           { id: "gitlab", label: "GitLab", sub: "MR diária", col: 3, row: 1, variant: "external" },
-          { id: "repos", label: "Repositórios", sub: "8 com mapa", col: 3, row: 2, variant: "external" },
+          { id: "repos", label: "Repositórios", sub: "do time", col: 3, row: 2, variant: "external" },
           { id: "community", label: "Community", sub: "planejada", col: 3, row: 3, variant: "planned" },
         ],
         edges: [
@@ -1214,7 +1214,7 @@ export const pt: SiteContent = {
           decision:
             "Uma candidata só vira regra com 3 ocorrências independentes, em sessões e unidades de trabalho distintas, com hash de evidência e justificativa. Regra absorvida por código, teste, lint ou CI só gradua depois de um check positivo e de um teste negativo ou de mutação num snapshot isolado.",
           consequence:
-            "São 42 regras ativas e 6 aposentadas. Regra nova demora a nascer; em troca, cada uma tem prova de que o problema se repetiu.",
+            "Regra nova demora a nascer; em troca, cada uma tem prova de que o problema se repetiu.",
           evidence: "fila de candidatas e graduação; especificação do motor",
         },
         {
@@ -1261,16 +1261,6 @@ export const pt: SiteContent = {
           method: "benchmark de adaptador do motor; não é o benchmark do estudo 03",
         },
         {
-          value: "304 · 209",
-          parts: [
-            { value: "304", unit: "arquivos Python" },
-            { value: "209", unit: "arquivos de teste" },
-          ],
-          label: "no motor, com zero dependência de runtime",
-          method: "contagem sobre o manifesto do inventário, sem __pycache__",
-          minor: true,
-        },
-        {
           value: "2.811 · 465",
           parts: [
             { value: "2.811", unit: "eventos" },
@@ -1278,12 +1268,6 @@ export const pt: SiteContent = {
           ],
           label: "eventos de auditoria versionados, dos quais 465 são bloqueios de portão",
           method: "eventos de auditoria no manifesto, por prefixo",
-          minor: true,
-        },
-        {
-          value: "4",
-          label: "tools MCP, todas somente leitura",
-          method: "especificação do motor; anotações das tools",
           minor: true,
         },
         {
@@ -1307,11 +1291,11 @@ export const pt: SiteContent = {
       ],
       headline: {
         stats: [
-          { value: "11", unit: "repositórios cobertos" },
-          { value: "692", unit: "notas no cofre" },
-          { value: "42", unit: "regras ativas", sub: "e 6 aposentadas" },
+          { value: "304", unit: "arquivos Python no motor", sub: "e 209 de teste" },
+          { value: "0", unit: "dependências de runtime", sub: "só a biblioteca padrão" },
+          { value: "4", unit: "tools MCP", sub: "todas somente leitura" },
         ],
-        method: "Repositórios e notas: manifesto do inventário. Regras: especificação do motor. 01/12/2026.",
+        method: "Arquivos: manifesto do inventário, sem __pycache__. Tools: especificação do motor. 01/12/2026.",
       },
       numbersNote:
         "Contagens de arquivos, notas, eventos e roteiros: feitas por mim sobre o manifesto do inventário, em 01/12/2026. Latência, avaliação e benchmark do mapa: medidos pelo próprio motor e registrados na especificação; não os reexecutei para esta página.",
@@ -1786,7 +1770,7 @@ export const pt: SiteContent = {
         {
           title: "3. Estatísticas de visita",
           paragraphs: [
-            "Uso o Google Analytics 4, carregado pelo Google Tag Manager, para saber quantas pessoas visitam o site, de onde chegam (país, região aproximada, site de origem), com que tipo de dispositivo e quais páginas leem. Para isso, o Google Analytics usa cookies e identificadores do navegador.",
+            "Uso o Google Analytics 4, carregado pelo Google Tag Manager, para saber quantas pessoas visitam o site, de onde chegam (país, região aproximada, site de origem), com que tipo de dispositivo e quais páginas leem. Para isso, o Google Analytics usa cookies e identificadores do navegador. Os recursos de publicidade do Google ficam desligados no próprio site (modo de consentimento com armazenamento e personalização de anúncios negados): nada coletado aqui serve para anúncios.",
             "Não envio ao Google nome, e-mail nem o conteúdo do formulário.",
             "Para não ser contado, você pode bloquear cookies de terceiros no navegador, usar um bloqueador de rastreamento ou instalar o complemento oficial de desativação do Google Analytics.",
           ],

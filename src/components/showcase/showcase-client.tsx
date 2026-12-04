@@ -935,6 +935,23 @@ export function ShowcaseClient({
   // evento de rolagem da captura (inclusive o do trecho herdado) a atualiza.
   useEffect(() => {
     queueMicrotask(() => setLbPos(-1));
+    if (!lightbox) return;
+    // Aberta no topo, a captura alta não dispara rolagem: mede uma vez depois do layout,
+    // para a régua e o degradê de "continua abaixo" já aparecerem (as fatias têm
+    // largura/altura declaradas, então a altura já é a final).
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => {
+        const el = dialogRef.current?.querySelector<HTMLElement>("[data-tall]");
+        if (!el) return;
+        const max = el.scrollHeight - el.clientHeight;
+        if (max > 4) setLbPos((p) => (p >= 0 ? p : Math.min(1, el.scrollTop / max)));
+      });
+    });
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+    };
   }, [lightbox, screen.id]);
 
   // Lightbox: o foco volta para quem abriu.
@@ -1646,7 +1663,6 @@ export function ShowcaseClient({
                 className={`btn ${liveFailed ? "btn-secondary" : "btn-primary"} btn-sm`}
                 onClick={() => openLive()}
               >
-                <span className={styles.liveBtnDot} aria-hidden="true" />
                 {liveFailed ? ui.live.retry : ui.live.open}
               </button>
             ) : null}
@@ -2473,7 +2489,11 @@ export function ShowcaseClient({
           <div className={styles.dInner}>
             <div className={styles.dBar}>
               <span className={styles.dTitle}>
-                {screen.path}
+                {/* Celular: o nome da tela ("Landing"), não o caminho cortado no meio. */}
+                <span className={styles.dPath}>{screen.path}</span>
+                <span className={styles.dLabel} aria-hidden="true">
+                  {screen.label}
+                </span>
                 <span className={styles.dFict}> · {ui.fictitious}</span>
               </span>
               <span className={styles.dTools}>
@@ -2517,12 +2537,16 @@ export function ShowcaseClient({
                 ) : null}
                 <button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  className={`btn btn-secondary btn-sm ${styles.dClose}`}
                   onClick={() => setLightbox(false)}
+                  aria-label={ui.close}
                   autoFocus
                 >
-                  {ui.close}
+                  <span className={styles.dCloseText}>{ui.close}</span>
                   <kbd aria-hidden="true">Esc</kbd>
+                  <span className={styles.dCloseIcon}>
+                    <IconClose />
+                  </span>
                 </button>
               </span>
             </div>
@@ -2546,6 +2570,7 @@ export function ShowcaseClient({
                 className={styles.dStage}
                 data-tall=""
                 data-phone=""
+                data-more={lbPos >= 0 && lbPos < 0.985 ? "" : undefined}
                 onScroll={onStageScroll}
               >
                 <div className={styles.dPhone}>
@@ -2580,6 +2605,7 @@ export function ShowcaseClient({
                 }
                 data-portrait={lbPortrait || undefined}
                 data-pan={(narrow && main.width >= 2000) || undefined}
+                data-more={lbPos >= 0 && lbPos < 0.985 ? "" : undefined}
                 style={
                   lbPortrait
                     ? ({

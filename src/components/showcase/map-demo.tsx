@@ -4,7 +4,21 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePrefersReducedMotion } from "@/components/fx";
 import { RunCommandButton } from "@/components/home/run-command-button";
 import { AutoToggle } from "./auto-toggle";
+import toggleStyles from "./auto-toggle.module.css";
 import styles from "./map-demo.module.css";
+
+/** Cor de cada tipo de registro: a mesma da legenda do grafo (violeta clareado para texto pequeno). */
+const KIND_COLORS: Record<string, string> = {
+  symbols: "#9580FF",
+  route: "#2CE5FF",
+  fact: "#FF3D9A",
+  dependency: "#5B8CFF",
+  domain: "#B69CFF",
+  doc: "#9BF6FF",
+  script: "#FF8AC8",
+  section: "#3FB8FF",
+  env: "#EEF0FF",
+};
 
 export type MapDemoRun = {
   query: string;
@@ -121,25 +135,31 @@ export function MapDemo({ runs, strings, lang }: { runs: MapDemoRun[]; strings: 
 
       <div className={styles.term}>
         <div className={styles.bar}>
-          <span className={styles.dots} aria-hidden="true">
-            <span />
-            <span />
-            <span />
+          <span className={styles.barTitle}>
+            <span className={styles.barPrompt} aria-hidden="true">
+              {">_ "}
+            </span>
+            zsh · ~/app-da-equipe
           </span>
-          <span className={styles.barTitle}>~/app-da-equipe</span>
           {!reduced && auto ? (
             <AutoToggle paused={false} pauseLabel={strings.pause} playLabel={strings.play} onClick={() => setAuto(false)} className={styles.replay} />
           ) : null}
           {!reduced && !auto ? (
             <button
               type="button"
-              className={`btn btn-secondary btn-sm ${styles.replay}`}
+              className={`btn btn-secondary btn-icon ${toggleStyles.toggle} ${styles.replay}`}
+              aria-label={strings.replay}
+              title={strings.replay}
               onClick={() => {
                 setPicked(true);
                 setNonce((n) => n + 1);
               }}
             >
-              ↻ {strings.replay}
+              {/* ↻ desenhado: o mesmo traço e tamanho do ⏸ ao lado, que ele substitui. */}
+              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path d="M13 8a5 5 0 1 1-1.46-3.54" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M13.4 1.6v4.2H9.2z" fill="currentColor" />
+              </svg>
             </button>
           ) : null}
         </div>
@@ -172,7 +192,7 @@ export function MapDemo({ runs, strings, lang }: { runs: MapDemoRun[]; strings: 
                 key={`${l.kind}:${l.path}:${l.key}`}
                 className={styles.line}
                 data-on={(phase === "results" && i < shown) || undefined}
-                style={{ "--w": l.score / max } as CSSProperties}
+                style={{ "--w": l.score / max, "--kind": KIND_COLORS[l.kind] } as CSSProperties}
               >
                 <span className={styles.rank}>{i + 1}</span>
                 <span className={styles.main}>

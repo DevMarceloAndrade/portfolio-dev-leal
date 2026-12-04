@@ -76,7 +76,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
   }
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip pb-12 pt-16 md:pb-16 md:pt-24" style={{ "--cv-h": "2300px", "--cv-h-t": "2720px", "--cv-h-m": "3000px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip pb-12 pt-16 md:pb-16 md:pt-24" style={{ "--cv-h": "2300px", "--cv-h-t": "2720px", "--cv-h-m": "2970px" } as CSSProperties}>
       <div className="container-page">
         <SectionHead heading={t.heading} titleId={titleId} variant="scale" numeral={false} />
         <TrajectorySpy sectionId={anchor} />
@@ -159,7 +159,6 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                     const nowItem = g.items.find((it) => isOngoing(it.period));
                     const nested = !!nowItem && g.items.length > 1;
                     const link = (item: (typeof g.items)[number], mark?: number) => {
-                      const now = isOngoing(item.period);
                       if (mark !== undefined) {
                         // Marco dentro do ano corrente: o título já está ao lado, aqui só
                         // número e período (o nome fica para leitor de tela e no title).
@@ -181,10 +180,9 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                       }
                       return (
                         <a href={`#etapa-${item.id}`} className={styles.yearLink}>
-                          {shortPeriod(item.period, g.year) || now ? (
+                          {shortPeriod(item.period, g.year) ? (
                             <span className={styles.yearLinkPeriod}>
                               {shortPeriod(item.period, g.year)}
-                              {now ? <span className={styles.yearLinkNow}>{ui.now}</span> : null}
                             </span>
                           ) : null}
                           <span className={styles.yearLinkRole}>
@@ -268,7 +266,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                               <p className="label-mono text-text-2">{item.projects.title}</p>
                               {/* O par autoral (ecossistema + mapas) numa caixa lima: um rótulo por coluna,
                                   sem kicker repetindo o da primeira. */}
-                              <div className="mt-3 rounded-card bg-lime/[0.05] p-4 ring-1 ring-lime/25 ring-inset sm:p-5">
+                              <div className="mt-3 rounded-md bg-lime/[0.05] p-4 ring-1 ring-lime/25 ring-inset sm:p-5">
                                 <ul className="grid gap-5 md:grid-cols-2 md:gap-6">
                                   {item.projects.items
                                     .filter((p) => p.highlight)
@@ -276,7 +274,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                                       <li key={p.label} className={`flex min-w-0 flex-col ${k > 0 ? "md:border-l md:border-lime/20 md:pl-6" : ""}`}>
                                         {/* Sem período aqui: só uma das duas frentes tinha data, e as metades
                                             ficavam desiguais (o período do ecossistema está na régua acima). */}
-                                        <p className="font-mono text-[0.75rem] font-medium tracking-[0.08em] text-lime uppercase">
+                                        <p className="font-mono text-[0.75rem] font-medium tracking-[0.05em] text-lime uppercase">
                                           {p.label}
                                         </p>
                                         <p className="mt-1.5 text-text">{p.what}</p>
@@ -333,17 +331,20 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
 type ProjectItem = NonNullable<(typeof content)["pt"]["home"]["trajectory"]["items"][number]["projects"]>["items"][number];
 
 /**
- * Tags de uma frente e o link do estudo, quando houver. Chips sempre neutros: o
- * acento de cada frente fica no rótulo mono (ciano nos times, lima no destaque).
+ * Tags de uma frente e o link do estudo, quando houver. Texto mono separado por " / ",
+ * sem moldura (r1: chip com borda só no que é clicável); o acento de cada frente fica no
+ * rótulo mono (ciano nos times, lima no destaque).
  */
 function ProjectTags({ p, linkApart = false }: { p: ProjectItem; linkApart?: boolean }) {
   return (
-    <ul className="mt-2.5 flex flex-wrap items-center gap-1 sm:gap-1.5">
-      {p.tags.map((t) => (
-        <li
-          key={t}
-          className="rounded-full border border-border-strong px-2 py-0.5 font-mono text-[0.75rem] whitespace-nowrap text-text-2 sm:px-2.5"
-        >
+    <ul className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+      {p.tags.map((t, i) => (
+        <li key={t} className="inline-flex items-center gap-2 font-mono text-[0.75rem] whitespace-nowrap text-text-2">
+          {i > 0 ? (
+            <span aria-hidden="true" className="text-text-3">
+              /
+            </span>
+          ) : null}
           {t}
         </li>
       ))}

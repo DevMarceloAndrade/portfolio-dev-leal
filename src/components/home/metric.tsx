@@ -108,7 +108,7 @@ export function MetricBlock({
       )}
       <p className="mt-2 text-small text-text-2">{metric.label}</p>
       <p className="mt-1.5 font-mono text-[0.75rem] leading-snug text-text-2 md:text-[0.72rem] md:text-text-3">
-        <span className="uppercase tracking-[0.08em]">{howLabel}:</span> {metric.method}
+        <span className="text-text-3/80">{"// "}{howLabel}:</span> {metric.method}
       </p>
     </div>
   );

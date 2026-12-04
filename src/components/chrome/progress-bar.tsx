@@ -88,7 +88,7 @@ export function ProgressBar({ label }: { label: string }) {
     >
       <div
         ref={bar}
-        className={`${styles.fill} gradient-bg h-full origin-left shadow-glow-cyan`}
+        className={`${styles.fill} h-full origin-left bg-lime`}
         style={{ transform: "scaleX(0)" }}
       />
     </div>

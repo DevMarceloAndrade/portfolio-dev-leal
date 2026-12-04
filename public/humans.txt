@@ -1,0 +1,13 @@
+/* TEAM */
+Autor / Author: Marcelo Leal
+Função / Role: Desenvolvedor full stack / Full-stack developer
+Contato / Contact: https://marceloandradedev.vercel.app/#contato
+LinkedIn: https://www.linkedin.com/in/dev-marcelo-leal/
+GitHub: https://github.com/DevMarceloAndrade
+
+/* SITE */
+Last update: 2026-12-03
+Language: Português (pt-BR), English
+Standards: HTML, CSS, WebGL, JSON-LD
+Components: Next.js 16, React 19, Tailwind CSS 4, three.js
+Fonts: Space Grotesk, Inter, JetBrains Mono

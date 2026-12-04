@@ -833,7 +833,7 @@ export const showcaseUi: Record<Locale, ShowcaseUi> = {
       mobileNote: "Aqui você vê a gravação; o site real abre melhor numa nova aba.",
     },
     tino: {
-      kicker: "Quem é o Tino",
+      kicker: "cat tino.md",
       title: "O assistente da Foco, em 3D",
       body: "O Tino é o mascote e o assistente da Foco. Na landing, ele faz o pré-atendimento: chega ao hero quando a página carrega, acompanha a rolagem no canto e abre o chat quando alguém clica nele. A seção “É só pedir ao Tino” mostra o papel dele no portal: consulta os dados do cliente, diz o que vai fazer e só faz depois de um “sim” escrito.",
       facts: [
@@ -919,7 +919,7 @@ export const showcaseUi: Record<Locale, ShowcaseUi> = {
       mobileNote: "Here you get the recording; the real site works best in a new tab.",
     },
     tino: {
-      kicker: "Who Tino is",
+      kicker: "cat tino.md",
       title: "The firm's assistant, in 3D",
       body: "Tino is Foco's mascot and assistant. On the landing page he handles first contact: he lands in the hero when the page loads, follows the scroll from the corner and opens the chat when someone clicks him. The “É só pedir ao Tino” (just ask Tino) section shows his role in the portal: he checks the client's data, says what he is about to do and only does it after a written “yes”.",
       facts: [
@@ -940,7 +940,7 @@ export const showcaseUi: Record<Locale, ShowcaseUi> = {
 export const fatorRLab = {
   pt: {
     locale: "pt",
-    kicker: "Experimente · Fator R",
+    kicker: "fator-r --simular",
     title: "A conta da landing, com os seus números",
     lead: "Mexa na receita e na folha: o Fator R decide o anexo, e o anexo decide quanto sai de DAS. O caso inicial parte da mesma receita mensal da seção da landing, R$ 30 mil.",
     revenue: "Receita bruta por mês",
@@ -959,7 +959,7 @@ export const fatorRLab = {
   },
   en: {
     locale: "en",
-    kicker: "Try it · Factor R",
+    kicker: "factor-r --simulate",
     title: "The landing's math, with your numbers",
     lead: "Move revenue and payroll: Factor R picks the annex, and the annex sets the monthly tax. The starting case uses the same monthly revenue as the landing section, R$ 30k.",
     revenue: "Gross revenue per month",

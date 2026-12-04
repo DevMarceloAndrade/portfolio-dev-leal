@@ -70,7 +70,7 @@ export function Rich({ text }: { text: string }) {
       {parts.map((part, i) => (i % 2 === 1 ? (
           <code
             key={i}
-            className="rounded-[0.3em] border border-border bg-surface px-[0.35em] py-[0.05em] text-[0.86em] break-words text-cyan"
+            className="rounded-xs border border-border bg-surface px-[0.35em] py-[0.05em] text-[0.86em] break-words text-cyan"
           >
             {part}
           </code>

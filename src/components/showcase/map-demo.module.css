@@ -16,7 +16,7 @@
   height: 2.125rem;
   padding: 0 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background: rgb(10 12 20 / 0.6);
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -42,12 +42,12 @@
 .term {
   overflow: hidden;
   border: 1px solid rgb(198 255 61 / 0.25);
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-md);
   background: rgb(8 10 18 / 0.92);
   font-family: var(--font-mono);
   box-shadow:
     0 0 0 1px rgb(5 6 11),
-    0 40px 80px -40px rgb(198 255 61 / 0.3);
+    0 30px 60px -30px rgb(0 0 0 / 0.85);
 }
 
 .bar {
@@ -60,25 +60,8 @@
   background: linear-gradient(180deg, #121627, #0c0f1b);
 }
 
-.dots {
-  display: inline-flex;
-  flex: none;
-  gap: 6px;
-}
-
-.dots span {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgb(255 61 154 / 0.7);
-}
-
-.dots span:nth-child(2) {
-  background: rgb(198 255 61 / 0.7);
-}
-
-.dots span:nth-child(3) {
-  background: rgb(44 229 255 / 0.7);
+.barPrompt {
+  color: var(--lime);
 }
 
 .barTitle {
@@ -182,9 +165,9 @@
 .kind {
   flex: none;
   font-size: 0.6875rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--cyan);
+  color: var(--kind, var(--cyan));
 }
 
 .key {
@@ -207,7 +190,7 @@
   height: 3px;
   margin-top: 0.15rem;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 0;
   background: rgb(148 163 255 / 0.12);
 }
 
@@ -216,7 +199,8 @@
   width: calc(var(--w) * 100%);
   height: 100%;
   border-radius: inherit;
-  background: var(--gradient-signature);
+  /* Cor sólida do tipo do registro (a mesma da legenda do grafo), não o arco-íris. */
+  background: var(--kind, var(--cyan));
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.9s var(--curve-out-expo) 0.1s;
@@ -244,7 +228,7 @@
 }
 
 .footLabel {
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-3);
 }
@@ -258,7 +242,7 @@
   height: 6px;
   margin-top: 0.5rem;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 0;
   background: rgb(148 163 255 / 0.12);
 }
 
@@ -267,7 +251,6 @@
   height: 100%;
   border-radius: inherit;
   background: var(--lime);
-  box-shadow: var(--glow-lime);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 1.2s var(--curve-out-expo);

@@ -147,7 +147,9 @@ export function TinoNote({
       </figure>
       <div className={styles.text}>
         <p className={styles.kicker}>
-          <span className={styles.kickerDot} aria-hidden="true" />
+          <span className={styles.kickerPrompt} aria-hidden="true">
+            $
+          </span>
           {ui.kicker}
         </p>
         {/* Rótulo da região, não um título: a vitrine aparece sob títulos de níveis diferentes. */}
@@ -163,8 +165,8 @@ export function TinoNote({
         {/* O Tino real (ao vivo) é a ação principal; o vídeo do chat, a secundária. */}
         <div className={styles.actions}>
           {onSeeLive ? (
-            <button type="button" className="btn btn-primary btn-sm" onClick={onSeeLive}>
-              <span className={styles.liveDot} aria-hidden="true" />
+            // Terminal, não branco sólido: "ver ao vivo" já é a ação principal da faixa do Foco.
+            <button type="button" className="btn btn-terminal btn-sm" onClick={onSeeLive}>
               {ui.seeLive}
             </button>
           ) : null}

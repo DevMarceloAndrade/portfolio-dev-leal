@@ -63,11 +63,9 @@
   max-width: 18rem;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.75rem;
-  background: rgb(10 12 20 / 0.86);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 10px 40px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(124 92 255 / 0.12);
+  border-radius: var(--radius-md);
+  background: rgb(10 12 20 / 0.96);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.5);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.45;
@@ -84,7 +82,7 @@
 
 .tooltip :global(.kind) {
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   font-size: 0.6875rem;
 }
 
@@ -158,10 +156,8 @@
   min-height: 2.75rem;
   padding: 0.25rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.85rem;
-  background: rgb(8 10 18 / 0.86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  border-radius: var(--radius-lg);
+  background: rgb(8 10 18 / 0.95);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.05),
     0 16px 40px -20px rgb(0 0 0 / 0.9);
@@ -180,7 +176,7 @@
   padding: 0 0.2rem 0 0.1rem;
   font-family: var(--font-mono);
   font-size: 0.625rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-3);
 }
@@ -198,7 +194,7 @@
   height: 2.125rem;
   padding: 0 0.6rem;
   border: 1px solid transparent;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   background: transparent;
   white-space: nowrap;
   font-family: var(--font-mono);
@@ -228,9 +224,8 @@
 .legendDot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--radius-dot);
   background: var(--kind);
-  box-shadow: 0 0 8px var(--kind);
 }
 
 .legendItem[aria-pressed="true"] .legendDot {
@@ -303,9 +298,8 @@
   text-overflow: ellipsis;
   padding: 1px 7px;
   border: 1px solid rgb(198 255 61 / 0.5);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(5 6 11 / 0.78);
-  box-shadow: 0 0 16px rgb(198 255 61 / 0.25);
   font-size: 0.6875rem;
   color: var(--lime);
   /* Aparece/some por regra (coluna de texto, área livre): troca suave, nunca um corte seco. */
@@ -315,7 +309,7 @@
 /* Zoom semântico: nome dos nós perto do ponteiro, discreto, com fundo translúcido. */
 .labels :global(.zl) {
   padding: 0 5px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: rgb(5 6 11 / 0.8);
   box-shadow: 0 0 0 1px rgb(148 163 255 / 0.16);
   font-size: 0.6875rem;
@@ -328,7 +322,7 @@
   width: 5px;
   height: 5px;
   margin-right: 5px;
-  border-radius: 50%;
+  border-radius: var(--radius-dot);
   background: var(--kind, #fff);
   vertical-align: 1px;
 }
@@ -362,9 +356,8 @@
   gap: 0.55rem;
   padding: 0.4rem 0.85rem;
   border: 1px solid rgb(198 255 61 / 0.45);
-  border-radius: 999px;
+  border-radius: var(--radius-xs);
   background: rgb(10 12 20 / 0.75);
-  box-shadow: 0 0 24px rgb(198 255 61 / 0.18);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--lime);
@@ -372,18 +365,16 @@
 }
 
 .litDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-dot);
   background: var(--lime);
-  box-shadow: var(--glow-lime);
-  animation: dot-pulse 1.6s ease-in-out infinite;
 }
 
 .litClear {
   min-height: 2rem;
   padding: 0.25rem 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background: rgb(10 12 20 / 0.75);
   font-family: var(--font-mono);
@@ -427,17 +418,7 @@
   }
 }
 
-.floor {
-  position: absolute;
-  inset: auto -30% 0 -30%;
-  height: 38%;
-  z-index: 1;
-  opacity: 0.45;
-  pointer-events: none;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
-  mask-image: linear-gradient(to bottom, #000 40%, transparent);
-}
+
 
 /* --------------------------------------------------------- texto */
 
@@ -461,28 +442,24 @@
   pointer-events: auto;
 }
 
+/* Linha de contexto em mono, sem cápsula de vidro nem ponto pulsando: um prompt curto
+   ("~/ full stack na SGA") com um quadrado lima estático, como o indicador de um terminal. */
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  /* Cabe o anel do pulso no pico (raio 8px × 1.7 ≈ 13.6px, 9.6px além do ponto) + 4px. */
-  gap: 0.85rem;
+  gap: 0.6rem;
   align-self: flex-start;
-  padding: 0.35rem 0.85rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: rgb(10 12 20 / 0.55);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.1em;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-2);
 }
 
-/* Selo: "sistema online · <onde trabalho>". O status fica um tom acima do resto. */
-.eyebrowSep {
-  color: var(--text-3);
+.eyebrowPrompt {
+  color: var(--lime);
+  text-transform: none;
+  letter-spacing: 0;
 }
 .eyebrowCurrent {
   color: var(--text);
@@ -490,69 +467,51 @@
 
 @media (max-width: 479px) {
   .eyebrow {
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     letter-spacing: 0.06em;
   }
 }
 
-.pulseDot,
-.statusDot {
-  position: relative;
-  width: 8px;
-  height: 8px;
+.statusSquare {
+  width: 6px;
+  height: 6px;
   flex: none;
-  border-radius: 50%;
+  border-radius: 1px;
   background: var(--lime);
-  box-shadow: var(--glow-lime);
-}
-
-.pulseDot::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 1px solid var(--lime);
-  animation: ping 1.8s var(--curve-out-expo) infinite;
-}
-
-@keyframes ping {
-  from {
-    transform: scale(0.6);
-    opacity: 1;
-  }
-  to {
-    transform: scale(1.7);
-    opacity: 0;
-  }
 }
 
 .name {
   margin-top: 0.35rem;
+  color: var(--text);
   text-shadow: none;
 }
 
-/* Brilho e pan do gradiente só depois do load (data-lit, posto pelo ScrambleName): a
-   primeira pintura do h1 (o LCP) sai sem filtro nem animação, que custam caro em CPU lenta. */
-.name[data-lit] {
-  filter: drop-shadow(0 0 28px rgb(124 92 255 / 0.35));
-  /* O pan de um gradiente recortado no texto não roda no compositor: limita a
-     60 passos por segundo (igual a uma tela de 60 Hz; o gradiente é suave e o
-     passo é de ~4 px) e dá camada própria ao h1, para o drop-shadow ser
-     aplicado na composição em vez de re-rasterizado junto com o texto. */
-  animation: var(--animate-gradient-pan);
-  animation-timing-function: steps(480);
-  will-change: transform;
+/* Fase "sem cara de IA" (r2): o nome saiu do gradiente lima→ciano→azul (o tratamento de
+   mil templates) e ficou branco sólido. O acento lima mora num detalhe só: o cursor-bloco
+   depois de "Leal", o mesmo do favicon, do header e das OGs. Pisca 4 vezes e fica aceso
+   (sem movimento permanente na periferia); só opacity, em steps. */
+.nameTail {
+  white-space: nowrap;
 }
 
-/* Toque (celulares): o pan do gradiente roda um ciclo e para; não repinta para sempre. */
-@media (pointer: coarse) {
-  .name[data-lit] {
-    animation-iteration-count: 1;
-  }
+/* Bloco quadrado na linha de base, como no favicon (o cursor tem ~4/7 da altura do ">"). */
+.nameCaret {
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin-left: 0.08em;
+  vertical-align: baseline;
+  background: var(--lime);
+  animation: name-caret 1.1s steps(1, end) 0.4s 4;
 }
-@media (prefers-reduced-motion: reduce) {
-  .name[data-lit] {
-    animation: none;
+
+@keyframes name-caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
   }
 }
 
@@ -560,8 +519,7 @@
   display: inline;
 }
 
-/* Inline e sem posição: o background-clip:text do h1 não pinta texto de
-   descendentes posicionados. Só a célula que está embaralhando vira relative. */
+/* Só a célula que está embaralhando vira relative (as demais ficam inline e sem posição). */
 .glyphCell[data-scrambling] {
   position: relative;
 }
@@ -674,7 +632,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.15rem 0.7rem;
+  gap: 0.15rem 1.15rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -713,7 +671,7 @@
     line-height: 1.55;
   }
   .agentList {
-    gap: 0.05rem 0.55rem;
+    gap: 0.05rem 0.95rem;
   }
   .agentRow .agentItem {
     gap: 0.35rem;
@@ -750,31 +708,14 @@
   }
 }
 
-/* Marcador antes de cada nome (inclusive o primeiro): a quebra nunca deixa um separador órfão. */
+/* Sem marcador: o espaço mono separa os nomes, como a saída de um `ls`. O ponto fica
+ * reservado a estado vivo (conectado, em validação, gravação). Hierarquia das duas linhas:
+ * agentes em texto claro e peso 500; a stack recua para o texto 2. */
 .agentItem {
   display: inline-flex;
   align-items: baseline;
   gap: 0.45rem;
   white-space: nowrap;
-}
-/* Hierarquia das duas linhas: os agentes (o que diferencia o perfil) em texto claro, peso
- * 500 e marcador no degradê-assinatura; a stack (lista de tecnologias) recua para o texto 2
- * com marcador neutro. Não é só a cor do marcador que muda. */
-.agentItem::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--gradient-signature);
-  box-shadow: 0 0 6px rgb(44 229 255 / 0.45);
-  flex-shrink: 0;
-  align-self: center;
-}
-.stackItem::before {
-  width: 4px;
-  height: 4px;
-  background: var(--text-3);
-  box-shadow: none;
 }
 .agentItem .agentName {
   font-weight: 500;
@@ -891,10 +832,6 @@
   color: var(--text-2);
 }
 
-.statusDot {
-  animation: dot-pulse 2.4s ease-in-out infinite;
-}
-
 .ctas {
   display: flex;
   flex-wrap: wrap;
@@ -963,7 +900,7 @@
 .meta li {
   padding: 0.2rem 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-xs);
   background: rgb(10 12 20 / 0.5);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
@@ -1054,13 +991,6 @@
   .canvas {
     transform: none;
     transition: opacity 0.2s linear;
-  }
-}
-
-/* Só opacidade (compositor); o glow estático apaga junto. */
-@keyframes dot-pulse {
-  50% {
-    opacity: 0.45;
   }
 }
 
@@ -1222,7 +1152,7 @@
   min-width: 4.2rem;
   height: 100%;
   padding: 0 0.4rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--text-2);
@@ -1252,7 +1182,7 @@
   content: "";
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--radius-dot);
   border: 1px solid currentColor;
   transition:
     background-color 0.3s,
@@ -1318,10 +1248,8 @@
   max-width: min(26rem, calc(100% - 2rem));
   padding: 0.6rem 0.9rem;
   border: 1px solid rgb(198 255 61 / 0.35);
-  border-radius: 0.75rem;
-  background: rgb(10 12 20 / 0.88);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  border-radius: var(--radius-md);
+  background: rgb(10 12 20 / 0.96);
   box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.8);
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -1442,10 +1370,8 @@
   height: 2.75rem;
   padding: 0 0.9rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.75rem;
-  background: rgb(10 12 20 / 0.82);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border-radius: var(--radius-sm);
+  background: rgb(10 12 20 / 0.95);
   color: var(--text-3);
   transition:
     border-color 0.2s,
@@ -1454,7 +1380,6 @@
 
 .exSearch:focus-within {
   border-color: rgb(44 229 255 / 0.6);
-  box-shadow: 0 0 0 3px rgb(44 229 255 / 0.1);
 }
 
 .exSearch input {
@@ -1598,10 +1523,8 @@
   width: min(100%, 30rem);
   padding: 0.4rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.75rem;
-  background: rgb(10 12 20 / 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border-radius: var(--radius-md);
+  background: rgb(10 12 20 / 0.97);
   box-shadow: 0 20px 50px -24px rgb(0 0 0 / 0.9);
 }
 .exResultsHint {
@@ -1615,7 +1538,7 @@
   grid-template-columns: 5.5rem minmax(0, 1fr);
   column-gap: 0.6rem;
   padding: 0.35rem 0.5rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-xs);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   cursor: pointer;
@@ -1670,9 +1593,7 @@
 
 /* Ícones sociais: disco no hover e dica com o destino (abre em nova aba). */
 .iconBtn {
-  --btn-r: 999px;
   position: relative;
-  border-radius: 999px;
 }
 
 .iconBtn::after {
@@ -1682,7 +1603,7 @@
   bottom: calc(100% + 0.45rem);
   padding: 0.25rem 0.5rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.45rem;
+  border-radius: var(--radius-xs);
   background: rgb(10 12 20 / 0.95);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
@@ -1729,7 +1650,7 @@
     align-self: flex-start;
     padding: 0.35rem 0.65rem;
     border: 1px solid var(--border);
-    border-radius: 0.6rem;
+    border-radius: var(--radius-sm);
     background: rgb(10 12 20 / 0.8);
   }
   .graph[data-explore] .zoom {
@@ -1744,7 +1665,7 @@
 /* Teto do zoom: o percentual ganha "máx" e pisca uma vez (a roda a mais tem resposta). */
 .zoomMaxed {
   padding: 0 0.3rem;
-  border-radius: 0.3rem;
+  border-radius: var(--radius-xs);
   background: rgb(198 255 61 / 0.14);
   font-size: 0.6875rem;
   color: var(--lime);

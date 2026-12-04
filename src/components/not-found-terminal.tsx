@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { pagesUi } from "@/content/pages-ui";
 import type { Locale } from "@/content/types";
 import { useTerminal } from "./terminal/terminal-provider";
+// O mesmo chip de comando do terminal da Consulta e do drawer (mono 400, text-2, acende em lima).
+import termStyles from "./terminal/terminal.module.css";
 
 type CaseLink = { slug: string; title: string; href: string };
 
@@ -139,14 +141,14 @@ export function NotFoundTerminal({ lang, cases, homeHref }: { lang: Locale; case
   const suggestions = ["help", "ls", "open 1", ui.homeCmd];
 
   return (
-    <div className="overflow-hidden rounded-panel border border-border-strong bg-bg-2/90 shadow-[0_0_0_1px_rgb(124_92_255/0.15),0_40px_100px_-40px_rgb(124_92_255/0.6)] backdrop-blur">
+    <div className="overflow-hidden rounded-md border border-border-strong bg-bg-2 shadow-[0_24px_60px_-30px_rgb(0_0_0/0.85)]">
       <div className="flex items-center gap-3 border-b border-border bg-surface/80 px-4 py-3">
-        <span className="flex gap-1.5" aria-hidden="true">
-          <span className="size-3 rounded-full bg-magenta/80" />
-          <span className="size-3 rounded-full bg-lime/80" />
-          <span className="size-3 rounded-full bg-cyan/80" />
+        <span className="font-mono text-label text-text-3">
+          <span className="text-lime" aria-hidden="true">
+            {">_ "}
+          </span>
+          zsh · 404
         </span>
-        <span className="font-mono text-label text-text-3">zsh · 404</span>
       </div>
 
       <div
@@ -177,7 +179,7 @@ export function NotFoundTerminal({ lang, cases, homeHref }: { lang: Locale; case
           ))}
         </div>
 
-        <form onSubmit={submit} className="mt-3 -mx-2 flex items-center gap-2 rounded-md px-2 py-0.5 transition-colors focus-within:bg-violet/10">
+        <form onSubmit={submit} className="mt-3 -mx-2 flex items-center gap-2 rounded-sm px-2 py-0.5 transition-colors focus-within:bg-violet/10">
           <label htmlFor="nf-cmd" className="shrink-0 text-lime">
             {ui.prompt}
             <span className="sr-only"> {ui.inputLabel}</span>
@@ -203,7 +205,7 @@ export function NotFoundTerminal({ lang, cases, homeHref }: { lang: Locale; case
             key={s}
             type="button"
             onClick={() => run(s)}
-            className="btn btn-secondary btn-sm font-mono"
+            className={`${termStyles.chip} shrink-0 rounded-xs border border-border bg-bg-2/60 px-2 py-1 font-mono text-[12px] font-normal text-text-2`}
           >
             {s}
           </button>

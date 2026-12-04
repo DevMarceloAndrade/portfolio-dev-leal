@@ -69,27 +69,21 @@ export function Hero({ lang, dict }: HeroProps) {
   return (
     <section aria-labelledby="hero-titulo" data-lang={lang} className={styles.hero}>
       <div className={styles.veil} aria-hidden="true" />
-      <div className={styles.floor} aria-hidden="true">
-        <div className="grid-floor absolute inset-0" />
-      </div>
 
       <div className={`container-page ${styles.content}`}>
         <p className={styles.eyebrow}>
-          <span className={styles.pulseDot} aria-hidden="true" />
-          {/* O status (onde trabalho) mora no selo do topo: um bloco mono a menos entre o
-              texto e os CTAs, que sobem para longe do HUD do grafo. */}
+          <span className={styles.statusSquare} aria-hidden="true" />
+          {/* Onde trabalho, numa linha mono de prompt (sem selo de vidro nem "sistema online"). */}
           <span>
-            {s.eyebrow}
-            <span className={styles.eyebrowSep} aria-hidden="true">
-              {" · "}
+            <span className={styles.eyebrowPrompt} aria-hidden="true">
+              {s.eyebrow}{" "}
             </span>
-            <span className="sr-only">: </span>
             {/* Sem o ano: em 2026, "desde 2026" lia como marco fraco no selo (r4). O whoami mantém. */}
             <span className={styles.eyebrowCurrent}>{h.current.replace(/,?\s+(?:desde|since)\s+\d{4}$/i, "")}</span>
           </span>
         </p>
 
-        <h1 id="hero-titulo" data-graph-avoid-text="" className={`${styles.name} font-display text-mega font-bold gradient-text`}>
+        <h1 id="hero-titulo" data-graph-avoid-text="" className={`${styles.name} font-display text-mega font-bold`}>
           <span className="sr-only">{h.name}</span>
           <span aria-hidden="true" className={styles.interactive}>
             <ScrambleName text={h.name} />

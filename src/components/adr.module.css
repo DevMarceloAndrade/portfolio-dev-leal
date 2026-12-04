@@ -18,7 +18,7 @@
 .log > summary:focus-visible {
   outline: 2px solid var(--cyan);
   outline-offset: 2px;
-  border-radius: var(--radius-card, 0.75rem);
+  border-radius: var(--radius-md);
 }
 .log[open] > article {
   animation: show-in 0.3s var(--curve-out-expo) both;

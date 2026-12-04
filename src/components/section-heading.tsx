@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 type SectionHeadingProps = {
-  /** Rótulo em mono acima do título, ex.: "§ 1 · Trabalho" ou "03 /". */
+  /** Rótulo em mono acima do título, ex.: "§ 1 · Trabalho" ou "[03]". */
   label: string;
   title: string;
   titleId: string;
@@ -15,7 +15,7 @@ type SectionHeadingProps = {
 };
 
 /**
- * Abertura de seção: rótulo mono em ciano com um fio em gradiente, título em
+ * Abertura de seção: rótulo mono em ciano com um fio neutro, título em
  * Space Grotesk e introdução opcional.
  */
 export function SectionHeading({
@@ -30,9 +30,9 @@ export function SectionHeading({
 }: SectionHeadingProps) {
   return (
     <div className={className}>
-      <p className="flex items-center gap-3 font-mono text-label tracking-[0.08em] text-cyan uppercase" aria-hidden="true">
+      <p className="flex items-center gap-3 font-mono text-label tracking-[0.05em] text-cyan uppercase" aria-hidden="true">
         <span>{label}</span>
-        <span className="h-px w-12 gradient-bg opacity-80" />
+        <span className="h-px w-12 bg-border-strong" />
       </p>
       <Tag id={titleId} className={`mt-4 ${size === "h1" ? "text-h1" : "text-h2"}`}>
         {title}

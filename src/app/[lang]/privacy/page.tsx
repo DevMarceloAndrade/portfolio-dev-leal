@@ -11,7 +11,7 @@ const LANG = "en" as const;
 export async function generateMetadata({ params }: PageProps<"/[lang]/privacy">): Promise<Metadata> {
   const { lang } = await params;
   if (lang !== LANG) return {};
-  return pageMetadata("privacy", LANG, content[LANG].legal.privacy.meta, { ogImage: true });
+  return pageMetadata("privacy", LANG, content[LANG].legal.privacy.meta);
 }
 
 export default async function Page({ params }: PageProps<"/[lang]/privacy">) {

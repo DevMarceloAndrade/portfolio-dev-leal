@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { content } from "@/content";
+import { caseDates, isoDateTime, seo } from "@/content/seo";
 import type { CaseId } from "@/content/types";
+import brandMark from "@/lib/brand-mark.json";
 
 /**
  * Roteamento por idioma sem biblioteca.
@@ -100,38 +102,97 @@ export function getAlternates(page: PageKey, lang: Locale): NonNullable<Metadata
   };
 }
 
-/** Metadata comum de uma página: título, descrição, alternates e Open Graph. */
+/**
+ * Imagem social de uma página: a do estudo (gerada em trabalho|work/[slug]/opengraph-image)
+ * ou a do idioma (gerada em [lang]/opengraph-image). A URL é a pública: PT sem prefixo
+ * (/opengraph-image, /trabalho/<slug>/opengraph-image; o proxy reescreve para /pt/…) e EN
+ * em /en/…, igual às páginas. O alt é por idioma e por página.
+ */
+export function ogImage(page: PageKey, lang: Locale): { url: string; width: number; height: number; alt: string; type: string } {
+  const s = seo[lang];
+  const base = { width: 1200, height: 630, type: "image/png" };
+  const prefix = content[lang].paths.base;
+  if (isWorkId(page)) {
+    const c = content[lang];
+    const v = ogVersion([s.cases[page], c.cases[page].header]);
+    return { ...base, url: `${prefix}/${c.paths.workSegment}/${workSlug(page, lang)}/opengraph-image?v=${v}`, alt: s.cases[page].ogAlt };
+  }
+  const v = ogVersion([s.home, content[lang].home.hero.name]);
+  return { ...base, url: `${prefix}/opengraph-image?v=${v}`, alt: page === "home" ? s.home.ogAlt : s.pageOgAlt };
+}
+
+/**
+ * Revisão do desenho das imagens OG (src/lib/og.tsx): suba ao mudar o layout delas sem
+ * mudar texto. O texto e a marca já entram no hash sozinhos.
+ */
+const OG_DESIGN_REV = 6;
+
+/**
+ * Versão da URL da imagem social: hash curto (FNV-1a) do que a imagem desenha (título,
+ * resumo, métrica, a marca) e da revisão do desenho. LinkedIn, X, Slack e WhatsApp guardam
+ * a imagem pela URL por dias; com a versão, um texto novo vira URL nova. É estável entre
+ * builds enquanto nada disso mudar, então o cache dos crawlers continua valendo.
+ */
+function ogVersion(parts: unknown[]): string {
+  const str = JSON.stringify([OG_DESIGN_REV, brandMark, ...parts]);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+/** Descrição curta (≤ 160) da página: a de seo.ts na home e nos estudos, a do conteúdo nas demais. */
+export function pageDescription(page: PageKey, lang: Locale, fallback: string): string {
+  if (page === "home") return seo[lang].home.description;
+  if (isWorkId(page)) return seo[lang].cases[page].description;
+  return fallback;
+}
+
+/**
+ * Metadata comum de uma página: título, descrição, alternates, Open Graph e Twitter.
+ * As imagens são declaradas aqui (e não só pelo arquivo opengraph-image) para levar o
+ * alt no idioma da página: quando o nível declara openGraph.images, o Next não aplica
+ * a imagem do arquivo por cima.
+ */
 export function pageMetadata(
   page: PageKey,
   lang: Locale,
   meta: { title: string; description: string },
-  options: { absoluteTitle?: boolean; type?: "website" | "article"; ogImage?: boolean } = {},
+  options: { absoluteTitle?: boolean } = {},
 ): Metadata {
   const url = absoluteUrl(getPath(page, lang));
-  // Páginas sem opengraph-image próprio (termos, privacidade) usam a imagem do
-  // idioma. As rotas internas /pt e /en servem a imagem; o proxy não as reescreve.
-  const images = options.ogImage
-    ? [{ url: `/${lang}/opengraph-image`, width: 1200, height: 630, alt: content[lang].meta.home.ogAlt ?? content[lang].site.name }]
-    : undefined;
+  const description = pageDescription(page, lang, meta.description);
+  const image = ogImage(page, lang);
+  const article = isWorkId(page)
+    ? {
+        type: "article" as const,
+        publishedTime: isoDateTime(caseDates[page].publishedIso),
+        modifiedTime: isoDateTime(caseDates[page].updatedIso),
+        authors: [siteUrl],
+        section: seo[lang].cases[page].section,
+      }
+    : { type: "website" as const };
   return {
     title: options.absoluteTitle ? { absolute: meta.title } : meta.title,
-    description: meta.description,
+    description,
     alternates: getAlternates(page, lang),
     openGraph: {
-      type: options.type ?? "website",
+      ...article,
       url,
       title: meta.title,
-      description: meta.description,
+      description,
       siteName: content[lang].site.name,
       locale: ogLocale[lang],
       alternateLocale: [ogLocale[otherLocale(lang)]],
-      ...(images ? { images } : {}),
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title: meta.title,
-      description: meta.description,
-      ...(images ? { images: [{ url: `/${lang}/twitter-image`, alt: images[0]?.alt }] } : {}),
+      description,
+      images: [{ url: image.url, alt: image.alt }],
     },
   };
 }

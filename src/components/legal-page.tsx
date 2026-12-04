@@ -22,10 +22,6 @@ export function LegalPage({ page, lang: langProp }: { page: LegalData; lang?: Lo
     <article aria-labelledby="legal-titulo">
       <header className="relative isolate overflow-hidden border-b border-border pt-12 pb-14 md:pt-20 md:pb-20">
         <div aria-hidden="true" className="grid-bg absolute inset-0 -z-10 opacity-80" />
-        <div
-          aria-hidden="true"
-          className="absolute -top-40 right-[-10%] -z-10 h-[28rem] w-[40rem] max-w-[90vw] rounded-full bg-[radial-gradient(closest-side,rgb(124_92_255/0.4),transparent)] blur-3xl"
-        />
         <div className="container-page">
           <p className="font-mono text-label text-text-3">
             <span className="text-lime">~/</span>
@@ -35,8 +31,8 @@ export function LegalPage({ page, lang: langProp }: { page: LegalData; lang?: Lo
             {page.title}
           </h1>
           <p className="mt-6 max-w-measure text-body-lg text-text-2">{page.intro}</p>
-          <p className="mt-8 inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3.5 py-1.5 font-mono text-label text-text-2">
-            <span className="size-1.5 rounded-full bg-lime shadow-glow-lime" aria-hidden="true" />
+          <p className="mt-8 inline-flex items-center gap-2 font-mono text-label text-text-2">
+            <span className="size-1.5 rounded-xs bg-lime" aria-hidden="true" />
             <span className="sr-only">{ui.updated}: </span>
             <time dateTime={page.updatedIso}>{page.updated}</time>
           </p>
@@ -63,13 +59,13 @@ export function LegalPage({ page, lang: langProp }: { page: LegalData; lang?: Lo
           </div>
         </nav>
 
-        <div className="min-w-0 max-w-[52rem] space-y-4">
+        <div className="min-w-0 max-w-[52rem] space-y-10 md:space-y-12">
           {sections.map((s, i) => (
             <Reveal key={s.id} variant={i % 2 ? "right" : "left"} amount={0.15}>
               <section
                 id={s.id}
                 aria-labelledby={`${s.id}-t`}
-                className="group scroll-mt-[calc(var(--header-h)+1.5rem)] rounded-card border border-border bg-surface/50 p-6 transition-[border-color,background-color] duration-300 hover:border-border-strong hover:bg-surface/80 md:p-8"
+                className="group scroll-mt-[calc(var(--header-h)+1.5rem)] border-l border-border py-1 pl-5 transition-colors duration-300 hover:border-cyan md:pl-8"
               >
                 <h2 id={`${s.id}-t`} className="flex items-baseline gap-4 text-h3">
                   <span className="font-mono text-small text-cyan tabular transition-colors group-hover:text-lime">{s.num}</span>

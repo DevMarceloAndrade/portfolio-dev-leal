@@ -89,7 +89,9 @@ export function FatorRLab({ strings: t }: { strings: FatorRStrings }) {
     <section className={styles.lab} aria-labelledby={`${uid}-t`}>
       <div className={styles.head}>
         <p className={styles.kicker}>
-          <span className={styles.kickerDot} aria-hidden="true" />
+          <span className={styles.kickerPrompt} aria-hidden="true">
+            $
+          </span>
           {t.kicker}
         </p>
         {/* Rótulo da região, não um título: a vitrine aparece sob títulos de níveis diferentes. */}

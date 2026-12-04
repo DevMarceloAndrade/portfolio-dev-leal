@@ -117,7 +117,7 @@ export function CaseToc({ label, progressLabel, items, targetId }: CaseTocProps)
         <span
           ref={barRef}
           aria-hidden="true"
-          className="absolute top-1 bottom-1 left-0 w-px origin-top bg-[linear-gradient(var(--violet),var(--cyan),var(--lime))] shadow-[0_0_10px_var(--cyan)] will-change-transform"
+          className="absolute top-1 bottom-1 left-0 w-px origin-top bg-lime will-change-transform"
           style={{ transform: "scaleY(0)" }}
         />
         <ol className="space-y-1">
@@ -127,9 +127,9 @@ export function CaseToc({ label, progressLabel, items, targetId }: CaseTocProps)
               <li key={item.id} className="relative">
                 <span
                   aria-hidden="true"
-                  className={`absolute top-[0.7em] -left-5 size-[7px] -translate-x-[3px] rounded-full border transition-transform duration-300 ${
+                  className={`absolute top-[0.7em] -left-5 size-[7px] -translate-x-[3px] rounded-dot border transition-transform duration-300 ${
                     state === "active"
-                      ? "scale-125 border-lime bg-lime shadow-glow-lime"
+                      ? "scale-125 border-lime bg-lime"
                       : state === "done"
                         ? "border-cyan bg-cyan"
                         : "border-border-strong bg-bg"
@@ -138,7 +138,7 @@ export function CaseToc({ label, progressLabel, items, targetId }: CaseTocProps)
                 <a
                   href={`#${item.id}`}
                   aria-current={state === "active" ? "location" : undefined}
-                  className={`group flex gap-3 rounded-md py-1 text-small ${
+                  className={`group flex gap-3 rounded-sm py-1 text-small ${
                     state === "active" ? "text-text" : "text-text-3 hover:text-text-2"
                   }`}
                 >

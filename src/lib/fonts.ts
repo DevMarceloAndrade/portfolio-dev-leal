@@ -39,7 +39,7 @@ const display = localFont({
 const sans = localFont({
   src: [{ path: "../assets/fonts/inter-latin-wght.woff2", weight: "400 700", style: "normal" }],
   variable: "--ff-sans",
-  display: "optional",
+  display: "swap",
   adjustFontFallback: "Arial",
   declarations: [{ prop: "unicode-range", value: "U+0020-007E,U+00A0,U+00A7,U+00A9-00AB,U+00B0,U+00B2,U+00B7,U+00BA-00BB,U+00C0-00C3,U+00C7,U+00C9-00CA,U+00CD,U+00D3-00D5,U+00D7,U+00DA,U+00E0-00E3,U+00E7,U+00E9-00EA,U+00ED,U+00F3-00F5,U+00F7,U+00FA,U+00FC,U+2013-2014,U+2018-2019,U+201C-201D,U+2022,U+2026,U+2039-203A,U+20AC,U+2191,U+2193,U+2212" }],
 });

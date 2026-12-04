@@ -53,17 +53,18 @@
 
 .year {
   font-family: var(--font-mono);
-  font-size: clamp(2.75rem, 7vw, 6.5rem);
+  /* Ano como índice preso à etapa (sticky no desktop), não cartaz: ~72 px no máximo. */
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
   font-weight: 700;
   line-height: 0.9;
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
-  /* Regra única: cinza por padrão; branco só no ano da etapa em leitura. */
+  /* Regra fixa (r2): o ano em andamento em branco, os anteriores em cinza. Não muda com a
+     rolagem (antes o ano em leitura acendia, e a troca de cor parecia sem regra). */
   color: var(--text-3);
-  transition: color 0.45s var(--curve-out-expo, ease-out);
 }
 
-.group[data-has-active] .year {
+.group[data-now] .year {
   color: var(--text);
 }
 
@@ -112,9 +113,9 @@
   margin-left: 0.5rem;
   padding: 0 0.35rem;
   border: 1px solid rgb(198 255 61 / 0.35);
-  border-radius: 0.3rem;
+  border-radius: var(--radius-xs);
   font-size: 0.6875rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--lime);
 }
@@ -135,11 +136,6 @@
   color: var(--text);
 }
 
-/* Antes de o scrollspy marcar uma etapa (ou sem JS): o ano em andamento em branco. */
-.groups:not([data-has-active]) .group[data-now] .year {
-  color: var(--text);
-}
-
 .items {
   display: grid;
   gap: 3.25rem;
@@ -150,55 +146,31 @@
   padding-left: 2.25rem;
 }
 
-/* Marco: anel vazio que acende (neutro) quando a linha passa. */
+/* Marco: quadrado de 8 px (o mesmo nó do pipeline do Método), sem anel nem brilho. Acende
+ * (preenchimento por transform) quando a linha passa. */
 .dot {
   position: absolute;
-  left: 0;
-  top: 0.35rem;
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid var(--border-strong);
-  border-radius: 50%;
-  background: var(--bg);
-  box-shadow: 0 0 0 5px var(--bg);
+  left: 4px;
+  top: 0.55rem;
+  width: 8px;
+  height: 8px;
+  background: var(--border-strong);
+  box-shadow: 0 0 0 4px var(--bg);
 }
 
 .dot::after {
   content: "";
   position: absolute;
-  inset: 3.5px;
-  border-radius: 50%;
+  inset: 0;
   background: var(--text-2);
   transform: scale(0);
 }
 
-/* Com movimento reduzido: o marco já nasce aceso, sem animação presa à rolagem. */
 @media (prefers-reduced-motion: reduce) {
-  .dot,
-  .dot::before,
   .dot::after {
     animation: none !important;
-  }
-  .item .dot::before {
-    opacity: 1;
-  }
-  .item[data-now] .dot::before {
-    opacity: 0;
-  }
-  .dot::after {
     transform: scale(1);
   }
-}
-
-/* Anel aceso: uma borda clara sobreposta que só muda de opacidade (compositor), em vez de
- * animar border-color presa à rolagem (repintura a cada quadro). */
-.dot::before {
-  content: "";
-  position: absolute;
-  inset: -1.5px;
-  border: 1.5px solid rgb(163 169 199 / 0.7);
-  border-radius: 50%;
-  opacity: 0;
 }
 
 @supports (animation-timeline: view()) {
@@ -207,16 +179,8 @@
     animation-timeline: view();
     animation-range: entry 0% cover 40%;
   }
-  .dot::before {
-    animation: ring-on linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 40%;
-  }
 }
 @supports not (animation-timeline: view()) {
-  .dot::before {
-    opacity: 1;
-  }
   .dot::after {
     transform: scale(1);
   }
@@ -229,16 +193,6 @@
   }
   100% {
     transform: scale(1);
-  }
-}
-
-@keyframes ring-on {
-  0%,
-  70% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
   }
 }
 
@@ -259,60 +213,24 @@
   gap: 0.4rem;
   padding: 0.15rem 0.5rem;
   border: 1px solid rgb(198 255 61 / 0.35);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-xs);
   background: rgb(198 255 61 / 0.08);
   font-size: 0.6875rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--lime);
 }
 
-.now::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 8px rgb(198 255 61 / 0.9);
-}
 
 /* Item em andamento: o único com cor. */
 .item[data-now] .period {
   color: var(--text-2);
 }
 
-.item[data-now] .dot {
-  border-color: var(--lime);
-  animation: none;
-  box-shadow:
-    0 0 0 5px var(--bg),
-    0 0 18px rgb(198 255 61 / 0.55);
-}
-
 .item[data-now] .dot::after {
   background: var(--lime);
   transform: scale(1);
   animation: none;
-}
-
-.item[data-now] .dot::before {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  border: 1px solid var(--lime);
-  animation: ping 2.2s var(--curve-out-expo) infinite;
-}
-
-@keyframes ping {
-  from {
-    transform: scale(0.6);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(1.8);
-    opacity: 0;
-  }
 }
 
 @media (min-width: 768px) {
@@ -352,19 +270,6 @@
 }
 
 /* Etapa em leitura (mesmo estado do índice): o marco acende em branco. */
-.item[data-active]:not([data-now]) .dot {
-  border-color: var(--text);
-  animation: none;
-  box-shadow:
-    0 0 0 5px var(--bg),
-    0 0 14px rgb(238 240 255 / 0.35);
-}
-
-.item[data-active]:not([data-now]) .dot::before {
-  animation: none;
-  opacity: 0;
-}
-
 .item[data-active]:not([data-now]) .dot::after {
   background: var(--text);
   transform: scale(1);
@@ -390,7 +295,7 @@
   margin: 0 0 0.15rem;
   font-family: var(--font-mono);
   font-size: 0.6875rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-3);
 }
@@ -406,7 +311,7 @@
 .yearLink[data-mark] {
   padding: 0.3rem 0.55rem;
   border: 1px solid var(--border);
-  border-radius: 0.45rem;
+  border-radius: var(--radius-sm);
 }
 
 /* Toque (iPad em 768+): alvo de ~44 px sem mudar o desenho. */
@@ -526,7 +431,7 @@
   top: 0;
   bottom: 0;
   min-width: 8px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--text-3);
   opacity: 0.6;
   transition:
@@ -563,7 +468,6 @@
 .rulerEco[data-active] .rulerBar {
   background: var(--lime);
   opacity: 0.9;
-  box-shadow: 0 0 12px rgb(198 255 61 / 0.35);
 }
 
 .rulerAxis {
@@ -642,14 +546,14 @@
       height: 2px;
       margin-top: 1.5rem;
       overflow: hidden;
-      border-radius: 999px;
+      border-radius: 0;
       background: var(--border);
     }
     .yearProgress::after {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, var(--violet), var(--cyan) 55%, var(--lime));
+      background: var(--lime);
       transform-origin: left;
       transform: scaleX(0);
       animation: year-progress linear both;

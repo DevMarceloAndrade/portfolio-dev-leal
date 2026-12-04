@@ -1,27 +1,22 @@
+/* Glifo de 28 px, raio da escala (sm), o mesmo nos três blocos. */
 .toggle {
   flex: none;
-  font-family: var(--font-sans);
+  --btn-h: 1.75rem;
+  color: var(--text-2);
+}
+.toggle:hover {
+  color: var(--text);
 }
 
 .icon {
   flex: none;
-  opacity: 0.85;
 }
 
-/* Telas estreitas: só o ícone, alvo quadrado de 40 px. */
-@media (max-width: 479px) {
-  .toggle {
-    width: 2.5rem;
-    --btn-h: 2.5rem;
-    padding-inline: 0;
-    justify-content: center;
-  }
-  .label {
+/* Toque: alvo de 40 px por um pseudo-elemento transparente; o desenho fica em 28 px. */
+@media (pointer: coarse) {
+  .toggle::after {
+    content: "";
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+    inset: -6px;
   }
 }

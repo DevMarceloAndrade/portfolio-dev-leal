@@ -9,32 +9,25 @@ import { FocoShowcase } from "@/components/showcase/foco-showcase";
 import { EcosystemVisual, MapaVisual } from "@/components/showcase/case-visuals";
 import { MetricBlock } from "./metric";
 import { SectionHead } from "./section-head";
-import styles from "./scenes.module.css";
 import { Glyph } from "@/components/icons";
 
 /** Cenas cuja vitrine ocupa a largura toda (texto em cima, vitrine embaixo). */
 const WIDE: Partial<Record<CaseId, true>> = { "foco-contabilidade": true };
 
-type Accent = { css: string; text: string; chip: string; spot: string };
+type Accent = { css: string; text: string };
 
 const ACCENTS: Record<CaseId, Accent> = {
   "foco-contabilidade": {
     css: "var(--violet)",
     text: "text-violet-text",
-    chip: "border-border-strong bg-bg/40 text-text-2",
-    spot: "rgb(124 92 255)",
   },
   "community-memory": {
     css: "var(--cyan)",
     text: "text-cyan",
-    chip: "border-border-strong bg-bg/40 text-text-2",
-    spot: "rgb(44 229 255)",
   },
   "mapa-de-projeto": {
     css: "var(--lime)",
     text: "text-lime",
-    chip: "border-border-strong bg-bg/40 text-text-2",
-    spot: "rgb(198 255 61)",
   },
 };
 
@@ -68,8 +61,8 @@ function SceneTitle({ title }: { title: string }) {
 
 /** Altura do conteúdo do cartão [1440/1024, 768, 390] para o content-visibility. */
 const CARD_CV_H: Partial<Record<CaseId, [number, number, number]>> = {
-  "foco-contabilidade": [2690, 3025, 4475],
-  "mapa-de-projeto": [1115, 1570, 2080],
+  "foco-contabilidade": [2690, 2890, 4250],
+  "mapa-de-projeto": [1100, 1485, 1960],
   "community-memory": [1010, 1460, 1980],
 };
 
@@ -96,23 +89,10 @@ function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; in
       style={{ "--accent": accent.css, ...(cv ? { "--cv-h": `${cv[0]}px`, "--cv-h-t": `${cv[1]}px`, "--cv-h-m": `${cv[2]}px` } : null) } as CSSProperties}
     >
       <SpotlightCard
-        color={accent.spot}
-        size={560}
-        className="relative overflow-clip rounded-panel border border-border bg-surface/55"
+        className="relative overflow-clip rounded-lg bg-surface/45 shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]"
       >
-        {/* halo de cor da cena (sem filter: blur, refeito a cada quadro da rolagem; o degradê
-            radial com paradas suaves dá o mesmo esmaecido) */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute -top-40 size-[34rem] opacity-[0.16] ${flip ? "-left-40" : "-right-40"}`}
-          style={{ background: `radial-gradient(circle closest-side, ${accent.css}, color-mix(in srgb, ${accent.css} 50%, transparent) 40%, color-mix(in srgb, ${accent.css} 15%, transparent) 66%, transparent)` }}
-        />
-        {/* segundo halo, do lado oposto: cada cena tem uma cor dominante */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute -bottom-48 size-[40rem] opacity-[0.08] ${flip ? "-right-48" : "-left-48"}`}
-          style={{ background: `radial-gradient(circle closest-side, ${accent.css}, color-mix(in srgb, ${accent.css} 50%, transparent) 40%, color-mix(in srgb, ${accent.css} 15%, transparent) 66%, transparent)` }}
-        />
+        {/* Sem fio colorido no topo (r2): a cor do estudo fica só no índice [01] e no nó do
+            grafo; o fio de acento é reservado ao estado ativo (Anexo V). */}
         <div className="relative grid gap-10 p-5 pt-6 sm:p-8 lg:grid-cols-12 lg:gap-12 lg:p-12">
           <Reveal
             variant={flip ? "right" : "left"}
@@ -121,14 +101,11 @@ function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; in
             className={`min-w-0 ${wide ? "lg:order-1 lg:col-span-7" : "lg:col-span-5 lg:self-center"} ${flip ? "lg:order-2" : ""}`}
           >
             <RevealItem>
-              <span
-                aria-hidden="true"
-                className={`${styles.bigNumber} mb-3 block font-display text-[clamp(4.5rem,9vw,6.5rem)] font-bold leading-[0.85] tracking-[-0.06em]`}
-              >
-                {entry.number}
-              </span>
               <p className="label-mono flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className={accent.text}>{study.header.kicker}</span>
+                <span className={accent.text}>
+                  <span aria-hidden="true">[{entry.number}]</span>
+                  <span className="sr-only">{study.header.kicker}</span>
+                </span>
                 <span aria-hidden="true">·</span>
                 <span>{entry.period}</span>
               </p>
@@ -143,13 +120,19 @@ function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; in
             <RevealItem>
               <p className="mt-5 text-body-lg text-text">{entry.result}</p>
               <p className="mt-2 font-mono text-[0.75rem] text-text-3">
-                <span className="uppercase tracking-[0.08em]">{ui.howMeasured}:</span> {entry.resultMethod}
+                <span className="text-text-3/80">{"// "}{ui.howMeasured}:</span> {entry.resultMethod}
               </p>
             </RevealItem>
             <RevealItem>
-              <ul className="mt-6 flex flex-wrap gap-2" aria-label="Stack">
-                {entry.tags.map((t) => (
-                  <li key={t} className={`rounded-full border px-3 py-1 font-mono text-[0.75rem] ${accent.chip}`}>
+              {/* Stack em linha mono, sem moldura: chip com borda fica para o que é clicável. */}
+              <ul className="mt-6 flex flex-wrap gap-x-2 gap-y-1 font-mono text-[0.75rem] text-text-2" aria-label="Stack">
+                {entry.tags.map((t, i) => (
+                  <li key={t} className="flex items-center gap-2">
+                    {i > 0 ? (
+                      <span aria-hidden="true" className="text-text-3">
+                        /
+                      </span>
+                    ) : null}
                     {t}
                   </li>
                 ))}

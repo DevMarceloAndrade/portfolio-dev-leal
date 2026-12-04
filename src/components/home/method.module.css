@@ -2,10 +2,10 @@
   position: absolute;
   left: 10%;
   right: 10%;
-  top: 1.75rem;
-  height: 2px;
+  top: calc(1.75rem - 0.5px);
+  height: 1px;
   background: var(--border-strong);
-  border-radius: 999px;
+  border-radius: 0;
   overflow: hidden;
 }
 
@@ -13,8 +13,8 @@
   position: absolute;
   inset: 0;
   transform-origin: left center;
-  background: var(--gradient-signature);
-  box-shadow: var(--glow-cyan);
+  /* Trecho concluído em lima sólido (r1: sem arco-íris em dado). */
+  background: var(--lime);
   transition:
     transform 700ms var(--curve-out-expo, ease-out),
     opacity 300ms;
@@ -26,10 +26,9 @@
   left: 0;
   width: 60px;
   height: 8px;
-  border-radius: 999px;
-  background: radial-gradient(closest-side, var(--lime), transparent);
-  filter: drop-shadow(0 0 6px var(--lime));
-  animation: travel 3.2s linear infinite;
+  border-radius: 0;
+  /* Desligado (r1): o pulso brilhante era enfeite; o trilho mostra o progresso sozinho. */
+  display: none;
   animation-delay: calc(var(--i, 0) * -1.07s);
 }
 
@@ -46,13 +45,16 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 999px;
+  /* Marcador quadrado em mono sobre a régua (r1: o círculo com anel era peça de kit de UI).
+     Mesma caixa vertical de 3.5rem do antigo nó, para o trilho seguir no centro. */
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-block: 0.625rem;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-strong);
   background: var(--bg-2);
   font-family: var(--font-mono);
-  font-size: 1.1rem;
+  font-size: 0.875rem;
   color: var(--text-2);
   transition:
     color 200ms,
@@ -61,16 +63,11 @@
     transform 300ms var(--curve-spring, ease-out);
 }
 
-/* Etapa ativa: anel em gradiente com núcleo escuro (mais sóbrio que o disco cheio). */
+/* Etapa aberta: marcador cheio (texto escuro sobre claro), sem anel nem brilho. */
 .tab[aria-selected="true"] .node {
-  color: var(--text);
-  border-color: transparent;
-  background:
-    linear-gradient(var(--bg-2), var(--bg-2)) padding-box,
-    var(--gradient-signature) border-box;
-  border: 2px solid transparent;
-  box-shadow: 0 0 22px -6px rgb(124 92 255 / 0.55);
-  transform: scale(1.08);
+  color: var(--bg);
+  border-color: var(--text);
+  background: var(--text);
 }
 
 .tab[data-done="true"] .node {
@@ -98,7 +95,7 @@
   right: -1px;
   width: 0.6rem;
   height: 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--radius-dot);
   background: var(--cyan);
   box-shadow: 0 0 0 2px var(--bg-2);
 }
@@ -137,7 +134,7 @@
 .ring {
   position: absolute;
   inset: -6px;
-  border-radius: 999px;
+  border-radius: var(--radius-dot);
   border: 1px solid var(--cyan);
   opacity: 0;
 }
@@ -192,7 +189,7 @@
   display: inline-block;
   width: 0.85rem;
   height: 0.85rem;
-  border-radius: 999px;
+  border-radius: var(--radius-dot);
   border: 2px solid color-mix(in oklab, var(--cyan) 30%, transparent);
   border-top-color: var(--cyan);
   animation: rot 700ms linear infinite;
@@ -210,9 +207,8 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(60% 50% at 85% 0%, rgb(124 92 255 / 0.16), transparent 70%),
-    radial-gradient(50% 40% at 0% 100%, rgb(44 229 255 / 0.1), transparent 70%);
+  /* r1: sem névoa radial violeta/ciano; a faixa se separa só pelo fundo-2. */
+  background: none;
 }
 
 .edgePulse {
@@ -222,7 +218,6 @@
   height: 1px;
   pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--cyan), var(--lime), transparent);
-  box-shadow: 0 0 12px rgb(44 229 255 / 0.8);
   animation: edge-run 5s var(--curve-in-out-quart) infinite;
 }
 
@@ -230,7 +225,6 @@
   animation-direction: reverse;
   animation-delay: -2.5s;
   background: linear-gradient(90deg, transparent, var(--violet), var(--magenta), transparent);
-  box-shadow: 0 0 12px rgb(124 92 255 / 0.8);
 }
 
 @keyframes edge-run {

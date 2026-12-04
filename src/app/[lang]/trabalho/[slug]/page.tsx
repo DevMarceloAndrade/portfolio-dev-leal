@@ -4,6 +4,7 @@ import { CaseStudy } from "@/components/case-study";
 import { PageShell } from "@/components/page-shell";
 import { content } from "@/content";
 import { pageMetadata, workIdFromSlug, workIds, workSlug } from "@/lib/i18n";
+import { caseJsonLd, JsonLd } from "@/lib/json-ld";
 
 // Segmento "trabalho" existe só no idioma "pt"; qualquer outro slug ou idioma é 404.
 const LANG = "pt" as const;
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/trabalho/[
   const { lang, slug } = await params;
   const id = lang === LANG ? workIdFromSlug(slug, LANG) : undefined;
   if (!id) return {};
-  return pageMetadata(id, LANG, content[LANG].cases[id].meta, { type: "article" });
+  return pageMetadata(id, LANG, content[LANG].cases[id].meta);
 }
 
 export default async function WorkPage({ params }: PageProps<"/[lang]/trabalho/[slug]">) {
@@ -31,6 +32,7 @@ export default async function WorkPage({ params }: PageProps<"/[lang]/trabalho/[
   return (
     <PageShell lang={LANG} page={id}>
       <CaseStudy lang={LANG} id={id} />
+      <JsonLd data={caseJsonLd(LANG, id)} />
     </PageShell>
   );
 }

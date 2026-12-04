@@ -2,26 +2,24 @@
 
 /* ---------------------------------------------------------------- moldura */
 
+/* Borda neutra de 1px (o fundo da moldura aparece pelo padding) e o gradiente só num fio
+   no topo: a moldura inteira em gradiente com glow colorido era brilho de template. */
 .frame {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border-radius: var(--radius-card, 1rem);
+  border-radius: var(--radius-md);
   padding: 1px;
-  box-shadow:
-    0 0 0 1px rgb(124 92 255 / 0.08),
-    0 24px 80px -24px rgb(124 92 255 / 0.45),
-    0 0 60px -10px rgb(44 229 255 / 0.18);
+  background: var(--border-strong);
+  box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.85);
 }
 
 .inner {
   position: relative;
   overflow: hidden;
-  border-radius: calc(var(--radius-card, 1rem) - 1px);
-  background:
-    radial-gradient(120% 80% at 100% 0%, rgb(124 92 255 / 0.14), transparent 55%),
-    radial-gradient(90% 70% at 0% 100%, rgb(44 229 255 / 0.08), transparent 60%),
-    rgb(5 6 11 / 0.94);
+  border-radius: calc(var(--radius-md) - 1px);
+  /* Fundo de terminal de verdade: sólido, sem névoa violeta/ciano (r1). */
+  background: rgb(5 6 11 / 0.96);
 }
 
 /* Linhas de varredura bem sutis + vinheta. */
@@ -43,19 +41,15 @@
   top: 0;
   left: 0;
   z-index: -1;
-  width: 300%;
-  height: 100%;
-  background: var(--gradient-signature-pan);
-  background-size: 66.6667% 100%;
-  animation: pan-x3 9s linear infinite;
+  /* r1: fio neutro e parado (o arco-íris deslizando era o tique de template). */
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(238 240 255 / 0.18) 20%, rgb(238 240 255 / 0.18) 80%, transparent);
   pointer-events: none;
 }
 
 .frame:focus-within {
-  box-shadow:
-    0 0 0 1px rgb(44 229 255 / 0.35),
-    0 24px 80px -24px rgb(124 92 255 / 0.55),
-    var(--glow-cyan);
+  background: rgb(44 229 255 / 0.45);
 }
 
 
@@ -74,26 +68,11 @@
 
 /* ------------------------------------------------------------ barra título */
 
-.dot {
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 999px;
-}
-
 .live {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 999px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-dot);
   background: var(--lime);
-  box-shadow: var(--glow-lime);
-  animation: breathe 2.2s ease-in-out infinite;
-}
-
-/* Só opacidade: o glow (box-shadow estático) apaga junto com o ponto. */
-@keyframes breathe {
-  50% {
-    opacity: 0.35;
-  }
 }
 
 /* ------------------------------------------------------------------ saída */
@@ -163,13 +142,11 @@
   text-decoration: underline dotted rgb(198 255 61 / 0.45);
   text-underline-offset: 3px;
   transition:
-    color 140ms,
-    text-shadow 140ms;
+    color 140ms;
 }
 .cmdLink:hover,
 .cmdLink:focus-visible {
   text-decoration-style: solid;
-  text-shadow: 0 0 14px currentColor;
 }
 
 /* -------------------------------------------------------------- consulta */
@@ -177,7 +154,7 @@
 .row {
   animation: row-in 420ms var(--curve-out-expo) both;
   animation-delay: calc(var(--i, 0) * 55ms);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-sm);
   transition: background-color 160ms;
 }
 .row:hover {
@@ -202,7 +179,7 @@
 
 .scoreTrack {
   height: 3px;
-  border-radius: 999px;
+  border-radius: 0;
   background: rgb(148 163 255 / 0.12);
   overflow: hidden;
 }
@@ -210,7 +187,6 @@
   height: 100%;
   border-radius: inherit;
   background: var(--kind, var(--cyan));
-  box-shadow: 0 0 10px var(--kind, var(--cyan));
   transform-origin: left center;
   transform: scaleX(var(--pct, 0));
   animation: grow 700ms var(--curve-out-expo) both;
@@ -226,7 +202,7 @@
 .budget {
   position: relative;
   height: 0.75rem;
-  border-radius: 999px;
+  border-radius: 0;
   background: rgb(148 163 255 / 0.1);
   overflow: hidden;
   box-shadow: inset 0 0 0 1px rgb(148 163 255 / 0.16);
@@ -238,7 +214,6 @@
   width: calc(var(--pct, 0) * 100%);
   border-radius: inherit;
   overflow: hidden;
-  box-shadow: var(--glow-lime);
   animation: fill 1100ms var(--curve-out-expo) both;
 }
 
@@ -247,11 +222,10 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 400%;
+  width: 100%;
   height: 100%;
-  background: var(--gradient-signature-pan);
-  background-size: 50% 100%;
-  animation: pan-x 3s linear infinite;
+  /* Dado, não enfeite: lima sólido (o mesmo lima dos acertos), sem o arco-íris deslizando. */
+  background: var(--lime);
 }
 
 /* Segmentos (ticks) sobre a barra. */
@@ -324,7 +298,6 @@
 .caretBlock {
   background: var(--lime);
   color: var(--bg);
-  box-shadow: var(--glow-lime);
   animation: caret-blink 1.1s steps(1, end) infinite;
 }
 .caretIdle {
@@ -344,7 +317,6 @@
   transition:
     color 140ms,
     border-color 140ms,
-    box-shadow 160ms,
     background-color 140ms,
     transform 160ms var(--curve-spring);
 }
@@ -370,7 +342,6 @@
   transform: translateY(-1px);
   border-color: rgb(198 255 61 / 0.6);
   color: var(--lime);
-  box-shadow: var(--glow-lime);
 }
 
 /* --------------------------------------------------------------- overlay */
@@ -416,7 +387,7 @@
     color 120ms;
 }
 .option[aria-selected="true"] {
-  background: linear-gradient(90deg, rgb(124 92 255 / 0.22), rgb(44 229 255 / 0.08) 70%, transparent);
+  background: rgb(148 163 255 / 0.1);
   color: var(--text);
 }
 .option[aria-selected="true"]::before {
@@ -426,14 +397,12 @@
   top: 0.4rem;
   bottom: 0.4rem;
   width: 2px;
-  border-radius: 2px;
-  background: var(--gradient-signature);
-  box-shadow: var(--glow-cyan);
+  border-radius: 0;
+  background: var(--lime);
 }
 
 .mark {
   color: var(--lime);
-  text-shadow: 0 0 12px rgb(198 255 61 / 0.5);
 }
 
 .kbd {
@@ -442,7 +411,7 @@
   justify-content: center;
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-xs);
   padding: 0 0.35rem;
   font-family: var(--ff-mono), ui-monospace, monospace;
   font-size: 0.6875rem;
@@ -539,7 +508,7 @@
   }
 }
 
-/* Saída maior que a caixa: esmaecido embaixo + pílula que rola até o fim. */
+/* Saída maior que a caixa: esmaecido embaixo + etiqueta que rola até o fim. */
 .more {
   position: absolute;
   left: 50%;
@@ -551,7 +520,7 @@
   min-height: 2rem;
   padding: 0.2rem 0.75rem;
   border: 1px solid rgb(198 255 61 / 0.45);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: rgb(5 6 11 / 0.92);
   font-size: 0.75rem;
   color: var(--text);
@@ -604,8 +573,6 @@
 @media (max-width: 639px) {
   .chipsRow {
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
     padding-right: 1.5rem;
     /* Folga vertical para a área de toque dos chips (::after) não ser cortada pela rolagem. */
     padding-block: 0.25rem;
@@ -624,11 +591,31 @@
   }
 }
 
+/* Linha de sugestões rolável com chip fora da vista à direita (data-more, posto pelo
+   terminal-client): a borda esmaece numa faixa larga (o chip cortado lê como "continua") e
+   um "›" lima fixo na borda diz que dá para arrastar. No fim da linha, nada disso. */
+.chipsRow[data-more] {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 4.5rem), rgb(0 0 0 / 0.25) calc(100% - 1.25rem), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 4.5rem), rgb(0 0 0 / 0.25) calc(100% - 1.25rem), transparent);
+}
+.chipsBar:has(.chipsRow[data-more])::after {
+  content: "›";
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  translate: 0 -50%;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--lime);
+  pointer-events: none;
+}
+
 /* Selo "você clicou" na linha da chave do resultado escolhido no grafo. */
 .pinned {
   padding: 0 0.35rem;
   border: 1px solid rgb(198 255 61 / 0.4);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: 0.6875rem;
   line-height: 1.35;
   color: var(--lime);
@@ -641,8 +628,6 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
     padding-right: 1.5rem;
   }
   .drawer .chipsRow::-webkit-scrollbar {

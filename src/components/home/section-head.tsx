@@ -47,8 +47,9 @@ function Title({ text, highlight }: { text: string; highlight?: string }) {
 }
 
 /**
- * Cabeçalho de seção: índice em mono, fio em gradiente que se desenha, numeral
- * gigante em contorno ao fundo e título com tratamento próprio por seção.
+ * Cabeçalho de seção: índice em mono ("[03] MÉTODO"), um fio neutro e o título. O
+ * numeral gigante em contorno existe, mas fica desligado na home (só o hero do estudo
+ * usa um numeral grande): a numeração não se repete em três camadas.
  */
 export function SectionHead({
   heading,
@@ -82,10 +83,9 @@ export function SectionHead({
       <Reveal variant="clip" duration={0.7} className="flex items-center gap-3">
         <p className="label-mono flex shrink-0 items-center gap-2">
           {n ? <span className="text-lime">[{n}]</span> : null}
-          <span aria-hidden="true">{"//"}</span>
           <span className="text-text-2">{name}</span>
         </p>
-        <span aria-hidden="true" className="h-px min-w-8 flex-1 bg-border-strong" />
+        <span aria-hidden="true" className="h-px min-w-8 flex-1 bg-border" />
       </Reveal>
       {hideTitle ? (
         <h2 id={titleId} className="sr-only">

@@ -111,7 +111,7 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
           <SpotlightCard
             key={`${m.value}-${m.label}`}
             color={accents[i % accents.length]}
-            className={`group relative overflow-hidden rounded-card border border-border bg-surface/80 p-6 transition-colors duration-300 hover:border-border-strong md:p-7 ${wide ? "md:col-span-2 md:grid md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:items-start md:gap-x-8" : ""}`}
+            className={`group relative overflow-hidden rounded-md border border-border bg-surface/80 p-6 transition-colors duration-300 hover:border-border-strong md:p-7 ${wide ? "md:col-span-2 md:grid md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:items-start md:gap-x-8" : ""}`}
           >
             <span
               aria-hidden="true"
@@ -126,7 +126,7 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
                 <Rich text={m.label} />
               </p>
               <p className="mt-3 border-t border-border pt-3 font-mono text-[0.8125rem] leading-relaxed text-text-3">
-                <span className="text-text-2">{methodLabel}:</span> {m.method}
+                <span className="text-text-3">{"// "}{methodLabel.toLowerCase()}:</span> {m.method}
               </p>
             </dd>
           </SpotlightCard>
@@ -151,7 +151,7 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
                     <Rich text={m.label} />
                   </p>
                   <p className="mt-1 font-mono text-label text-text-3">
-                    <span className="text-text-2">{methodLabel}:</span> {m.method}
+                    <span className="text-text-3">{"// "}{methodLabel.toLowerCase()}:</span> {m.method}
                   </p>
                 </dd>
               </div>
@@ -166,13 +166,13 @@ export function NumberRow({ metrics, methodLabel, moreLabel, lang = "pt" }: Numb
 /** Nota com um número medido (usada no Método da home). */
 export function MarginNote({ metric, methodLabel, lang = "pt" }: { metric: Metric; methodLabel: string; lang?: Locale }) {
   return (
-    <div className="rounded-card border border-border bg-surface/70 p-5">
+    <div className="rounded-md border border-border bg-surface/70 p-5">
       <div className="font-mono text-h2 font-bold tracking-[-0.04em]">
         <MetricValue metric={metric} lang={lang} />
       </div>
       <p className="mt-2 text-small">{metric.label}</p>
       <p className="mt-2 font-mono text-label text-text-3">
-        <span className="text-text-2">{methodLabel}:</span> {metric.method}
+        <span className="text-text-3">{"// "}{methodLabel.toLowerCase()}:</span> {metric.method}
       </p>
     </div>
   );

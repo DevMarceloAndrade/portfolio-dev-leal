@@ -44,34 +44,7 @@ export function ScrambleName({ text }: { text: string }) {
     rafRef.current = requestAnimationFrame(tick);
   }, [text]);
 
-  // O pan do gradiente no h1 repinta a cada quadro: pausa quando o hero sai da tela.
   const selfRef = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const h1 = selfRef.current?.closest("h1");
-    if (!h1) return;
-    // Brilho e pan entram depois do load e de um quadro: fora do caminho do LCP.
-    let raf = 0;
-    const light = () => {
-      raf = requestAnimationFrame(() => h1.setAttribute("data-lit", ""));
-    };
-    if (document.readyState === "complete") light();
-    else window.addEventListener("load", light, { once: true });
-    if (typeof IntersectionObserver === "undefined") {
-      return () => {
-        window.removeEventListener("load", light);
-        cancelAnimationFrame(raf);
-      };
-    }
-    const io = new IntersectionObserver(([e]) => {
-      h1.style.animationPlayState = e?.isIntersecting ? "" : "paused";
-    });
-    io.observe(h1);
-    return () => {
-      io.disconnect();
-      window.removeEventListener("load", light);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -130,19 +103,26 @@ export function ScrambleName({ text }: { text: string }) {
   };
   const onLeave = () => clearTimeout(dwellRef.current);
 
+  const cell = (ch: string, i: number) =>
+    ch === " " ? (
+      <span key={i}> </span>
+    ) : (
+      <span key={i} className={styles.glyphCell} data-scrambling={display[i] ? "" : undefined}>
+        <span className={display[i] ? styles.glyphHidden : undefined}>{ch}</span>
+        {/* Glifo por CSS (::after com attr): conteúdo gerado não vira candidato a LCP. */}
+        {display[i] ? <span className={styles.glyph} data-g={display[i]} aria-hidden="true" /> : null}
+      </span>
+    );
+  // A última palavra e o cursor-bloco não se separam na quebra ("Marcelo / Leal▮").
+  const tailAt = chars.lastIndexOf(" ") + 1;
+
   return (
     <span ref={selfRef} className={styles.scramble} onPointerEnter={onEnter} onPointerLeave={onLeave}>
-      {chars.map((ch, i) =>
-        ch === " " ? (
-          <span key={i}> </span>
-        ) : (
-          <span key={i} className={styles.glyphCell} data-scrambling={display[i] ? "" : undefined}>
-            <span className={display[i] ? styles.glyphHidden : undefined}>{ch}</span>
-            {/* Glifo por CSS (::after com attr): conteúdo gerado não vira candidato a LCP. */}
-            {display[i] ? <span className={styles.glyph} data-g={display[i]} aria-hidden="true" /> : null}
-          </span>
-        ),
-      )}
+      {chars.slice(0, tailAt).map((ch, i) => cell(ch, i))}
+      <span className={styles.nameTail}>
+        {chars.slice(tailAt).map((ch, i) => cell(ch, tailAt + i))}
+        <span className={styles.nameCaret} aria-hidden="true" />
+      </span>
     </span>
   );
 }

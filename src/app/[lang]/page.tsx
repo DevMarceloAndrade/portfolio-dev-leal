@@ -5,6 +5,7 @@ import { Hero } from "@/components/hero/hero";
 import { PageShell } from "@/components/page-shell";
 import { content } from "@/content";
 import { hasLocale, pageMetadata } from "@/lib/i18n";
+import { homeJsonLd, JsonLd } from "@/lib/json-ld";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
@@ -26,6 +27,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       <Stack lang={lang} />
       <ArchiveList lang={lang} />
       <Contact lang={lang} />
+      <JsonLd data={homeJsonLd(lang)} />
     </PageShell>
   );
 }

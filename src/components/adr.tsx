@@ -41,7 +41,7 @@ export function Adr({ decision, number, labels, commitLabel, filesLabel, collaps
 
   const row = (r: (typeof rows)[number]) => (
     <div key={r.term} className={`grid grid-cols-[2.25rem_minmax(0,1fr)] border-t border-border/70 py-3 pr-5 md:pr-6 ${r.bg}`}>
-      <dt className={`col-span-2 grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline text-label tracking-[0.08em] uppercase ${r.tone}`}>
+      <dt className={`col-span-2 grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline text-label tracking-[0.05em] uppercase ${r.tone}`}>
         <span aria-hidden="true" className="select-none text-center text-[0.875rem] tracking-normal">
           {r.sign}
         </span>
@@ -81,7 +81,7 @@ export function Adr({ decision, number, labels, commitLabel, filesLabel, collaps
   if (collapsed) {
     // Linha de log: número, título e id; ao abrir, o registro inteiro (decisão, contexto, consequência, evidência).
     return (
-      <details className={`${styles.log} group rounded-card border border-border bg-bg-2/70 transition-colors duration-200 hover:border-border-strong open:border-border-strong open:bg-bg-2/90`}>
+      <details className={`${styles.log} group transition-colors duration-200 hover:bg-bg-2/60 open:bg-bg-2/70`}>
         <summary className="flex min-h-12 cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-3 md:px-6">
           <span aria-hidden="true" className={`${styles.chev} self-center`}>
             ›
@@ -107,7 +107,7 @@ export function Adr({ decision, number, labels, commitLabel, filesLabel, collaps
   return (
     <SpotlightCard
       color="var(--cyan)"
-      className="group relative overflow-hidden rounded-card border border-border bg-bg-2/90 transition-[border-color,box-shadow] duration-300 hover:border-border-strong hover:shadow-[0_0_0_1px_rgb(44_229_255/0.12),0_24px_60px_-30px_rgb(124_92_255/0.6)]"
+      className="group relative overflow-hidden rounded-md border border-border bg-bg-2/90 transition-[border-color,box-shadow] duration-300 hover:border-border-strong hover:shadow-[0_24px_60px_-30px_rgb(0_0_0/0.8)]"
     >
       <article aria-labelledby={headingId}>
         {/* Cabeçalho e título numa faixa só: número, título e o id do commit. */}

@@ -23,6 +23,7 @@ import { useReducedMotion } from "./use-reduced-motion";
 import styles from "./terminal.module.css";
 import { Arrow } from "@/components/icons";
 import { factParts } from "@/lib/map/fact-title";
+import { pinResult } from "@/lib/map/click-query";
 
 /* ------------------------------------------------------------------ índice */
 
@@ -441,7 +442,8 @@ function QueryView({
                 </span>
               </span>
               <span role="cell" className="tabular hidden text-right text-text-2 sm:block">
-                {l.score}
+                {/* Clicado sem casamento no ranking: a linha vem do registro, sem pontuação. */}
+                {pinned && l.score === 0 ? "—" : l.score}
               </span>
               <span role="cell" className={`${styles.tokCell} tabular text-right text-text-2`}>
                 {l.tokens}
@@ -555,6 +557,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   const mirrorRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
   // Só gruda no fim depois do primeiro comando: ao montar, o banner fica à vista.
   const stick = useRef(false);
   /** Alinha a saída ao último bloco (preenchido pelo efeito de rolagem). */
@@ -566,6 +569,32 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
 
   const overlay = variant === "overlay";
   const active = overlay ? isOpen : true;
+
+  // Sugestões numa linha rolável (celular e gaveta estreita): data-more enquanto há chip à
+  // direita fora da vista. O CSS esmaece a borda e mostra "›" só nesse caso; no fim da
+  // linha, o último chip aparece inteiro, sem máscara.
+  useEffect(() => {
+    const row = chipsRef.current;
+    if (!active || !row) return;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      if (row.scrollLeft + row.clientWidth < row.scrollWidth - 2) row.dataset.more = "";
+      else delete row.dataset.more;
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    const ro = new ResizeObserver(schedule);
+    ro.observe(row);
+    row.addEventListener("scroll", schedule, { passive: true });
+    return () => {
+      ro.disconnect();
+      row.removeEventListener("scroll", schedule);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [active]);
   // Com o grafo à vista, o overlay vira gaveta (sem véu): a consulta acende os nós na frente do usuário.
   const graphOn = useSyncExternalStore(onGraphVisibility, isGraphVisible, () => false);
   const drawer = overlay && graphOn;
@@ -607,31 +636,15 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
   const runQuery = useCallback(async (entryId: number, q: string, pin?: string) => {
     try {
       const [index, mod] = await Promise.all([loadIndex(), loadQuery()]);
-      let raw = mod.query(index, q, { budgetTokens: 350 });
-      // Nó clicado no grafo: a linha dele sobe para o topo (marcada), para o ponto
-      // clicado e o #1 do ranking serem o mesmo. Se o texto curto não o alcançar,
-      // consulta pela chave inteira (o eco continua curto).
-      let at = pin ? raw.lines.findIndex((l) => nodeId(l) === pin) : -1;
-      if (pin && at < 0) {
-        const rec = index.find((r) => nodeId(r) === pin);
-        if (rec) {
-          const alt = mod.query(index, rec.key, { budgetTokens: 350 });
-          const altAt = alt.lines.findIndex((l) => nodeId(l) === pin);
-          if (altAt >= 0) {
-            raw = { ...alt, terms: raw.terms };
-            at = altAt;
-          }
-        }
-      }
-      const result =
-        at > 0 ? { ...raw, lines: [raw.lines[at], ...raw.lines.slice(0, at), ...raw.lines.slice(at + 1)] } : raw;
-      const pinned = at >= 0 ? 0 : -1;
+      // Nó clicado no grafo: a linha dele sobe para o topo (◆), para o ponto clicado e o
+      // #1 do ranking serem o mesmo; sem casamento, a linha sai direto do registro.
+      const { result, pinned } = pinResult(index, mod, q, pin);
       const ids = result.lines.map((l) => nodeId(l));
       const top = Math.max(...result.lines.map((l) => l.score), 1);
       const weights = result.lines.map((l, i) => (i === pinned ? 1 : Math.max(0.15, l.score / top)));
       // O clicado não entra na numeração (◆): o ranking 1..N segue só os pontos, sem um "#1"
       // que pontua menos que o #2.
-      const labels = result.lines.map((l, i) => `${rankMark(i, pinned)} ${l.key} · ${l.score}`);
+      const labels = result.lines.map((l, i) => (i === pinned && l.score === 0 ? `◆ ${l.key}` : `${rankMark(i, pinned)} ${l.key} · ${l.score}`));
       highlightNodes(ids, { weights, labels, source: "terminal" });
       const graph = ids.length > 0 && isGraphVisible();
       // O ranking chega depois do eco: garante que ele entre na vista.
@@ -1043,12 +1056,11 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
       <div className={`${styles.inner} font-mono text-[13px] leading-relaxed sm:text-sm`}>
         {/* barra de título */}
         <div className="relative z-[1] flex items-center gap-3 border-b border-border px-4 py-2.5">
-          <span className="flex gap-1.5" aria-hidden="true">
-            <span className={styles.dot} style={{ background: "var(--magenta)" }} />
-            <span className={styles.dot} style={{ background: "var(--violet)" }} />
-            <span className={styles.dot} style={{ background: "var(--lime)" }} />
+          {/* Barra de título em mono, sem os três pontos de semáforo (clichê de mockup). */}
+          <span className="min-w-0 flex-1 truncate text-label text-text-3">
+            <span className="text-lime" aria-hidden="true">{">_ "}</span>
+            {s.title}
           </span>
-          <span className="min-w-0 flex-1 truncate text-center text-label text-text-3">{s.title}</span>
           <span className="hidden items-center gap-2 text-label text-text-3 sm:flex">
             <span className={styles.live} aria-hidden="true" />
             {s.status}
@@ -1058,7 +1070,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
               type="button"
               onClick={closeTerminal}
               aria-label={s.close}
-              className={`${styles.closeBtn} rounded-md border border-border px-2 py-0.5 text-label text-text-2 transition-colors hover:border-magenta hover:text-magenta`}
+              className={`${styles.closeBtn} rounded-sm border border-border px-2 py-0.5 text-label text-text-2 transition-colors hover:border-magenta hover:text-magenta`}
             >
               {/* Mouse/teclado: a tecla "esc". Toque: um ✕ com alvo de 44 px. */}
               <span className={styles.closeKey} aria-hidden="true">
@@ -1170,6 +1182,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
             várias linhas comiam a altura da saída). A partir de 640 px, quebram em linhas. */}
         <div className={`${styles.chipsBar} relative z-[1] border-t border-border px-4 py-2.5`}>
           <div
+            ref={chipsRef}
             role="group"
             aria-label={fill(s.suggestionsGroup, { count: s.suggested.length })}
             className={`flex items-center gap-1.5 flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible ${styles.chipsRow}`}
@@ -1180,7 +1193,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
                 key={cmd}
                 type="button"
                 onClick={() => handlers.onCmd(cmd)}
-                className={`${styles.chip} shrink-0 rounded-md border border-border bg-bg-2/60 px-2 py-1 text-[12px] text-text-2`}
+                className={`${styles.chip} shrink-0 rounded-xs border border-border bg-bg-2/60 px-2 py-1 text-[12px] text-text-2`}
               >
                 {cmd}
               </button>

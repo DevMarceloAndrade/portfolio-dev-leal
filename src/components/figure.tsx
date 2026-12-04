@@ -35,9 +35,10 @@ export function figureDisplay(figure: FigureData): FigureImage["display"] {
   return figureImages[figure.key]?.display ?? "wide";
 }
 
-// Moldura escura com respiro e brilho colorido: capturas claras não ficam cruas no fundo escuro.
+// Moldura escura com respiro (6px) e um anel escuro: capturas claras não ficam cruas no fundo
+// escuro. Sem brilho colorido. A imagem dentro: 6px de raio − 6px de recuo → 2px.
 const frame =
-  "relative overflow-hidden rounded-card border border-border-strong bg-bg-2 shadow-[0_0_0_1px_rgb(5_6_11),0_30px_70px_-30px_rgb(124_92_255/0.6),0_0_50px_-20px_rgb(44_229_255/0.3)] [&_img]:rounded-[0.6rem] transition-[border-color,box-shadow,transform] duration-300 ease-out-expo";
+  "relative overflow-hidden rounded-md border border-border-strong bg-bg-2 shadow-[0_0_0_1px_rgb(5_6_11)] [&_img]:rounded-xs transition-[border-color,transform] duration-300 ease-out-expo";
 
 /**
  * Figura numerada. Capturas abrem num lightbox ao clicar; código sai numa
@@ -134,7 +135,7 @@ export function Figure({ figure, number, label, lang, zoomLabels }: FigureProps)
       className={`${widths[img.display]} max-w-full ${beside ? "md:grid md:grid-cols-[auto_minmax(0,1fr)] md:items-end md:gap-x-10" : ""}`}
     >
       <div
-        className={`${frame} p-1.5 hover:border-cyan/60 hover:shadow-[0_0_0_1px_rgb(44_229_255/0.25),0_30px_70px_-30px_rgb(44_229_255/0.45)]`}
+        className={`${frame} p-1.5 hover:border-cyan/60`}
         style={img.display === "natural" ? { maxWidth: img.width + 14 } : undefined}
       >
         <FigureZoom src={img.src} alt={alt} width={img.width} height={img.height} caption={caption} labels={zoomLabels}>
@@ -211,7 +212,7 @@ function CodeLine({ line, language }: { line: string; language: string }) {
 function Caption({ id, label, number, text }: { id: string; label: string; number: number; text: string }) {
   return (
     <figcaption id={id} className="mt-3 max-w-measure text-small text-text-2">
-      <span className="font-mono text-label tracking-[0.08em] text-cyan uppercase tabular">
+      <span className="font-mono text-label tracking-[0.05em] text-cyan uppercase tabular">
         {label} {String(number).padStart(2, "0")}
       </span>
       <span aria-hidden="true" className="text-text-3">

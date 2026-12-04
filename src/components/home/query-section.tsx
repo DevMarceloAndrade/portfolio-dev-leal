@@ -3,7 +3,7 @@ import { content } from "@/content";
 import { homeUi } from "@/content/home-ui";
 import benchmark from "@/content/map/benchmark.json";
 import type { Locale } from "@/lib/i18n";
-import { Counter, Reveal, RevealItem, SpotlightCard } from "@/components/fx";
+import { Counter, Reveal, RevealItem } from "@/components/fx";
 import { Terminal } from "@/components/terminal/terminal";
 import { SectionHead } from "./section-head";
 
@@ -30,28 +30,9 @@ export function QuerySection({ lang }: { lang: Locale }) {
   const maxWeight = Math.max(...q.algorithm.weights.map((w) => w.weight));
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip border-t border-border py-16 md:py-24" style={{ "--cv-h": "1660px", "--cv-h-t": "2035px", "--cv-h-m": "2380px" } as CSSProperties}>
-      {/* teto em perspectiva já no topo da seção + glow ciano atrás do terminal */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[42rem] overflow-hidden [mask-image:linear-gradient(to_bottom,#000_40%,transparent)]"
-      >
-        <div className="grid-floor absolute inset-x-[-25%] top-0 h-full -scale-y-100 opacity-80" />
-      </div>
-      {/* Glows sem filter: blur: o degradê radial já esmaece sozinho (paradas suaves no lugar
-          do blur de 64 px). O filtro em áreas de ~740 px era refeito pela GPU a cada quadro da
-          rolagem e segurava a entrada da seção em ~24 fps. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-[-10rem] top-[18rem] size-[46rem] opacity-[0.22]"
-        style={{ background: "radial-gradient(circle closest-side, var(--cyan), rgb(44 229 255 / 0.55) 38%, rgb(44 229 255 / 0.18) 62%, transparent)" }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-[-12rem] top-[30rem] size-[36rem] opacity-[0.16]"
-        style={{ background: "radial-gradient(circle closest-side, var(--violet), rgb(124 92 255 / 0.55) 40%, rgb(124 92 255 / 0.18) 64%, transparent)" }}
-      />
-
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip border-t border-border py-16 md:py-24" style={{ "--cv-h": "1660px", "--cv-h-t": "2035px", "--cv-h-m": "2280px" } as CSSProperties}>
+      {/* Grade plana e discreta no topo (a do Método): sem o piso em perspectiva. */}
+      <div aria-hidden="true" className="grid-bg pointer-events-none absolute inset-x-0 top-0 h-[36rem] opacity-60" />
       <div className="container-page relative">
         <SectionHead
           heading={q.heading}
@@ -62,28 +43,25 @@ export function QuerySection({ lang }: { lang: Locale }) {
         />
 
         <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
-          {/* O terminal acompanha a rolagem enquanto a coluna da direita passa. */}
-          <Reveal variant="scale" className="min-w-0 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:col-span-7">
+          {/* O terminal é a coluna alta; o card do benchmark (mais baixo) é que acompanha a
+              rolagem ao lado dele, sem deixar um vazio na coluna da direita. */}
+          <Reveal variant="scale" className="min-w-0 lg:col-span-7">
             <p className="label-mono mb-3 flex items-center gap-2">
-              <span className="inline-block size-2 animate-pulse-glow rounded-full bg-lime shadow-[0_0_8px_rgb(198_255_61/0.6)]" aria-hidden="true" />
               {ui.terminalHint}
             </p>
-            {/* Sem <PanBorder/> aqui: a moldura do terminal já tem o próprio anel animado logo
-                por dentro, e a segunda faixa (3× a largura do painel, 1,1 mil px de altura) era
-                mais uma camada enorme para rasterizar na entrada da seção. */}
-            <div className="relative rounded-panel gradient-border shadow-[0_40px_100px_-40px_rgb(124_92_255/0.7)]">
-              <Terminal lang={lang} variant="inline" />
-            </div>
+            {/* Sem moldura extra: o terminal já traz a própria borda (com o fio animado no topo). */}
+            <Terminal lang={lang} variant="inline" />
             <p className="mt-4 text-small text-text-3">{q.subsetNote}</p>
           </Reveal>
 
-          <Reveal variant="right" stagger={0.1} className="min-w-0 space-y-6 lg:col-span-5">
+          <Reveal
+            variant="right"
+            stagger={0.1}
+            className="min-w-0 space-y-6 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:col-span-5 lg:self-start"
+          >
             <RevealItem>
-              <SpotlightCard
-                color="rgb(198 255 61)"
-                className="rounded-panel border border-border bg-surface/70 p-6"
-              >
-                <h3 className="label-mono text-text-2">{q.comparison.title}</h3>
+              <div className="rounded-md border border-border bg-surface/70 p-6">
+                <h3 className="block-title">{q.comparison.title}</h3>
                 <p className="mt-4 flex items-baseline gap-3">
                   <Counter
                     to={ratio}
@@ -104,7 +82,7 @@ export function QuerySection({ lang }: { lang: Locale }) {
                         <Counter to={t.withoutMapTokens} locale={numberLocale} display={nf.format(t.withoutMapTokens)} />{" "}
                         <span className="text-text-3">{q.comparison.tokensUnit}</span>
                       </span>
-                      <span className="col-span-2 mt-2 block h-2 rounded-full bg-magenta/80 shadow-glow-magenta" aria-hidden="true" />
+                      <span className="col-span-2 mt-2 block h-2 bg-magenta/80" aria-hidden="true" />
                     </dd>
                   </div>
                   <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3">
@@ -114,8 +92,8 @@ export function QuerySection({ lang }: { lang: Locale }) {
                         <Counter to={t.withMapTokens} locale={numberLocale} display={nf.format(t.withMapTokens)} />{" "}
                         <span className="text-text-3">{q.comparison.tokensUnit}</span>
                       </span>
-                      <span className="col-span-2 mt-2 block h-2 rounded-full bg-border" aria-hidden="true">
-                        <span className="block h-full rounded-full bg-lime shadow-glow-lime" style={{ width: `${withPct}%` }} />
+                      <span className="col-span-2 mt-2 block h-2 bg-border" aria-hidden="true">
+                        <span className="block h-full bg-lime" style={{ width: `${withPct}%` }} />
                       </span>
                     </dd>
                   </div>
@@ -135,7 +113,7 @@ export function QuerySection({ lang }: { lang: Locale }) {
                     </li>
                   ))}
                 </ul>
-              </SpotlightCard>
+              </div>
             </RevealItem>
 
           </Reveal>
@@ -143,9 +121,9 @@ export function QuerySection({ lang }: { lang: Locale }) {
 
         {/* Como pontua: faixa de largura total abaixo das duas colunas. */}
         <Reveal variant="up" className="mt-10">
-          <div className="grid gap-8 rounded-panel border border-border bg-bg-2/70 p-6 md:p-8 lg:grid-cols-12 lg:gap-10">
+          <div className="grid gap-8 rounded-lg border border-border bg-bg-2/70 p-6 md:p-8 lg:grid-cols-12 lg:gap-10">
             <div className="min-w-0 lg:col-span-6">
-              <h3 className="label-mono text-text-2">{q.algorithm.title}</h3>
+              <h3 className="block-title">{q.algorithm.title}</h3>
               <ol className="mt-4 space-y-2 text-small text-text-2">
                 {q.algorithm.steps.map((s, i) => (
                   <li key={s} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-2">
@@ -156,13 +134,13 @@ export function QuerySection({ lang }: { lang: Locale }) {
               </ol>
             </div>
             <div className="min-w-0 lg:col-span-6">
-              <p className="label-mono">{q.algorithm.weightsLabel}</p>
+              <p className="label-comment">{q.algorithm.weightsLabel}</p>
               <ul className="mt-4 space-y-2 font-mono text-[0.8rem]">
                 {q.algorithm.weights.map((w) => (
                   <li key={w.field} className="grid grid-cols-[4.5rem_minmax(0,1fr)_1.5rem] items-center gap-3">
                     <span className="text-text-2">{w.field}</span>
-                    <span className="h-1.5 rounded-full bg-border" aria-hidden="true">
-                      <span className="block h-full rounded-full gradient-bg" style={{ width: `${(w.weight / maxWeight) * 100}%` }} />
+                    <span className="h-1.5 bg-border" aria-hidden="true">
+                      <span className="block h-full bg-cyan" style={{ width: `${(w.weight / maxWeight) * 100}%` }} />
                     </span>
                     <span className="text-right text-lime tabular">{w.weight}</span>
                   </li>

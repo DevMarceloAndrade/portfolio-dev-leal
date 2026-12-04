@@ -342,11 +342,10 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
             {nodes.map((n) => (
               <g key={n.id} className={nodeClass[n.variant ?? "default"]}>
                 <rect x={nx(n)} y={ny(n)} width={NW} height={NH} rx={10} className={styles.box} />
-                <circle cx={nx(n) + NW - 14} cy={ny(n) + 14} r={3} className={styles.dot} />
                 <text
                   x={nx(n) + 14}
                   y={ny(n) + (n.sub ? 26 : 35)}
-                  // Rótulo longo ("Gateway do WhatsApp") encostava no ponto de status: corpo menor.
+                  // Rótulo longo ("Gateway do WhatsApp") encostava na borda: corpo menor.
                   className={n.label.length >= 19 ? `${styles.label} ${styles.labelTight}` : styles.label}
                 >
                   {n.label}
@@ -374,7 +373,7 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
       </div>
 
       {/* Celular: uma coluna na ordem do fluxo, com o rótulo de cada ligação na seta */}
-      <div className="rounded-panel border border-border bg-bg-2 p-4 md:hidden">
+      <div className="rounded-lg border border-border bg-bg-2 p-4 md:hidden">
         <ol className={styles.flow}>
           {stack.map((row, ri) => (
             <Fragment key={ri}>
@@ -419,7 +418,7 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
 
       <figcaption className="mt-5 space-y-4 text-small text-text-2">
         <p id={titleId} className="max-w-measure">
-          <span className="font-mono text-label tracking-[0.08em] text-cyan uppercase">
+          <span className="font-mono text-label tracking-[0.05em] text-cyan uppercase">
             {labels.diagram} {number}
           </span>
           <span aria-hidden="true" className="text-text-3">

@@ -23,9 +23,9 @@ const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Visual v2: console escuro, rótulos em mono com prompt, foco em ciano.
  */
 
-const labelClass = "flex items-baseline gap-2 font-mono text-[0.8rem] uppercase tracking-[0.08em] text-text-2";
+const labelClass = "flex items-baseline gap-2 font-mono text-[0.8rem] uppercase tracking-[0.05em] text-text-2";
 const inputClass =
-  "mt-2 block w-full rounded-xl border border-border bg-bg/70 px-4 py-3 font-mono text-base sm:text-small text-text caret-lime placeholder:text-text-3/80 transition-[border-color,box-shadow,background-color] duration-200 hover:border-border-strong focus:border-cyan focus:bg-bg focus:shadow-glow-cyan focus:outline-none aria-[invalid=true]:border-magenta aria-[invalid=true]:shadow-glow-magenta";
+  "mt-2 block w-full rounded-sm border border-border bg-bg/70 px-4 py-3 font-mono text-base sm:text-small text-text caret-lime placeholder:text-text-3/80 transition-[border-color,box-shadow,background-color] duration-200 hover:border-border-strong focus:border-cyan focus:bg-bg focus:shadow-[0_0_0_1px_var(--cyan)] focus:outline-none aria-[invalid=true]:border-magenta aria-[invalid=true]:shadow-[0_0_0_1px_var(--magenta)]";
 const errorClass = "mt-2 font-mono text-[0.8rem] text-magenta";
 
 function Prompt() {

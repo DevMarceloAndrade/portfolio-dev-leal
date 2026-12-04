@@ -14,7 +14,8 @@ import styles from "./terminal.module.css";
  *   (mesma altura, sem salto) e o terminal de verdade monta quando a seção se
  *   aproxima da tela.
  */
-const TerminalClient = dynamic(() => import("./terminal-client").then((m) => m.TerminalClient), {
+const loadTerminal = () => import("./terminal-client");
+const TerminalClient = dynamic(() => loadTerminal().then((m) => m.TerminalClient), {
   ssr: false,
 });
 
@@ -62,17 +63,27 @@ export function TerminalLazy({ data, variant, className }: Props) {
 function OverlayLazy({ data }: { data: TerminalData }) {
   const { isOpen, pending } = useTerminal();
   const [idle, setIdle] = useState(false);
+  const [opened, setOpened] = useState(false);
 
+  // Na ociosidade: baixa o módulo e a trajetória (cache), sem montar a gaveta. A árvore
+  // do terminal só entra no DOM quando alguém abre (ou manda um comando) e depois fica.
   useEffect(() => {
     const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
     const cancel = window.cancelIdleCallback ?? window.clearTimeout;
-    const id = ric(() => setIdle(true), { timeout: 5000 });
+    const id = ric(
+      () => {
+        void loadTerminal();
+        setIdle(true);
+      },
+      { timeout: 5000 },
+    );
     return () => cancel(id);
   }, []);
 
-  const wanted = idle || isOpen || !!pending;
-  const { full, ready } = useCareer(data, wanted);
-  return wanted && ready ? <TerminalClient data={full} variant="overlay" /> : null;
+  const asked = isOpen || !!pending;
+  if (asked && !opened) setOpened(true);
+  const { full, ready } = useCareer(data, idle || asked || opened);
+  return (opened || asked) && ready ? <TerminalClient data={full} variant="overlay" /> : null;
 }
 
 function InlineLazy({ data, className }: { data: TerminalData; className?: string }) {
@@ -111,12 +122,11 @@ function InlineShell({ data, className }: { data: TerminalData; className?: stri
       <div className={`${styles.frame} ${className ?? ""}`}>
         <div className={`${styles.inner} font-mono text-[13px] leading-relaxed sm:text-sm`}>
           <div className="relative z-[1] flex items-center gap-3 border-b border-border px-4 py-2.5">
-            <span className="flex gap-1.5" aria-hidden="true">
-              <span className={styles.dot} style={{ background: "var(--magenta)" }} />
-              <span className={styles.dot} style={{ background: "var(--violet)" }} />
-              <span className={styles.dot} style={{ background: "var(--lime)" }} />
+            {/* Barra de título em mono, sem os três pontos de semáforo (clichê de mockup). */}
+            <span className="min-w-0 flex-1 truncate text-label text-text-3">
+              <span className="text-lime" aria-hidden="true">{">_ "}</span>
+              {s.title}
             </span>
-            <span className="min-w-0 flex-1 truncate text-center text-label text-text-3">{s.title}</span>
             <span className="hidden items-center gap-2 text-label text-text-3 sm:flex">
               <span className={styles.live} aria-hidden="true" />
               {s.status}
@@ -149,7 +159,7 @@ function InlineShell({ data, className }: { data: TerminalData; className?: stri
               {s.suggested.map((cmd) => (
                 <span
                   key={cmd}
-                  className={`${styles.chip} shrink-0 rounded-md border border-border bg-bg-2/60 px-2 py-1 text-[12px] text-text-2`}
+                  className={`${styles.chip} shrink-0 rounded-xs border border-border bg-bg-2/60 px-2 py-1 text-[12px] text-text-2`}
                 >
                   {cmd}
                 </span>

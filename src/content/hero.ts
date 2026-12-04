@@ -107,7 +107,7 @@ export type HeroStrings = {
 
 export const heroStrings: Record<Locale, HeroStrings> = {
   pt: {
-    eyebrow: "sistema online",
+    eyebrow: "~/",
     proof: [
       { value: "7", label: "agentes de IA integrados ao ecossistema que criei", labelShort: "agentes de IA integrados" },
       { value: "6", label: "aplicações do Foco, como único desenvolvedor", labelShort: "apps do Foco, dev solo" },
@@ -189,7 +189,7 @@ export const heroStrings: Record<Locale, HeroStrings> = {
     },
   },
   en: {
-    eyebrow: "system online",
+    eyebrow: "~/",
     proof: [
       { value: "7", label: "AI agents wired into the ecosystem I built", labelShort: "AI agents integrated" },
       { value: "6", label: "Foco applications, as the sole developer", labelShort: "Foco apps, solo dev" },

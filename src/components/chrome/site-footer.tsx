@@ -1,27 +1,39 @@
 import { content } from "@/content";
 import { sectionHref, type Locale } from "@/lib/i18n";
+import { latestUpdateIso } from "@/lib/json-ld";
 import { SmartLink } from "../smart-link";
 
 /**
- * Rodapé: fecha a página com o nome em largura total (assinatura em contorno
- * com o gradiente aparecendo), um `exit` com cursor e os links principais.
+ * Rodapé: fecha a sessão como um terminal de verdade (`exit` → `logout` → processo
+ * concluído) e traz os links principais. Sem o nome gigante vazado (r1, lente autoral:
+ * recurso de template que disputava com o conteúdo).
  */
 export function SiteFooter({ lang }: { lang: Locale }) {
   const c = content[lang];
   const f = c.footer;
+  // A mesma data do lastmod do sitemap e do dateModified do JSON-LD (uma fonte só).
+  const updatedIso = latestUpdateIso();
+  const [y, m, d] = updatedIso.split("-").map(Number) as [number, number, number];
+  const updated =
+    lang === "pt"
+      ? `Atualizado em ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`
+      : `Updated ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(Date.UTC(y, m - 1, d))}`;
   const anchors = c.sectionAnchors as Record<string, string>;
 
   return (
     <footer className="relative mt-8 overflow-hidden border-t border-border">
-      <div aria-hidden="true" className="gradient-bg absolute inset-x-0 -top-px h-px opacity-60" />
-
       <div className="container-page pt-12">
         <p className="font-mono text-small text-text-2" aria-hidden="true">
           <span className="text-lime">marcelo@leal</span>
           <span className="text-text-3">:</span>
           <span className="text-cyan">~</span>
           <span className="text-text-3">$ </span>
-          exit <span className="caret" />
+          exit
+          <br />
+          <span className="text-text-3">logout</span>
+          <br />
+          <span className="text-text-3">{lang === "en" ? "[Process completed]" : "[Processo concluído]"}</span>{" "}
+          <span className="caret" />
         </p>
 
         <nav aria-label={lang === "en" ? "Footer" : "Rodapé"} className="mt-6">
@@ -40,32 +52,12 @@ export function SiteFooter({ lang }: { lang: Locale }) {
         </nav>
       </div>
 
-      {/* Assinatura alinhada à margem do container (o -0.04em compensa o respiro lateral do "M"). */}
-      <div className="container-page">
-      <p
-        aria-hidden="true"
-        className="pointer-events-none mt-6 ml-[-0.04em] select-none whitespace-nowrap text-left font-display text-[min(15vw,14rem)] font-bold leading-[0.85] tracking-[-0.06em] text-transparent [-webkit-text-stroke:1.5px_rgb(148_163_255/0.35)]"
-        style={{
-          backgroundImage: "linear-gradient(120deg, rgb(124 92 255 / 0.35), rgb(44 229 255 / 0.18) 55%, rgb(198 255 61 / 0.25))",
-          WebkitBackgroundClip: "text",
-          backgroundClip: "text",
-          maskImage: "linear-gradient(to bottom, #000 40%, transparent 95%)",
-          WebkitMaskImage: "linear-gradient(to bottom, #000 40%, transparent 95%)",
-        }}
-      >
-        {c.site.name}
-      </p>
-      </div>
-
       {/* O fio fica dentro do container, na largura do conteúdo. */}
       <div className="container-page">
-      <div className="grid gap-6 border-t border-border py-8 text-small text-text-2 md:grid-cols-[auto_1fr_auto] md:items-start md:gap-10">
-        <p className="font-mono text-label tracking-[0.08em] text-text-3 uppercase">
-          <span className="text-lime" aria-hidden="true">
-            ●{" "}
-          </span>
-          <time dateTime={f.updatedIso} className="whitespace-nowrap">
-            {f.updated}
+      <div className="mt-12 grid gap-6 border-t border-border py-8 text-small text-text-2 md:grid-cols-[auto_1fr_auto] md:items-start md:gap-10">
+        <p className="font-mono text-label tracking-[0.05em] text-text-3 uppercase">
+          <time dateTime={updatedIso} className="whitespace-nowrap">
+            {updated}
           </time>
         </p>
         <div className="space-y-3">

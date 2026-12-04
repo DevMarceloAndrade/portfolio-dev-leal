@@ -1,7 +1,0 @@
-/* Cenas dos projetos: visuais de apoio. */
-
-/* Número da cena: contorno discreto no acento (decorativo, aria-hidden). */
-.bigNumber {
-  -webkit-text-stroke: 1.5px color-mix(in oklab, var(--accent) 60%, transparent);
-  color: transparent;
-}

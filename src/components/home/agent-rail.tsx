@@ -104,7 +104,7 @@ export function AgentRail({ data, steps }: { data: AgentRailData; steps: Step[] 
   return (
     <div className="border-y border-border-strong/70 py-6 sm:py-7">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h3 id={`${uid}-titulo`} className="label-mono text-text-2">
+        <h3 id={`${uid}-titulo`} className="block-title">
           {data.title}
         </h3>
         <p className="font-mono text-[0.8125rem] text-text-2">
@@ -146,16 +146,16 @@ export function AgentRail({ data, steps }: { data: AgentRailData; steps: Step[] 
                 // detail === 0: "clique" vindo do teclado (Enter/Espaço) — não rola.
                 if (e.detail > 0) revealDetail();
               }}
-              className={`group relative flex min-h-[4.25rem] min-w-0 max-sm:odd:last:col-span-2 items-start gap-2.5 rounded-card border px-2.5 py-2.5 sm:px-3.5 text-left xl:flex-col xl:items-start xl:gap-2.5 xl:py-3.5 transition-[border-color,background-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan ${
+              className={`group relative flex min-h-[4.25rem] min-w-0 max-sm:odd:last:col-span-2 items-start gap-2.5 rounded-md border px-2.5 py-2.5 sm:px-3.5 text-left xl:flex-col xl:items-start xl:gap-2.5 xl:py-3.5 transition-[border-color,background-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan ${
                 on
-                  ? "border-cyan/70 bg-cyan/[0.07] shadow-glow-cyan"
+                  ? "border-cyan/70 bg-cyan/[0.04]"
                   : "border-border bg-bg/40 hover:border-border-strong hover:bg-surface/60"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`flex size-7 shrink-0 items-center justify-center rounded-md border font-mono text-[0.625rem] sm:hidden xl:flex xl:size-8 xl:rounded-lg xl:text-[0.6875rem] font-semibold tracking-[0.04em] ${
-                  on ? "border-cyan/70 text-cyan" : "border-border-strong text-text-2 group-hover:text-text"
+                className={`shrink-0 pt-px font-mono text-[0.6875rem] leading-tight font-semibold tracking-[0.04em] sm:hidden xl:block ${
+                  on ? "text-cyan" : "text-text-3 group-hover:text-text-2"
                 }`}
               >
                 {a.mono}
@@ -190,7 +190,7 @@ export function AgentRail({ data, steps }: { data: AgentRailData; steps: Step[] 
       <div
         id={`${uid}-detalhe`}
         ref={detailRef}
-        className="relative mt-4 scroll-mt-24 rounded-card border border-cyan/35 bg-cyan/[0.04] p-4 sm:p-5 xl:mt-5"
+        className="relative mt-4 scroll-mt-24 rounded-md border border-cyan/35 bg-cyan/[0.04] p-4 sm:p-5 xl:mt-5"
       >
         {/* Bico ligando o detalhe à ficha ativa (só na fileira única de 7, no desktop largo). */}
         <span
@@ -225,7 +225,7 @@ export function AgentRail({ data, steps }: { data: AgentRailData; steps: Step[] 
                 <dt className="label-mono pt-[0.45em] text-text-3">{r.label}</dt>
                 <dd className={`max-w-[60rem] text-body-lg ${empty ? "text-text-3" : "text-text"}`}>
                   {r.steps ? (
-                    <span className="mr-2 inline-block rounded border border-cyan/40 px-1.5 py-px align-[0.12em] font-mono text-[0.75rem] text-cyan">
+                    <span className="mr-2 inline-block rounded-xs border border-cyan/40 px-1.5 py-px align-[0.12em] font-mono text-[0.75rem] text-cyan">
                       {r.steps}
                     </span>
                   ) : null}

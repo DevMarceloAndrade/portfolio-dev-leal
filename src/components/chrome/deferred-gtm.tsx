@@ -25,6 +25,22 @@ export function DeferredGtm({ id }: { id: string }) {
       cleanup();
       const w = window as unknown as { dataLayer?: unknown[] };
       w.dataLayer = w.dataLayer ?? [];
+      // Consent Mode v2, antes do container: estatística sim (o que /privacidade descreve),
+      // publicidade não. Precisa ser o gtag() de verdade (um objeto `arguments`), não um
+      // objeto comum, para o GTM ler como comando de consentimento.
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const gtag = function (..._args: unknown[]) {
+        // eslint-disable-next-line prefer-rest-params
+        w.dataLayer!.push(arguments);
+      };
+      gtag("consent", "default", {
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+        analytics_storage: "granted",
+        functionality_storage: "granted",
+        security_storage: "granted",
+      });
       w.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
       const s = document.createElement("script");
       s.async = true;

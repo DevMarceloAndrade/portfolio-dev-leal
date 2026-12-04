@@ -1,16 +1,12 @@
 /* Bloco do Tino: mesmo sistema do simulador do Fator R (cartão escuro, rótulo lima). */
 
+/* Seção aberta, sem moldura (r1: matriosca de caixas no estudo 02); régua em cima. */
 .tino {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background:
-    radial-gradient(55% 90% at 0% 0%, rgb(255 61 154 / 0.06), transparent 70%),
-    radial-gradient(60% 80% at 100% 100%, rgb(198 255 61 / 0.04), transparent 70%),
-    rgb(10 12 20 / 0.6);
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--border);
 }
 
 @media (min-width: 640px) {
@@ -24,7 +20,6 @@
   .tino {
     grid-template-columns: 12rem minmax(0, 1fr);
     gap: 1.75rem;
-    padding: 1.5rem 1.75rem;
   }
 }
 
@@ -48,9 +43,9 @@
   max-width: 20rem;
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  border-radius: 0.8rem;
+  border-radius: var(--radius-sm);
   background: #e8efe9;
-  box-shadow: 0 24px 50px -28px rgb(255 61 154 / 0.55);
+  box-shadow: 0 24px 50px -28px rgb(0 0 0 / 0.8);
 }
 
 @media (min-width: 640px) {
@@ -83,7 +78,7 @@
   width: 1.75rem;
   height: 1.75rem;
   border: 1px solid var(--border-strong);
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
   background: rgb(8 10 18 / 0.78);
   color: var(--text);
   cursor: pointer;
@@ -119,23 +114,19 @@
   min-width: 0;
 }
 
+/* Abertura do bloco como linha de comando minúscula (r2: sem eyebrow em caixa alta com
+   ponto; o eyebrow fica só nas aberturas de seção). */
 .kicker {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--lime);
+  font-size: 0.8125rem;
+  color: var(--text-2);
 }
 
-.kickerDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 8px rgb(198 255 61 / 0.8);
+.kickerPrompt {
+  color: var(--lime);
 }
 
 .title {
@@ -143,6 +134,8 @@
   font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
   font-weight: 600;
   letter-spacing: -0.02em;
+  line-height: 1.22;
+  text-wrap: balance;
   color: var(--text);
 }
 
@@ -207,7 +200,7 @@
   width: 6px;
   height: 6px;
   flex: none;
-  border-radius: 50%;
+  border-radius: var(--radius-dot);
   background: currentColor;
   opacity: 0.75;
 }

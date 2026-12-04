@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { siteIcons } from "@/lib/site-icons";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { SiteChrome } from "@/components/chrome/site-chrome";
 import { NotFoundView } from "@/components/not-found-view";
@@ -23,10 +24,19 @@ export async function generateMetadata(): Promise<Metadata> {
   const c = content[await currentLocale()];
   return {
     metadataBase: new URL(siteUrl),
-    title: c.meta.notFound.title,
+    icons: siteIcons,
+    // Sem layout acima, o template do título não chega aqui: aplicado à mão.
+    title: c.meta.titleTemplate.replace("%s", c.meta.notFound.title),
     description: c.meta.notFound.description,
+    robots: { index: false, follow: true },
   };
 }
+
+// O mesmo do layout de [lang]: barra do navegador escura no 404.
+export const viewport: Viewport = {
+  themeColor: "#05060b",
+  colorScheme: "dark",
+};
 
 export default async function GlobalNotFound() {
   const lang = await currentLocale();

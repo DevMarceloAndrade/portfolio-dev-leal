@@ -1,10 +1,12 @@
+import { siteIcons } from "@/lib/site-icons";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { DeferredGtm } from "@/components/chrome/deferred-gtm";
 import { content } from "@/content";
 import { SiteChrome } from "@/components/chrome/site-chrome";
 import { fontVariables } from "@/lib/fonts";
-import { hasLocale, htmlLang, locales, ogLocale, siteUrl } from "@/lib/i18n";
+import { seo } from "@/content/seo";
+import { hasLocale, htmlLang, locales, ogImage, ogLocale, siteUrl } from "@/lib/i18n";
 import "../globals.css";
 // CSS só dos estudos (diagrama, figura com lightbox) no chunk do layout: o
 // prefetch dos estudos pelos links da home pré-carregava um CSS que a home não
@@ -30,25 +32,42 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   if (!hasLocale(lang)) return { metadataBase: new URL(siteUrl) };
   const c = content[lang];
 
+  const s = seo[lang];
+  const image = ogImage("home", lang);
+
   return {
     metadataBase: new URL(siteUrl),
     title: { default: c.meta.home.title, template: c.meta.titleTemplate },
-    description: c.meta.home.description,
+    description: s.home.description,
     applicationName: c.site.name,
+    icons: siteIcons,
+    // Um manifest por idioma (src/lib/manifest.ts): quem instala do /en recebe o app em inglês.
+    manifest: lang === "en" ? "/en/manifest.webmanifest" : "/manifest.webmanifest",
     authors: [{ name: c.site.author, url: siteUrl }],
     creator: c.site.author,
+    publisher: c.site.author,
+    category: "technology",
+    // Números como 6.869 e 2026-11-30 não viram link de telefone/endereço no iOS.
+    formatDetection: { telephone: false, email: false, address: false },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+    },
     openGraph: {
       type: "website",
       siteName: c.site.name,
       locale: ogLocale[lang],
       alternateLocale: locales.filter((l) => l !== lang).map((l) => ogLocale[l]),
       title: c.meta.home.title,
-      description: c.meta.home.description,
+      description: s.home.description,
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title: c.meta.home.title,
-      description: c.meta.home.description,
+      description: s.home.description,
+      images: [{ url: image.url, alt: image.alt }],
     },
   };
 }
@@ -60,17 +79,6 @@ export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
 };
 
-/**
- * Com `inlineCss`, o CSS da página chega num <style data-href="a.css b.css …">, sem
- * <link>. O prefetch de outra rota e os componentes carregados sob demanda pedem as
- * mesmas folhas por <link rel=stylesheet href>, e nem o React nem o runtime do Turbopack
- * as acham no <style>: a folha global (≈110 KB, com os @font-face) entrava de novo no
- * meio da rolagem e o navegador refazia o layout da página inteira ("Fonts changed",
- * 60–90 ms num quadro). Um <link> desativado por href inlinado marca a folha como já
- * presente: os dois o encontram e não inserem nada. Desativado, não baixa nem aplica.
- */
-const MARK_INLINED_CSS = `document.querySelectorAll("style[data-href]").forEach(function(s){s.getAttribute("data-href").split(" ").forEach(function(h){if(!h||document.querySelector('link[rel="stylesheet"][href="'+h+'"]'))return;var l=document.createElement("link");l.rel="stylesheet";l.href=h;l.disabled=true;l.setAttribute("data-inlined","");document.head.appendChild(l)})})`;
-
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
@@ -78,7 +86,6 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang={htmlLang[lang]} className={fontVariables} suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: MARK_INLINED_CSS }} />
         {/* Sem JS, nada fica preso no estado inicial das animações de entrada. */}
         <noscript>
           <style>{"[data-reveal]{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}"}</style>

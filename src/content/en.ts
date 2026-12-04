@@ -85,7 +85,7 @@ export const en: SiteContent = {
         ["TypeScript", "NestJS", "Next.js", "React", "Expo", "Electron", "Python"],
         ["Codex", "agy", "opencode", "omp", "Claude Code", "OpenClaude", "Hermes"],
         ["LLMs", "MCP", "lexical RAG"],
-        ["AWS EC2", "DynamoDB", "Cognito", "Firebase"],
+        ["AWS", "Firebase"],
       ],
       links: {
         contact: { label: "Get in touch", href: "#contact" },
@@ -113,7 +113,7 @@ export const en: SiteContent = {
           title: "Team AI ecosystem",
           period: "Jul 2026 – now",
           result:
-            "The AI-assisted development ecosystem I built at the company: memory versioned in Git with a daily merge request, hooks that decide who writes, code maps per stack and an MCP server for 7 agents, across 11 repositories.",
+            "The AI-assisted development ecosystem I built at the company: memory versioned in Git with a daily merge request, hooks that decide who writes, code maps per stack and an MCP server for 7 agents, across the team's repositories.",
           resultMethod: "inventory manifest and engine spec, Dec 1, 2026",
           tags: ["Python", "MCP", "Git + GitLab", "hooks", "7 agents"],
           linkLabel: "Read the case study",
@@ -606,7 +606,7 @@ export const en: SiteContent = {
         {
           id: "infra",
           title: "Infra and tooling",
-          body: "At work, infrastructure on `AWS` (`EC2`, `DynamoDB` and `Cognito`) and `GitLab` with the team memory's daily merge request. On Foco, `Docker` and docker-compose, `Caddy`, `Vercel`, `GitHub Actions` while CI lasted, git worktrees to isolate stages, `Bash` and `Python` for scripts.",
+          body: "At work, `AWS` cloud and `GitLab`. On Foco, `Docker` and docker-compose, `Caddy`, `Vercel`, `GitHub Actions` while CI lasted, git worktrees to isolate stages, `Bash` and `Python` for scripts.",
         },
       ],
       note: "Grouped by where I used each tool, not by skill level.",
@@ -989,7 +989,7 @@ export const en: SiteContent = {
       meta: {
         title: "A team AI ecosystem: memory, code maps and seven agents",
         description:
-          "Case study: the AI-assisted development ecosystem I built inside the company. Team knowledge versioned in Git with a daily merge request, hooks that govern who writes, code maps per stack, and a read-only MCP server for 7 agent clients, across 11 repositories.",
+          "Case study: the AI-assisted development ecosystem I built inside the company. Team knowledge versioned in Git with a daily merge request, hooks that govern who writes, code maps per stack, and a read-only MCP server for 7 agent clients.",
         ogAlt: "Case study 01: Team AI ecosystem.",
       },
       header: {
@@ -1000,7 +1000,7 @@ export const en: SiteContent = {
         marginalia: {
           role: "Author: design, code, specification and the integration with each agent",
           period: "Jul 2026 – now",
-          status: "11 repositories, 692 notes and 42 active rules; 7 agents, Hermes in validation",
+          status: "in use by the team; 7 agents, Hermes in validation",
           stack: [
             "Python 3.11+, standard library only at runtime",
             "SQLite FTS5",
@@ -1046,7 +1046,7 @@ export const en: SiteContent = {
           layer: "Knowledge",
           stage: 2,
           head: "Living documentation.",
-          note: "42 active rules · 3 occurrences · negative test",
+          note: "scoped rule · 3 occurrences · negative test",
           text: "Notes become rules with a scope and path globs, shown to the agent before it edits those files. A candidate only becomes a rule after 3 independent occurrences.",
           more: "The occurrences must come from different sessions and tasks. A rule absorbed by code, a test, lint or CI only graduates after one passing check and one negative test in an isolated snapshot. A local dashboard shows each project's living documentation.",
         },
@@ -1096,11 +1096,11 @@ export const en: SiteContent = {
       approachMore: "Details",
       architecture: {
         intro:
-          "The ecosystem in one picture: agents come in through hooks and MCP, the engine stores and serves the knowledge, and Git carries what each session learned to the rest of the team. 11 repositories use the memory; 8 of them have a map, each built by one of the 8 stack adapters.",
+          "The ecosystem in one picture: agents come in through hooks and MCP, the engine stores and serves the knowledge, and Git carries what each session learned to the rest of the team. Each repository with a map uses one of the 8 stack adapters.",
         caption: "The Team Memory ecosystem. Dotted: outside the engine. Dashed: the Community edition, specified only.",
         mobileCaption: "The Team Memory ecosystem, top to bottom. Dotted: outside the engine. Dashed: specified only.",
         summary:
-          "Seven coding-agent clients reach the engine two ways. The hooks receive each session's events, decide which session is the worktree's writer, show the rules before an edit and require finalize or skip at the end. The read-only MCP server serves notes, rules and the map query. The engine stores notes and rules and handles retrieval. It writes to the Git vault through per-session staging and a transactional commit; publish turns each person's day into a daily merge request on GitLab. The maps read 8 of the 11 repositories through a Git mirror, without running code. The CLI and a local dashboard, built for people on the team, read the engine. The Community edition, specified only, is a local slice of the engine.",
+          "Seven coding-agent clients reach the engine two ways. The hooks receive each session's events, decide which session is the worktree's writer, show the rules before an edit and require finalize or skip at the end. The read-only MCP server serves notes, rules and the map query. The engine stores notes and rules and handles retrieval. It writes to the Git vault through per-session staging and a transactional commit; publish turns each person's day into a daily merge request on GitLab. The maps read the repositories through a Git mirror, without running code. The CLI and a local dashboard, built for people on the team, read the engine. The Community edition, specified only, is a local slice of the engine.",
         nodes: [
           { id: "agents", label: "Agents", sub: "7 clients", col: 0, row: 1, variant: "external" },
           { id: "people", label: "Team", sub: "CLI, panel", col: 0, row: 3, variant: "external" },
@@ -1109,9 +1109,9 @@ export const en: SiteContent = {
           { id: "panel", label: "Dashboard", sub: "living docs", col: 1, row: 3 },
           { id: "engine", label: "Engine", sub: "memory", col: 2, row: 1, variant: "accent" },
           { id: "maps", label: "Maps", sub: "8 per stack", col: 2, row: 2 },
-          { id: "vault", label: "Git vault", sub: "692 notes", col: 3, row: 0 },
+          { id: "vault", label: "Git vault", sub: "versioned notes", col: 3, row: 0 },
           { id: "gitlab", label: "GitLab", sub: "daily MR", col: 3, row: 1, variant: "external" },
-          { id: "repos", label: "Repositories", sub: "8 mapped", col: 3, row: 2, variant: "external" },
+          { id: "repos", label: "Repositories", sub: "the team\'s", col: 3, row: 2, variant: "external" },
           { id: "community", label: "Community", sub: "planned", col: 3, row: 3, variant: "planned" },
         ],
         edges: [
@@ -1216,7 +1216,7 @@ export const en: SiteContent = {
           decision:
             "A candidate only becomes a rule after 3 independent occurrences, in different sessions and units of work, with an evidence hash and a justification. A rule absorbed by code, a test, lint or CI only graduates after one passing check and one negative or mutation test in an isolated snapshot.",
           consequence:
-            "There are 42 active rules and 6 retired ones. New rules are slow to appear; in exchange, each one comes with proof the problem happened again.",
+            "New rules are slow to appear; in exchange, each one comes with proof the problem happened again.",
           evidence: "candidate queue and graduation; engine spec",
         },
         {
@@ -1263,16 +1263,6 @@ export const en: SiteContent = {
           method: "the engine's adapter benchmark; not the case study 03 benchmark",
         },
         {
-          value: "304 · 209",
-          parts: [
-            { value: "304", unit: "Python files" },
-            { value: "209", unit: "test files" },
-          ],
-          label: "in the engine, with zero runtime dependencies",
-          method: "counted from the inventory manifest, excluding __pycache__",
-          minor: true,
-        },
-        {
           value: "2,811 · 465",
           parts: [
             { value: "2,811", unit: "events" },
@@ -1280,12 +1270,6 @@ export const en: SiteContent = {
           ],
           label: "versioned audit events, 465 of them gate blocks",
           method: "audit events in the manifest, by prefix",
-          minor: true,
-        },
-        {
-          value: "4",
-          label: "MCP tools, all read-only",
-          method: "engine spec; tool annotations",
           minor: true,
         },
         {
@@ -1309,11 +1293,11 @@ export const en: SiteContent = {
       ],
       headline: {
         stats: [
-          { value: "11", unit: "repositories covered" },
-          { value: "692", unit: "notes in the vault" },
-          { value: "42", unit: "active rules", sub: "plus 6 retired" },
+          { value: "304", unit: "Python files in the engine", sub: "plus 209 test files" },
+          { value: "0", unit: "runtime dependencies", sub: "standard library only" },
+          { value: "4", unit: "MCP tools", sub: "all read-only" },
         ],
-        method: "Repositories and notes: the inventory manifest. Rules: the engine spec. Dec 1, 2026.",
+        method: "Files: the inventory manifest, excluding __pycache__. Tools: the engine spec. Dec 1, 2026.",
       },
       numbersNote:
         "File, note, event and QA playbook counts: done by me from the inventory manifest on Dec 1, 2026. Latency, evaluation and the map benchmark: measured by the engine itself and recorded in the spec; I didn't rerun them for this page.",
@@ -1786,7 +1770,7 @@ export const en: SiteContent = {
         {
           title: "3. Visit statistics",
           paragraphs: [
-            "I use Google Analytics 4, loaded through Google Tag Manager, to see how many people visit, where they come from (country, approximate region, referring site), what kind of device they use and which pages they read. Google Analytics uses cookies and browser identifiers to do this.",
+            "I use Google Analytics 4, loaded through Google Tag Manager, to see how many people visit, where they come from (country, approximate region, referring site), what kind of device they use and which pages they read. Google Analytics uses cookies and browser identifiers to do this. Google's advertising features are switched off on the site itself (consent mode with ad storage and ad personalization denied): nothing collected here is used for ads.",
             "I don't send your name, email address or form contents to Google.",
             "To opt out, you can block third-party cookies in your browser, use a tracker blocker, or install Google's official Analytics opt-out add-on.",
           ],

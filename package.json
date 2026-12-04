@@ -9,7 +9,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint . && node scripts/check-radius.mjs",
+    "check:radius": "node scripts/check-radius.mjs"
   },
   "dependencies": {
     "@next/third-parties": "16.4.6",

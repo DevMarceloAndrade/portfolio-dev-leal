@@ -5,9 +5,8 @@
   position: relative;
   overflow-x: auto;
   border: 1px solid var(--border);
-  border-radius: var(--radius-panel, 1.5rem);
+  border-radius: var(--radius-lg);
   background:
-    radial-gradient(ellipse 70% 60% at 50% 0%, rgb(124 92 255 / 0.12), transparent 70%),
     linear-gradient(to right, rgb(148 163 255 / 0.05) 1px, transparent 1px) 0 0 / 32px 32px,
     linear-gradient(to bottom, rgb(148 163 255 / 0.05) 1px, transparent 1px) 0 0 / 32px 32px,
     var(--bg-2);
@@ -123,20 +122,6 @@
   stroke-opacity: 0.75;
   stroke-dasharray: 7 5;
 }
-.dot {
-  fill: var(--cyan);
-}
-.accent .dot {
-  fill: var(--lime);
-  filter: drop-shadow(0 0 4px var(--lime));
-}
-.external .dot {
-  fill: var(--text-3);
-}
-.planned .dot {
-  fill: var(--magenta);
-}
-
 .label {
   fill: var(--text);
   font-family: var(--font-display);
@@ -192,8 +177,7 @@
   top: 0;
   bottom: 0;
   width: 2px;
-  background: linear-gradient(var(--violet), var(--cyan));
-  box-shadow: 0 0 8px rgb(44 229 255 / 0.5);
+  background: var(--border-strong);
 }
 .flowArrow::after {
   content: "";
@@ -201,9 +185,8 @@
   left: calc(1.25rem - 4px);
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-dot);
   background: var(--lime);
-  box-shadow: var(--glow-lime);
   animation: drop 1.8s var(--curve-in-out-quart) infinite;
 }
 @keyframes drop {
@@ -235,7 +218,7 @@
   flex-direction: column;
   gap: 0.15rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   padding: 0.7rem 0.9rem;
 }

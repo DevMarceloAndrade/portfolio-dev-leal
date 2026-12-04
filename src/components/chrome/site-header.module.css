@@ -1,5 +1,5 @@
 /*
- * Header v3: cápsula de vidro flutuante. A faixa do <header> é transparente e
+ * Header v3: barra de vidro flutuante (cantos de 8px; 6px quando achatada). A faixa do <header> é transparente e
  * não intercepta cliques; só a cápsula (.bar) é interativa.
  */
 
@@ -46,7 +46,7 @@
   margin-inline: auto;
   padding: 0.375rem 0.375rem 0.375rem 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 1.05rem;
+  border-radius: var(--radius-lg);
   background: rgb(10 12 20 / 0.42);
   backdrop-filter: blur(16px) saturate(150%);
   -webkit-backdrop-filter: blur(16px) saturate(150%);
@@ -56,6 +56,7 @@
   pointer-events: auto;
   transition:
     height 0.45s var(--curve-out-expo),
+    border-radius 0.45s var(--curve-out-expo),
     background-color 0.3s,
     border-color 0.3s,
     box-shadow 0.4s var(--curve-out-expo),
@@ -70,14 +71,17 @@
   left: 12%;
   right: 12%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(124 92 255 / 0.7), rgb(44 229 255 / 0.7), transparent);
+  /* Luz rasante neutra (r1: sem violeta→ciano). */
+  background: linear-gradient(90deg, transparent, rgb(238 240 255 / 0.22), transparent);
   opacity: 0.55;
   transition: opacity 0.4s;
   pointer-events: none;
 }
 
+/* Achatada: o canto acompanha (8px no topo, 6px rolada). */
 .header[data-scrolled] .bar {
   height: 2.875rem;
+  border-radius: var(--radius-md);
   /* Rolada, a cápsula já é 95% opaca: o blur não aparecia, mas era refeito a cada
      quadro da rolagem sobre o conteúdo novo. Fundo quase sólido, sem backdrop-filter. */
   background: rgb(8 10 18 / 0.96);
@@ -103,51 +107,41 @@
   flex: none;
   min-height: 2.5rem;
   padding-right: 0.4rem;
-  border-radius: 0.7rem;
+  border-radius: var(--radius-sm);
   color: var(--text);
 }
 
 .mark {
-  position: relative;
-  display: inline-grid;
-  grid-auto-flow: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
+  /* O mesmo desenho do favicon (BrandMark ← src/lib/brand-mark.json): placa de cantos
+     cortados com aro fino, sem borda em gradiente. */
+  display: block;
+  flex: none;
   width: 2rem;
   height: 2rem;
-  border-radius: 0.6rem;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(180deg, #141830, #0a0c14) padding-box,
-    var(--gradient-signature) border-box;
-  box-shadow: 0 0 18px -4px rgb(124 92 255 / 0.6);
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  font-weight: 700;
-  transition:
-    box-shadow 0.3s,
-    transform 0.4s var(--curve-spring);
-}
-
-.markPrompt {
-  color: var(--lime);
   transition: transform 0.3s var(--curve-out-expo);
 }
 
+.markPrompt {
+  transform-box: fill-box;
+  transition: transform 0.3s var(--curve-out-expo);
+}
+
+/* Pisca 4 vezes depois do carregamento e fica aceso (WCAG 2.2.2: nada piscando para sempre
+   na periferia da leitura); volta a piscar só com hover/foco na marca. */
 .markCaret {
-  width: 0.4rem;
-  height: 0.85rem;
-  background: var(--lime);
-  border-radius: 1px;
-  animation: mark-blink 1.1s steps(1, end) infinite;
+  animation: mark-blink 1.1s steps(1, end) 0.6s 4;
+}
+
+.brand:hover .markCaret,
+.brand:focus-visible .markCaret {
+  animation: mark-blink-hover 1.1s steps(1, end) infinite;
 }
 
 .brand:hover .mark {
-  transform: rotate(-6deg) scale(1.05);
-  box-shadow: 0 0 24px -2px rgb(44 229 255 / 0.7);
+  transform: translateY(-1px);
 }
 
+/* Unidades do viewBox (grade de 16): 1 = um pixel da marca, o ">" anda um pixel. */
 .brand:hover .markPrompt {
   transform: translateX(1px);
 }
@@ -166,13 +160,24 @@
   --nav-h: 2.375rem;
   position: relative;
   display: none;
+  /* Trilho com a altura exata dos links e centrado na cápsula: o destaque (top: 0) fica
+     simétrico. Antes, a linha de base do índice mono (01, 02…) deixava o <li> mais alto que
+     o link e o destaque descia 2 px na cápsula achatada (r1: 11 px em cima, 7 embaixo). */
+  height: var(--nav-h);
+  align-self: center;
   margin-inline: auto;
+  transition: height 0.45s var(--curve-out-expo);
 }
 
 .navList {
   display: flex;
   align-items: center;
   gap: 0.125rem;
+  height: 100%;
+}
+
+.navList > li {
+  display: flex;
 }
 
 .navLink {
@@ -183,7 +188,7 @@
   gap: 0.4rem;
   height: var(--nav-h);
   padding: 0 0.8rem;
-  border-radius: 0.65rem;
+  border-radius: var(--radius-sm);
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--text-2);
@@ -201,6 +206,7 @@
   display: none;
   font-family: var(--font-mono);
   font-size: 0.625rem;
+  line-height: 1;
   letter-spacing: 0.04em;
   color: var(--text-2);
   opacity: 0.75;
@@ -214,12 +220,12 @@
 
 .indicator {
   position: absolute;
-  top: calc(50% - var(--nav-h) / 2);
+  top: 0;
   left: 0;
   height: var(--nav-h);
   width: 0;
   border: 1px solid var(--border-strong);
-  border-radius: 0.65rem;
+  border-radius: var(--radius-sm);
   background: linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.02));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
   opacity: 0;
@@ -258,7 +264,7 @@
   height: 2.25rem;
   padding: 0 0.35rem 0 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 0.65rem;
+  border-radius: var(--radius-sm);
   background: rgb(5 6 11 / 0.45);
   font-size: 0.8125rem;
   color: var(--text-3);
@@ -307,7 +313,7 @@
   height: 1.35rem;
   padding: 0 0.3rem;
   border: 1px solid var(--border);
-  border-radius: 0.35rem;
+  border-radius: var(--radius-xs);
   background: rgb(5 6 11 / 0.6);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
@@ -322,7 +328,7 @@
   padding: 3px;
   margin-inline: 0.25rem;
   border: 1px solid var(--border);
-  border-radius: 0.65rem;
+  border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   letter-spacing: 0.04em;
@@ -335,7 +341,7 @@
   height: 100%;
   min-width: 2.1rem;
   padding: 0 0.45rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-xs);
 }
 
 .langCurrent {
@@ -362,7 +368,6 @@
  */
 .cta {
   --btn-h: 2.25rem;
-  --btn-r: 0.65rem;
   --btn-slot: 1.5rem;
   display: none;
   margin-left: 0.25rem;
@@ -370,7 +375,7 @@
 
 /* Mesmo papel do menu móvel: a única ação de conversão é o primário claro. */
 .cta[data-active] {
-  box-shadow: 0 0 0 3px rgb(198 255 61 / 0.22);
+  box-shadow: 0 0 0 1px rgb(198 255 61 / 0.5);
 }
 
 /* Botão do menu: duas linhas que viram um X. */
@@ -389,7 +394,7 @@
   left: 0;
   width: 100%;
   height: 1.6px;
-  border-radius: 2px;
+  border-radius: 0;
   background: currentColor;
   transition:
     transform 0.4s var(--curve-out-expo),
@@ -463,6 +468,10 @@
   .bar {
     display: grid;
     grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    /* A linha da grade cresce até a marca (2.5rem de alvo de toque), mais alta que a área
+       útil da cápsula achatada (36 px): centrada, ela transborda igual em cima e embaixo,
+       como no flex, e o destaque da seção fica no meio (era 11/7 px a partir de 1280). */
+    align-content: center;
   }
   .brand {
     justify-self: start;
@@ -488,7 +497,27 @@
     display: inline;
   }
 }
+.kbd .kbdPair {
+  display: none;
+}
+/* Cápsula intermediária (1024 ≈ 954 px): cabe a palavra, não a palavra + atalho. Fica
+   "Buscar…" ao lado da lupa (o atalho segue no aria-keyshortcuts e no título), em vez de
+   um ^K solto que só quem usa terminal lê. */
+@container hdrbar (min-width: 900px) and (max-width: 1099.98px) {
+  .searchShort {
+    display: inline;
+  }
+  .search .kbd {
+    display: none;
+  }
+}
 @container hdrbar (min-width: 1100px) {
+  .kbd .kbdPair {
+    display: inline-grid;
+  }
+  .kbd .kbdOne {
+    display: none;
+  }
   .searchShort {
     display: inline;
   }
@@ -518,10 +547,6 @@
   .mark {
     width: 2.375rem;
     height: 2.375rem;
-    font-size: 1rem;
-  }
-  .markCaret {
-    height: 1rem;
   }
   .name {
     font-size: 1.1875rem;
@@ -597,8 +622,6 @@
   overscroll-behavior: contain;
   /* Fundo opaco desde o primeiro quadro: só os itens animam. */
   background:
-    radial-gradient(60% 40% at 85% 0%, rgb(124 92 255 / 0.16), transparent 70%),
-    radial-gradient(50% 35% at 0% 100%, rgb(44 229 255 / 0.08), transparent 70%),
     var(--bg);
   pointer-events: auto;
 }
@@ -620,7 +643,7 @@
 .menuLabel {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-3);
 }
@@ -698,7 +721,7 @@
   height: 2.75rem;
   padding: 3px;
   border: 1px solid var(--border-strong);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: 0.875rem;
   letter-spacing: 0.04em;
@@ -708,7 +731,7 @@
 .menuLangOther {
   display: grid;
   place-items: center;
-  border-radius: 0.55rem;
+  border-radius: var(--radius-xs);
 }
 
 .menuLangCurrent {
@@ -751,7 +774,9 @@
 
 
 @media (prefers-reduced-motion: reduce) {
-  .markCaret {
+  .markCaret,
+  .brand:hover .markCaret,
+  .brand:focus-visible .markCaret {
     animation: none;
   }
 }
@@ -778,6 +803,12 @@
 
 /* Keyframes no próprio módulo: o nome `blink` aqui seria escopado e não acharia o global. */
 @keyframes mark-blink {
+  50% {
+    opacity: 0;
+  }
+}
+/* Mesmo desenho com outro nome: trocar o nome reinicia a animação no hover. */
+@keyframes mark-blink-hover {
   50% {
     opacity: 0;
   }

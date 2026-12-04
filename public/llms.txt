@@ -1,0 +1,38 @@
+# Marcelo Leal
+
+> Desenvolvedor full stack que trabalha com vários agentes de IA. Constrói APIs e apps web, mobile e desktop; na empresa onde trabalha, criou o ecossistema de IA que o time usa para desenvolver (memória técnica versionada, mapas de código, hooks e um MCP). Site em português (/) e inglês (/en).
+>
+> Full-stack developer who works with several AI coding agents. Builds APIs and web, mobile and desktop apps; at work, built the AI dev ecosystem the team uses (versioned technical memory, code maps, hooks and an MCP server). Site in Portuguese (/) and English (/en).
+
+Cada estudo de caso traz problema, arquitetura, decisões no formato ADR e números com o método de medição. Os números citados são os das páginas.
+
+## Estudos de caso (PT)
+
+- [Ecossistema de IA do time: memória, mapas e sete agentes](https://marceloandradedev.vercel.app/trabalho/ecossistema-de-ia): memória versionada em Git, hooks que decidem quem escreve, mapas de código e um MCP para 7 agentes.
+- [Foco Contabilidade: seis aplicações com agentes de IA](https://marceloandradedev.vercel.app/trabalho/foco-contabilidade): API NestJS, painel e portal em Next.js, dois apps Android e um desktop Electron, por um desenvolvedor com agentes de IA. Em homologação.
+- [Mapa de Projeto: um RAG lexical para agentes de código](https://marceloandradedev.vercel.app/trabalho/mapa-de-projeto): uma linha por fato do repositório e consultas de até 350 tokens; em 18 cenários, ≈67× menos tokens estimados que uma linha de base ingênua sem mapa.
+
+## Case studies (EN)
+
+- [A team AI ecosystem: memory, code maps and seven agents](https://marceloandradedev.vercel.app/en/work/team-ai-ecosystem)
+- [Foco Contabilidade: six apps built with AI agents](https://marceloandradedev.vercel.app/en/work/foco-contabilidade)
+- [Project Map: lexical RAG for coding agents](https://marceloandradedev.vercel.app/en/work/project-map)
+
+## Stack
+
+- TypeScript, NestJS, Next.js, React, Expo, Electron, Python
+- Agentes / agents: Codex, agy (Antigravity), opencode, omp, Claude Code, OpenClaude, Hermes
+- LLM, MCP, RAG lexical
+- AWS, Firebase
+
+## Contato / Contact
+
+- [Formulário de contato / contact form](https://marceloandradedev.vercel.app/#contato)
+- [LinkedIn](https://www.linkedin.com/in/dev-marcelo-leal/)
+- [GitHub](https://github.com/DevMarceloAndrade)
+
+## Optional
+
+- [Sitemap](https://marceloandradedev.vercel.app/sitemap.xml)
+- [Termos de uso](https://marceloandradedev.vercel.app/termos)
+- [Privacidade](https://marceloandradedev.vercel.app/privacidade)
