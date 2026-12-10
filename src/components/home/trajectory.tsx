@@ -24,7 +24,7 @@ const RULER_START = 2023;
 const RULER_YEARS = 4;
 /**
  * Escala com quebra: 2023–2025 (36 meses) em 40% da largura e 2026 (o ano
- * com o ecossistema de IA, Foco e Mapa) em 60%; em escala única essas três
+ * com o ecossistema de IA, a memória e os mapas) em 60%; em escala única essas três
  * viravam tracinhos espremidos na borda.
  */
 const PAST_MONTHS = 36;
@@ -37,11 +37,9 @@ const AXIS: { label: string; at: number }[] = [
 const RANGES: Record<string, [number, number | null]> = {
   estudo: [0, 36],
   sga: [36, null],
-  foco: [44, 47],
-  mapa: [46, 47],
+  memory: [42, null],
+  rag: [42, null],
 };
-/** Linha extra da régua, logo abaixo da SGA: o ecossistema de IA (jul/2026–), o destaque. */
-const ECO_RANGE: [number, null] = [42, null];
 
 /**
  * Período sem o ano do grupo (o ano grande já o diz): "set–nov 2026" vira
@@ -103,23 +101,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                   </span>
                 </li>
               );
-              if (item.id !== "sga") return [row];
-              // O ecossistema de IA (memória + mapas) acende junto com a SGA.
-              return [
-                row,
-                <li key="eco" className={`${styles.rulerRow} ${styles.rulerEco}`} data-open="" data-step="etapa-sga">
-                  <span className={styles.rulerLabel}>
-                    <span className="sr-only">{ui.ecoPeriod}: </span>
-                    {ui.eco}
-                  </span>
-                  <span className={styles.rulerTrack} aria-hidden="true">
-                    <span
-                      className={styles.rulerBar}
-                      style={{ left: `${xAt(ECO_RANGE[0])}%`, width: `${xAt(RULER_YEARS * 12) - xAt(ECO_RANGE[0])}%` }}
-                    />
-                  </span>
-                </li>,
-              ];
+              return [row];
             })}
           </ol>
           <p className={styles.rulerAxis} aria-hidden="true">
@@ -196,7 +178,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                     return nested && nowItem ? (
                       <ol className={styles.yearIndex} data-year-index="">
                         <li>{link(nowItem)}</li>
-                        {/* Fora do bloco do cargo, com fio próprio: são projetos próprios, não da empresa. */}
+                        {/* Com fio próprio: frentes dentro do cargo (Memory Bank, Pipeline RAG). */}
                         <li className={styles.yearOwn}>
                           <p className={styles.yearMarks}>{ui.marks}</p>
                           <ol className={styles.yearSub}>

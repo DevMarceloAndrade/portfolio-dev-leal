@@ -464,12 +464,6 @@
 .rulerRow[data-open][data-active] .rulerLabel {
   color: var(--text);
 }
-.rulerEco .rulerBar,
-.rulerEco[data-active] .rulerBar {
-  background: var(--lime);
-  opacity: 0.9;
-}
-
 .rulerAxis {
   position: relative;
   height: 1rem;
