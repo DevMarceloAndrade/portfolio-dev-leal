@@ -89,11 +89,11 @@ const BEAM_FRAG = /* glsl */ `
     if (uMain > 0.5) {
       // feixe principal: fios paralelos (não um bastão de luz): três fios finos, corpo baixo
       // e um halo mínimo; pulsos longos sobem (contexto ↑)
-      float core = exp(-pow(x * 38.0, 2.0)) + (exp(-pow((x - 0.2) * 52.0, 2.0)) + exp(-pow((x + 0.2) * 52.0, 2.0))) * 0.55
-                 + (exp(-pow((x - 0.42) * 64.0, 2.0)) + exp(-pow((x + 0.42) * 64.0, 2.0))) * 0.28;
+      float core = exp(-((x * 38.0) * (x * 38.0))) + (exp(-(((x - 0.2) * 52.0) * ((x - 0.2) * 52.0))) + exp(-(((x + 0.2) * 52.0) * ((x + 0.2) * 52.0)))) * 0.55
+                 + (exp(-(((x - 0.42) * 64.0) * ((x - 0.42) * 64.0))) + exp(-(((x + 0.42) * 64.0) * ((x + 0.42) * 64.0)))) * 0.28;
       float body = exp(-x * x * 60.0);
       float halo = exp(-x * x * 9.0);
-      float pulse = pow(fract(vY * 0.16 - uTime * 0.42), 6.0);
+      float pulse = pow(max(fract(vY * 0.16 - uTime * 0.42), 0.0), 6.0);
       I = (core * (0.62 + pulse * 0.5) + body * (0.09 + pulse * 0.12) + halo * 0.035) * fl * fade * cold * glass;
       c = mix(c, mix(vec3(0.8, 0.98, 1.0), uLime, hot), core * 0.3);
     } else {
@@ -120,14 +120,14 @@ const SHAFT_FRAG = /* glsl */ `
   void main(){
     float w = (vUv.x - 0.5) * 2.0 * uHalfW; // distância ao eixo, em mundo
     float clear = 1.0 - overCore(vec3(vXZ.x, vY, vXZ.y), uPlates) * (uMain > 0.5 ? 0.45 : 0.75);
-    float fade = smoothstep(${RAIN_Y0.toFixed(3)}, ${(RAIN_Y0 + 1.6).toFixed(3)}, vY) * pow(1.0 - smoothstep(uTop - 4.2, uTop, vY), 1.4);
+    float fade = smoothstep(${RAIN_Y0.toFixed(3)}, ${(RAIN_Y0 + 1.6).toFixed(3)}, vY) * pow(max(1.0 - smoothstep(uTop - 4.2, uTop, vY), 0.0), 1.4);
     vec4 dd = abs(vec4(vY) - uPlates);
     float slab = min(min(dd.x, dd.y), min(dd.z, dd.w));
     float glass = mix(0.5, 1.0, smoothstep(${(T * 0.5).toFixed(3)}, ${(T * 0.5 + 0.7).toFixed(3)}, slab));
     float core = exp(-w * w * 900.0);
     // o do eixo tem halo curto (o miolo das placas não estoura); os de fora do eixo espalham
     float halo = (exp(-w * w * 5.5) * 0.13 + exp(-w * w * 26.0) * 0.14) * (uMain > 0.5 ? 0.55 : 1.0);
-    float pulse = pow(fract(vY * 0.11 - uTime * (0.16 + uSeed * 0.1) + uSeed * 3.0), 5.0);
+    float pulse = pow(max(fract(vY * 0.11 - uTime * (0.16 + uSeed * 0.1) + uSeed * 3.0), 0.0), 5.0);
     float fl = 0.9 + 0.1 * sin(uTime * (1.3 + uSeed) + uSeed * 20.0);
     float above = smoothstep(uLitFloor - 0.6, uLitFloor + 0.2, vY);
     float hot = uMain * uLitAmt * above;
@@ -147,25 +147,25 @@ const TRUNK_FRAG = /* glsl */ `
     if (uLitAmt < 0.002) discard;
     float x = (vUv.x - 0.5) * 2.0;
     float wide = exp(-x * x * 14.0) * 0.06;
-    float hair = exp(-pow(x * 34.0, 2.0)) * 0.55 + exp(-pow((x - 0.42) * 46.0, 2.0)) * 0.3 + exp(-pow((x + 0.42) * 46.0, 2.0)) * 0.3;
+    float hair = exp(-((x * 34.0) * (x * 34.0))) * 0.55 + exp(-(((x - 0.42) * 46.0) * ((x - 0.42) * 46.0))) * 0.3 + exp(-(((x + 0.42) * 46.0) * ((x + 0.42) * 46.0))) * 0.3;
     // a consulta entra pouco acima da placa 01 (agentes) e desce até a camada acesa
     float top = ${(topY(0) + GAP * 0.7).toFixed(3)};
     float on = smoothstep(uLitFloor - 0.35, uLitFloor + 0.1, vY) * (1.0 - smoothstep(top - 1.6, top, vY));
     // pacotes de consulta descendo (lima) e de contexto subindo (ciano claro, nos fios laterais)
     // pacote: cabeça curta e clara embaixo, rastro que esmaece para cima (lê como descida)
     float ph = fract((vY - uLitFloor) / 2.2 + uTime * 0.75);
-    float down = smoothstep(0.0, 0.035, ph) * pow(1.0 - ph, 5.0);
+    float down = smoothstep(0.0, 0.035, ph) * pow(max(1.0 - ph, 0.0), 5.0);
     float head = smoothstep(0.0, 0.03, ph) * (1.0 - smoothstep(0.03, 0.09, ph));
-    float up = pow(fract((vY - uLitFloor) / 2.6 - uTime * 0.55), 14.0);
+    float up = pow(max(fract((vY - uLitFloor) / 2.6 - uTime * 0.55), 0.0), 14.0);
     float pk = (down * 0.9 + head * 1.6) * exp(-x * x * 26.0);
-    float pu = up * (exp(-pow((x - 0.42) * 30.0, 2.0)) + exp(-pow((x + 0.42) * 30.0, 2.0))) * 0.9;
+    float pu = up * (exp(-(((x - 0.42) * 30.0) * ((x - 0.42) * 30.0))) + exp(-(((x + 0.42) * 30.0) * ((x + 0.42) * 30.0)))) * 0.9;
     // pulso único ao acender: a consulta desce da camada 01 até a acesa (0,7 s) e o contexto
     // volta subindo (0,7 s), em sincronia com o colchete CONSULTA ↓ · CONTEXTO ↑
     float span = max(top - 1.2 - uLitFloor, 0.5);
     float yd = top - 1.2 - span * clamp(uLitT / 0.7, 0.0, 1.0);
     float yu = uLitFloor + span * clamp((uLitT - 0.85) / 0.7, 0.0, 1.0);
-    float bd = step(uLitT, 0.8) * exp(-pow((vY - yd) * 2.2, 2.0));
-    float bu = step(0.85, uLitT) * step(uLitT, 1.6) * exp(-pow((vY - yu) * 2.2, 2.0));
+    float bd = step(uLitT, 0.8) * exp(-(((vY - yd) * 2.2) * ((vY - yd) * 2.2)));
+    float bu = step(0.85, uLitT) * step(uLitT, 1.6) * exp(-(((vY - yu) * 2.2) * ((vY - yu) * 2.2)));
     float burst = (bd * 1.5 + bu * 1.2) * exp(-x * x * 18.0);
     vec3 col = uLime * (wide + hair * 0.55 + pk + burst);
     col += mix(uCyan, vec3(1.0), 0.35) * pu;
@@ -213,7 +213,7 @@ const GLYPH_VERT = /* glsl */ `
     float sp = aMeta.x * (1.0 + uLitAmt * aMeta.w * 1.6);
     float d = mod(uTime * sp + aCol.z * 40.0 - aMeta.y * y, P);
     float trail = P * 0.55;
-    float v = d < trail ? pow(1.0 - d / trail, 1.6) : 0.0;
+    float v = d < trail ? pow(max(1.0 - d / trail, 0.0), 1.6) : 0.0;
     float head = step(d, 0.34);
     float base = step(0.55, h1(y * 7.13 + aCol.z * 91.0)) * 0.3;
     float fade = smoothstep(${RAIN_Y0.toFixed(3)}, ${(RAIN_Y0 + 0.9).toFixed(3)}, y) * (1.0 - smoothstep(aTop - ${(GAP * 0.38).toFixed(3)}, aTop, y));

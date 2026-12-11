@@ -182,14 +182,14 @@ const PLATE_FRAG = /* glsl */ `
       float path = step(0.008, t.g);
       float spd = 0.2 + uLitAmt * 0.45;
       float p = fract(t.g * 3.0 - uTime * spd);
-      float pulse = path * (pow(p, 24.0) * 2.0 + pow(p, 4.0) * 0.14) * vis;
+      float pulse = path * (pow(max(p, 0.0), 24.0) * 2.0 + pow(max(p, 0.0), 4.0) * 0.14) * vis;
       float id = floor(t.b * 255.0 + 0.5);
       float accPix = step(254.5, id) * vis;
       float isCell = step(0.5, id) * (1.0 - step(254.5, id));
       float on = step(0.5, h1(id * 1.37 + floor(uTime * (1.1 + h1(id) * 2.0) + h1(id * 3.1) * 9.0)));
       float blink = isCell * (0.16 + 0.84 * on) * vis;
       float sx = fract(uTime * 0.07) * 13.0 - 6.5;
-      float scan = uScan * exp(-pow((vL.x - sx) * 2.0, 2.0));
+      float scan = uScan * exp(-(((vL.x - sx) * 2.0) * ((vL.x - sx) * 2.0)));
       // aresta: o hover/aceso afina e acende a linha (fio de luz), sem halo largo para dentro
       float rim = exp(-m * 220.0) * (0.9 + act * 0.8) + exp(-m * 40.0) * 0.12 + exp(-m * 9.0) * 0.035;
       // fresnel: as duas bordas da frente (mais perto da câmera) acendem mais que as de trás
@@ -198,11 +198,11 @@ const PLATE_FRAG = /* glsl */ `
       float diag = (vUv.x + 1.0 - vUv.y) * 0.5;
       // especular/fresnel do topo: claro no canto de trás, esmaecendo para a frente
       float back = clamp(-(vL.x + vL.z) / ${(2 * S).toFixed(1)} + 0.5, 0.0, 1.0);
-      float spec = pow(back, 2.2) * 0.07 + smoothstep(0.15, 0.85, diag) * 0.012;
+      float spec = pow(max(back, 0.0), 2.2) * 0.07 + smoothstep(0.15, 0.85, diag) * 0.012;
       // reflexo especular fino e fixo, na diagonal (vidro de verdade, não acrílico)
-      float glint = exp(-pow((diag - 0.3) * 46.0, 2.0)) * 0.07 + exp(-pow((diag - 0.335) * 90.0, 2.0)) * 0.035;
+      float glint = exp(-(((diag - 0.3) * 46.0) * ((diag - 0.3) * 46.0))) * 0.07 + exp(-(((diag - 0.335) * 90.0) * ((diag - 0.335) * 90.0))) * 0.035;
       float sw = fract(uTime * 0.045) * 2.4 - 0.7;
-      float sheen = exp(-pow((diag - sw) * 7.0, 2.0)) * (0.05 + act * 0.03) * (0.4 + ln);
+      float sheen = exp(-(((diag - sw) * 7.0) * ((diag - sw) * 7.0))) * (0.05 + act * 0.03) * (0.4 + ln);
       // onde o feixe principal fura o vidro: poça de luz, anel e um reflexo curto para a frente
       float r = length(vL.xz);
       float along = dot(vL.xz, vec2(0.7071));
@@ -212,7 +212,7 @@ const PLATE_FRAG = /* glsl */ `
       vec3 beamCol = mix(vec3(0.62, 0.97, 1.0), uLime, max(uLit, uPath * 0.6) * uLitAmt);
       // camada acesa: borda lima cheia com um pulso que corre o perímetro
       float ang = atan(vL.z, vL.x) / 6.2831 + 0.5;
-      float run = pow(fract(ang - uTime * 0.35), 10.0) + pow(fract(ang - uTime * 0.35 + 0.5), 10.0);
+      float run = pow(max(fract(ang - uTime * 0.35), 0.0), 10.0) + pow(max(fract(ang - uTime * 0.35 + 0.5), 0.0), 10.0);
       // aceso: o pulso corre a aresta (fio fino; o miolo do vidro não recebe tinta)
       float litRim = uLit * exp(-m * 150.0) * (0.9 + run * 1.1);
       // traço estático: o hover/aceso sobe ~1,7× a máscara de linhas, mas com teto abaixo do
@@ -276,7 +276,7 @@ const BLOCK_VERT = /* glsl */ `
   void main(){
     vec4 c = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
     float sx = fract(uTime * 0.07) * 13.0 - 6.5;
-    float s = exp(-pow((c.x - sx) * 2.0, 2.0));
+    float s = exp(-(((c.x - sx) * 2.0) * ((c.x - sx) * 2.0)));
     vec3 p = position;
     float h = 1.0 + uWaveAmp * (s * 1.5 + 0.3 * (0.5 + 0.5 * sin(uTime * 1.6 + aSeed * 40.0)));
     p.y *= h * max(uIntro, 0.001);
@@ -369,8 +369,8 @@ const CYL_FRAG = /* glsl */ `
     float side = 1.0 - abs(vN.y);
     // vidro: gradiente pela orientação da face em relação à câmera (aresta clara, miolo escuro)
     float facing = dot(normalize(vN.xz + 1e-4), normalize(vec2(0.7071, 0.7071)));
-    float fres = pow(1.0 - abs(facing), 2.5) * side;
-    float hl = exp(-pow((facing - 0.55) * 7.0, 2.0)) * side * 0.35;
+    float fres = pow(max(1.0 - abs(facing), 0.0), 2.5) * side;
+    float hl = exp(-(((facing - 0.55) * 7.0) * ((facing - 0.55) * 7.0))) * side * 0.35;
     // três discos de banco (o ícone de DB), legíveis a 1×
     float disks = smoothstep(0.05, 0.0, abs(fract(vL.y * 2.15 + 0.5) - 0.5)) * side;
     float cap = step(0.5, vN.y) * (smoothstep(0.035, 0.0, abs(length(vL.xz) - 0.94)) + smoothstep(0.03, 0.0, abs(length(vL.xz) - 0.4)) * 0.5);
