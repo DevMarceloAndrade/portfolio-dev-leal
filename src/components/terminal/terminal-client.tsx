@@ -14,7 +14,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import { highlightNodes, clearHighlight, isGraphVisible, nodeId, onGraphVisibility } from "@/lib/graph-bus";
+import { highlightNodes, clearHighlight, isHeroVisualVisible, nodeId, onHeroVisualVisibility } from "@/lib/graph-bus";
 import type { MapRecord, QueryResult } from "@/lib/map/query";
 import { complete, fill, plainText, run, type Line, type Seg, type Tone } from "./engine";
 import type { TerminalData } from "./terminal-data";
@@ -595,8 +595,8 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
       if (raf) cancelAnimationFrame(raf);
     };
   }, [active]);
-  // Com o grafo à vista, o overlay vira gaveta (sem véu): a consulta acende os nós na frente do usuário.
-  const graphOn = useSyncExternalStore(onGraphVisibility, isGraphVisible, () => false);
+  // Com a pilha do hero à vista, o overlay vira gaveta (sem véu): o comando acende a camada na frente do usuário.
+  const graphOn = useSyncExternalStore(onHeroVisualVisibility, isHeroVisualVisible, () => false);
   const drawer = overlay && graphOn;
   const isHome = normalizePath(pathname) === normalizePath(data.homePath);
 
@@ -646,7 +646,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
       // que pontua menos que o #2.
       const labels = result.lines.map((l, i) => (i === pinned && l.score === 0 ? `◆ ${l.key}` : `${rankMark(i, pinned)} ${l.key} · ${l.score}`));
       highlightNodes(ids, { weights, labels, source: "terminal" });
-      const graph = ids.length > 0 && isGraphVisible();
+      const graph = ids.length > 0 && isHeroVisualVisible();
       // O ranking chega depois do eco: garante que ele entre na vista.
       stick.current = true;
       requestAnimationFrame(() => requestAnimationFrame(() => alignRef.current()));
@@ -753,6 +753,9 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
       }
       setEntries((l) => [...l, { id, cmd, lines: out.lines }]);
       setLive(`${fill(s.live.ran, { cmd })} ${plainText(out.lines)}`);
+      if (eff?.type === "layer") {
+        highlightNodes([`layer:${eff.layer}`], { labels: [cmd], source: "terminal-layer" });
+      }
       if (eff?.type === "navigate") {
         const t = window.setTimeout(() => go(eff.href, { close: eff.close }), reduced ? 0 : (eff.delayMs ?? 0));
         timers.current.push(t);
@@ -769,6 +772,10 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
     consumeCommand(id);
     if (consumed.current === id) return;
     consumed.current = id;
+    // Aberto por um comando (camada da pilha, paleta, header): a abertura ainda só tem o
+    // banner e o help inicial. O help sai (o banner já diz "digite help") e a saída do
+    // comando pedido fica no alto da caixa, sem rolar por baixo da lista de comandos.
+    setEntries((l) => (l.length === 2 && l.every((e) => e.static) && l[1]?.cmd === "help" ? l.slice(0, 1) : l));
     queueMicrotask(() => execute(cmd, pin));
   }, [pending, active, variant, isOpen, consumeCommand, execute]);
 
@@ -1094,7 +1101,7 @@ export function TerminalClient({ data, variant, className }: TerminalClientProps
           tabIndex={0}
           onClick={focusInput}
           data-more={fadeMore ? (more ? "" : "soft") : undefined}
-          className={`${styles.output} relative z-[1] overflow-y-auto px-4 pt-3 ${drawer ? "h-[58dvh] sm:h-[30dvh] lg:h-[calc(100dvh-var(--header-h)-17rem)]" : overlay ? "h-[min(64dvh,34rem)] sm:h-[min(50dvh,30rem)]" : "h-[24rem] sm:h-[27rem] lg:h-[47rem]"}`}
+          className={`${styles.output} relative z-[1] overflow-y-auto px-4 pt-3 ${drawer ? "h-[34dvh] sm:h-[30dvh] lg:h-[calc(100dvh-var(--header-h)-17rem)]" : overlay ? "h-[min(64dvh,34rem)] sm:h-[min(50dvh,30rem)]" : "h-[24rem] sm:h-[27rem] lg:h-[47rem]"}`}
         >
           <div ref={contentRef} className="space-y-3 pb-2">
             {entries.map((e) => {

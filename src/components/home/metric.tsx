@@ -72,9 +72,12 @@ export function MetricBlock({
     size === "lg"
       ? `font-mono text-h1 font-bold leading-none tracking-[-0.04em] ${accentClass}`
       : `font-mono text-h2 font-bold leading-none tracking-[-0.04em] ${accentClass}`;
+  // Antes → depois só quando o valor diz "→"; duas partes com "·" (ex.: 2.811 eventos · 465 bloqueios)
+  // são lado a lado, como as de três.
+  const beforeAfter = metric.parts?.length === 2 && metric.value.includes("→");
   return (
     <div className="min-w-0">
-      {metric.parts?.length === 2 ? (
+      {beforeAfter && metric.parts ? (
         // Antes → depois: um número só na linha de base (como os vizinhos); o "antes" vem logo abaixo, pequeno.
         <>
           <p className="inline-flex items-baseline gap-1.5">
@@ -108,7 +111,7 @@ export function MetricBlock({
       )}
       <p className="mt-2 text-small text-text-2">{metric.label}</p>
       <p className="mt-1.5 font-mono text-[0.75rem] leading-snug text-text-2 md:text-[0.72rem] md:text-text-3">
-        <span className="text-text-3/80">{"// "}{howLabel}:</span> {metric.method}
+        <span className="text-text-3">{"// "}{howLabel}:</span> {metric.method}
       </p>
     </div>
   );

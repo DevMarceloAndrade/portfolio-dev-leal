@@ -320,7 +320,7 @@ function HeadlineStats({ headline, methodLabel }: { headline: NonNullable<CaseDa
         ))}
       </dl>
       <p className="mt-3 font-mono text-label leading-relaxed text-text-3">
-        <span className="text-text-3/80">{"// "}{methodLabel.toLowerCase()}:</span> {headline.method}
+        <span className="text-text-3">{"// "}{methodLabel.toLowerCase()}:</span> {headline.method}
       </p>
     </div>
   );

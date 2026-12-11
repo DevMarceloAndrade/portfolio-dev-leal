@@ -122,9 +122,8 @@ export const en: SiteContent = {
           number: "02",
           caseId: "foco-contabilidade",
           title: "Foco Contabilidade",
-          period: "Sep–Nov 2026",
           result:
-            "Six apps and 6,869 commits, nearly all within 85 days, as the sole developer working with AI agents. In staging.",
+            "Six apps and 6,869 commits as the sole developer working with AI agents. In staging.",
           resultMethod: "git log --all across the 6 repositories",
           tags: ["NestJS", "Next.js 16", "Expo", "Electron", "agents"],
           linkLabel: "Read the case study",
@@ -133,7 +132,7 @@ export const en: SiteContent = {
           number: "03",
           caseId: "mapa-de-projeto",
           title: "Project Map (lexical RAG)",
-          period: "Nov 2026",
+          period: "2026",
           result:
             "408,035 → 6,072 estimated tokens to gather the evidence for 18 tasks (about 67× fewer than a naive no-map search), with 1.00 precision against my own answer key.",
           resultMethod: "benchmark_map.py across 4 Foco repositories",
@@ -239,7 +238,7 @@ export const en: SiteContent = {
         totalsLabel: "All scenarios",
         tokensUnit: "tokens",
         totals: { scenarios: 18, repos: 4, withoutMapTokens: 408035, withMapTokens: 6072 },
-        source: "Source: benchmark_map.py, run on the Foco repositories on Nov 29, 2026.",
+        source: "Source: benchmark_map.py, run on the Foco repositories.",
         caveats: [
           "Tokens are estimated as characters ÷ 3.8, not counted by a tokenizer.",
           "“Without the map” is a naive baseline that reads every file mentioning a term, in full.",
@@ -274,18 +273,50 @@ export const en: SiteContent = {
       heading: {
         id: "metodo",
         label: "§ 3 · Method",
-        title: "How I work with agents",
-        intro: "Seven agents, one protocol. Below, the Foco pipeline (September to November 2026) as the example; at the end, what holds for the agents at work.",
+        title: "One AI agent implements, another reviews. No green gate, no merge.",
+        highlight: "No green gate, no merge.",
       },
       lead:
-        "The role is fixed; the agent is swappable. Every role has a written contract (its own worktree, a schema-checked report, who may commit), so swapping agy for Codex on a stage changes nothing else. Nothing reaches develop without passing the same gate.",
+        "Several agents work in parallel under the same controls: switching agents doesn't change the report, the review or the merge gate. Any of them can implement, and none of them decides alone what gets in.",
+      proof: {
+        label: "Measured on Foco: 6 apps, one developer",
+        headline: {
+          value: "541",
+          label: "fix commits the review made before merge, across the 55 API items",
+          method: "git log for fix(rv-XX), item by item, over 126 rounds",
+        },
+        example:
+          "One of the severe (P0) issues: a restricted manager could take over another company's client account. It was caught by the review test that calls every route with another company's id.",
+        support: [
+          {
+            value: "6",
+            label: "API items with the same class of issue, found afterwards in a cross-cutting sweep",
+            method: "the versioned round reports",
+          },
+        ],
+        link: { label: "Case study: Foco Contabilidade", href: "/en/work/foco-contabilidade" },
+      },
+      team: {
+        label: "At work · in use by the team",
+        title: "One session writes per worktree, and the team's agents read the same memory and rules",
+        metric: {
+          value: "465",
+          label: "blocks by the team's hooks, across 2,811 audited events",
+          method: "the versioned audit log, counted by event prefix",
+        },
+        points: [
+          "Other sessions join as observers: for them, the hooks block only repo writes and external publishing.",
+          "Before an edit, the hooks show the team's rules. At the end of each task, they require recording what was learned or pointing to the note that already covers it.",
+        ],
+        link: { label: "Case study: Team AI ecosystem", href: "/en/work/team-ai-ecosystem" },
+      },
       agents: {
-        title: "Agents I work with",
+        title: "The bench: 7 agents wired to the team memory",
+        prompt: "Pick an agent to see what it did on Foco and how it plugs into the team.",
         hint: "Click, tap or use the arrow keys to switch agents.",
-        hintSteps: "The Foco steps {name} took part in light up in the pipeline right below.",
-        hintNoSteps: "{name} wasn't part of Foco: it uses the team memory and maps through the hooks and the MCP server.",
+        hintSteps: "The Foco steps {name} took part in light up in the protocol just above.",
         legend: { ok: "integrated and validated in the team memory", testing: "in validation" },
-        rows: { role: "Role", foco: "At Foco", company: "At work" },
+        rows: { foco: "On Foco", company: "At work" },
         none: "—",
         noneFoco: "not used on Foco · only at work",
         items: [
@@ -295,11 +326,11 @@ export const en: SiteContent = {
             mono: "CX",
             status: "ok",
             integration: "global hooks",
-            roles: ["implementation"],
-            short: "lead implementer at Foco; global hooks at work",
+            roles: ["use", "integration"],
+            short: "implementer on Foco; global hooks at work",
             where: [
-              { context: "Foco", text: "lead implementer: delivered 53 of the 73 stage reports and was dispatched 90 times by the pipeline, Sep 28 to Oct 1, 2026." },
-              { context: "Work", text: "wired in through global hooks that apply to every repository on the machine, or through system-managed config." },
+              { context: "Foco", text: "one of the two implementers, handing back the report in the same schema as agy." },
+              { context: "Work", text: "global hooks or system-managed mode: follows the team's write rule and reads the shared memory." },
             ],
           },
           {
@@ -308,11 +339,11 @@ export const en: SiteContent = {
             mono: "AG",
             status: "ok",
             integration: "project hooks",
-            roles: ["implementation"],
-            short: "parallel implementer at Foco, on Gemini",
+            roles: ["use", "integration"],
+            short: "implementer on Foco; reloads the team rules after context compaction",
             where: [
-              { context: "Foco", text: "parallel implementer, on Gemini: 20 stage reports and 32 dispatches. Stage 03B came out of agy and was redone in Codex." },
-              { context: "Work", text: "Antigravity adapter; reloads the rules after the context gets compacted." },
+              { context: "Foco", text: "the other implementer, in the same schema as Codex." },
+              { context: "Work", text: "Antigravity adapter: reloads the team rules after the context gets compacted." },
             ],
           },
           {
@@ -322,8 +353,8 @@ export const en: SiteContent = {
             status: "ok",
             integration: "JS plugin",
             roles: ["use", "integration"],
-            short: "my own JS plugin, wired to the team memory",
-            where: [{ context: "Work", text: "my own JS plugin, compatible with the 1.x and 2.x APIs, with an isolated QA harness." }],
+            short: "my own JS plugin: connects opencode to the team memory and rules",
+            where: [{ context: "Work", text: "my own plugin, on both versions of the opencode API: reads the memory and follows the team's write rule." }],
           },
           {
             id: "omp",
@@ -332,8 +363,8 @@ export const en: SiteContent = {
             status: "ok",
             integration: "JS extension",
             roles: ["use", "integration"],
-            short: "my own JS extension: one process, many sessions",
-            where: [{ context: "Work", text: "my own JS extension: one process serves several sessions and subagents, each event carrying identity and parentage." }],
+            short: "my own JS extension: connects omp to the team memory, session by session",
+            where: [{ context: "Work", text: "my own extension: one process serves several sessions and subagents, and each one reads from and writes to the team memory." }],
           },
           {
             id: "claude-code",
@@ -341,11 +372,11 @@ export const en: SiteContent = {
             mono: "CC",
             status: "ok",
             integration: "project hooks",
-            roles: ["review", "integration"],
-            short: "reviewer and integrator at Foco; project hooks at work",
+            roles: ["use", "integration"],
+            short: "reviewer and integrator on Foco; project hooks at work",
             where: [
-              { context: "Foco", text: "reviewer and integrator: reviews with subagents, fixes from a failing test, commits, merges and ships." },
-              { context: "Work", text: "adapter with project hooks; the agent with the most sessions." },
+              { context: "Foco", text: "reviewer and integrator: reviews with subagents, fixes from a failing test and merges after the gate." },
+              { context: "Work", text: "adapter with project hooks on 7 events." },
             ],
           },
           {
@@ -355,8 +386,8 @@ export const en: SiteContent = {
             status: "ok",
             integration: "adapter",
             roles: ["integration"],
-            short: "its own adapter, wired to the team memory",
-            where: [{ context: "Work", text: "its own adapter: the payload carries no prompt or turn id, and the adapter never makes one up." }],
+            short: "my own adapter: connects OpenClaude to the team memory and rules",
+            where: [{ context: "Work", text: "my own adapter for this Claude Code fork: logs only what the agent reports, without making up an identifier." }],
           },
           {
             id: "hermes",
@@ -365,20 +396,20 @@ export const en: SiteContent = {
             status: "testing",
             integration: "Python plugin",
             roles: ["use", "integration in validation"],
-            short: "Python plugin, still in validation",
-            where: [{ context: "Work", text: "Python plugin with pre_tool_call and pre_llm_call; in validation, left out of the automatic install." }],
+            short: "Python plugin; in validation, not in the automatic install yet",
+            where: [{ context: "Work", text: "Python plugin; stays out of the automatic install until validation wraps up." }],
           },
         ],
-        note: "Details on each integration in case study 01.",
+        note: "How each agent plugs into the team memory: case study 01.",
       },
-      notesTitle: "What I measured",
-      measuredLabel: "Measured",
+      measuredLabel: "Measured on Foco",
       steps: [
         {
           number: "1",
           title: "Plan",
+          rule: "Acceptance criteria exist before the first line of code.",
           body:
-            "Master plans set milestones, architecture decisions and acceptance criteria. The five main ones add up to 2,902 lines.",
+            "I own the master plan: milestones, architecture decisions and acceptance criteria. The agent gets the criteria ready-made, and anything with legal, financial or release risk stays my call.",
           artifact: "PLANO-*.md",
           role: "owner",
           agents: ["me"],
@@ -387,8 +418,9 @@ export const en: SiteContent = {
         {
           number: "2",
           title: "Stages",
+          rule: "Agents working in parallel don't step on each other's work.",
           body:
-            "Each plan is broken into stage files that name the worktree, the branch, a reserved migration timestamp and the rules that have already caused rework. There are 197 stage files; counting queues and plans, the folder holds 206 files and 16,460 lines. Each stage runs in its own worktree, and parallel review rounds each get their own database, port and container.",
+            "Each stage gets its own worktree and branch and a reserved migration timestamp, so two stages running in parallel don't generate conflicting migrations. Parallel runs get their own database, port and container.",
           artifact: "etapas/ETAPA-xx.md · git worktree",
           role: "owner",
           agents: ["me"],
@@ -397,105 +429,64 @@ export const en: SiteContent = {
         {
           number: "3",
           title: "Implementation",
+          rule: "Every implementer hands back the same schema-validated report.",
           body:
-            "Codex and agy (Antigravity) work only inside the stage's worktrees and never commit, push or merge. Both return the same JSON report validated against a schema: done, partial or blocked, tests run, open questions, risks. That's why a stage can switch agents without switching contracts. An honest “partial” beats an optimistic “done”.",
-          artifact: "codex exec --output-schema relatorio.schema.json",
+            "Any agent can fill the role, and none of them commits, pushes or merges on its own: the work goes in through the integrator.",
+          artifact: "relatorio.schema.json",
           role: "implementer",
           agents: ["Codex", "agy"],
-          notes: [
-            {
-              value: "107",
-              label: "runner executions, 50.9 agent-hours, up to 7 in parallel, Sep 28 to Oct 1, 2026",
-              method: "runner log; start and end paired by script",
-            },
-            {
-              value: "48 · 24 · 1",
-              parts: [
-                { value: "48", unit: "done" },
-                { value: "24", unit: "partial" },
-                { value: "1", unit: "blocked" },
-              ],
-              label: "implementer reports, out of 73 readable",
-              method: "script over the JSON output",
-            },
-            {
-              value: "53 · 20",
-              parts: [
-                { value: "53", unit: "Codex" },
-                { value: "20", unit: "agy" },
-              ],
-              label: "readable reports per implementer",
-              method: "the runner's JSON output, split by agent",
-            },
+          outline: [
+            "# relatorio.schema.json",
+            "status: done | partial | blocked",
+            "tests: which ones ran",
+            "risks: what is still open",
           ],
         },
         {
           number: "4",
           title: "Review",
-          body:
-            "The reviewer, an agent with subagents, commits its fixes separately from the implementer's work. On the API, the protocol calls for 3 review rounds per inventory item, each by a fresh agent that hasn't seen the previous ones. The protocol requires every fix to start with a failing test. Tax or labor-law questions are never settled by the agent; they're filed as severity Q.",
+          rule: "Whoever implements doesn't review.",
+          body: "The reviewer is always a different agent, working from a written protocol. Every fix lands in its own commit, kept apart from the implementer's code.",
+          points: [
+            "Ordinary business rule: the reviewer picks between two independent proposals. A rule reserved for the owner, such as a tax or labor-law question, becomes an open item for me.",
+          ],
           artifact: "revisao/PROTOCOLO.md",
           role: "reviewer and integrator",
           agents: ["Claude Code"],
-          notes: [
-            {
-              value: "126",
-              label: "review rounds across 55 API items, producing 541 fix commits",
-              method: "versioned round reports; git log for fix(rv-XX)",
-            },
-            {
-              value: "≥\u200919",
-              label: "P0 findings logged in the rounds",
-              method: "lower bound: only 52 of 126 reports have a standard severity table",
-            },
-            {
-              value: "162 + 7",
-              label: "business-rule decisions made by the reviewing agent, each from two independent proposals, plus items reserved for the owner",
-              method: "rows in the decision log's tables",
-            },
+          outline: [
+            "# revisao/PROTOCOLO.md",
+            "session: fresh every round",
+            "## Every route, via curl",
+            "→ no token: 401",
+            "→ no permission: 403",
+            "→ invalid payload: 400",
+            "→ another company's id: 404 or 403",
+            "## Fix: failing test first",
           ],
         },
         {
           number: "5",
-          title: "Local gate",
+          title: "Merge gate",
+          rule: "A script decides the merge, not an agent.",
           body:
-            "Nothing merges without “TUDO VERDE” (all green). A flock semaphore allows at most 2 heavy steps at once, and only with 5 GB of RAM free, on a 15 GB machine.",
-          artifact: "verificar-develop.sh · pesado.sh",
+            "One script, the same steps in the same order, for every stage and every agent. Any red step blocks the merge; only “TUDO VERDE” (all green) lets a stage into develop.",
+          artifact: "verificar-develop.sh",
           role: "a script, no agent",
-          outline: ["$ verificar-develop.sh", "pesado.sh: flock, at most 2 heavy steps", "only with 5 GB of RAM free", "→ TUDO VERDE (all green): merge"],
+          runsGate: true,
         },
       ],
-      roles: [
-        {
-          who: "Implementer",
-          does: "implements one isolated stage in a worktree and returns a schema-checked report; never commits",
-        },
-        {
-          who: "Reviewer and integrator",
-          does: "reviews in rounds with a fresh agent, fixes from a failing test, commits, merges and ships",
-        },
-        {
-          who: "Owner",
-          does: "own product and architecture, decide what only the owner can decide (payments, third parties, publishing the APK) and answer for the result",
-        },
-      ],
-      rolesNote:
-        "At work, all seven agents on the bench follow the same ownership contract: one writer per worktree, the rest observers, all wired to the same memory and maps.",
       gate: {
-        title: "The gate, in order",
+        title: "The gate, step by step",
         sequence: [
-          "lint in 3 parts",
+          "lint",
           "tsc",
           "build",
           "architecture rule (dependency-cruiser)",
           "jest",
           "e2e on a fresh database",
-          "all green",
+          "TUDO VERDE (all green)",
         ],
-        note:
-          "GitHub CI existed and had been tuned (6 GB heap, e2e in 2 shards). When it stopped over billing, the gate became a local script with the same steps. Lint runs in 3 parts because linting the whole project at once needed more than 6 GB of heap.",
       },
-      caseLink: { label: "See the method applied in the Foco case study", href: "/en/work/foco-contabilidade" },
     },
 
     trajectory: {
@@ -524,26 +515,44 @@ export const en: SiteContent = {
           summary:
             "Full stack across several teams and projects. Along the way, I built the AI ecosystem the team uses to develop.",
           points: [
-            "I work with several coding agents; all 7 and the role each one plays are in the Method section.",
-            "Team routine: Jira for tasks, code review, and Git with branches and review.",
+            "I work with several coding agents; all 7 and how each one plugs into the team are in the Method section.",
+            "Team routine: Jira for tasks, Git with branches, and code review.",
           ],
           projects: {
             title: "What I built for the team",
             items: [
               {
-                label: "AI ecosystem",
-                what: "Built the team's AI development ecosystem: memory versioned in Git, hooks and one MCP server shared by the team's agents.",
+                label: "Memory Bank · team memory",
+                what: "What one agent learns stays with the team's other agents instead of getting lost in a chat.",
+                stats: [
+                  {
+                    value: "0.33 → 0.64",
+                    label: "relevant notes in the top 5 search results after adaptive ranking: from 1 in 3 to nearly 2 in 3",
+                    method: "precision@5 in an eval of 857 labeled cases, with a sealed holdout",
+                  },
+                  {
+                    value: "7",
+                    label: "agents wired to the team memory; 6 with sessions in the measured month",
+                    method: "insights --since 30d, Nov 1 to Dec 1, 2026, recorded in the engine spec",
+                  },
+                ],
                 tags: ["Python", "MCP", "hooks", "Git + GitLab"],
                 highlight: true,
-                when: "Jul 2026 – now",
-                link: { label: "Read the case study: AI ecosystem", href: "/en/work/team-ai-ecosystem" },
+                link: { label: "How the Memory Bank works", href: "#etapa-memory" },
               },
               {
-                label: "Code maps",
-                what: "Rolled out per-stack code maps across the team's projects; the agents query the map through MCP (estimated token savings).",
+                label: "RAG Pipeline · code maps",
+                what: "One map per stack, so the agent finds the right code without flooding its context.",
+                stats: [
+                  {
+                    value: "10–14%",
+                    label: "on the 2 projects measured, the map spends only this share of the tokens the agent's direct search uses, and finds 100% of the answer key",
+                    method: "engine adapter benchmark against an answer key; baseline: the agent's direct search; not the case study 03 benchmark",
+                  },
+                ],
                 tags: ["lexical RAG", "MCP"],
                 highlight: true,
-                link: { label: "Read the case study: Project Map", href: "/en/work/project-map" },
+                link: { label: "How the RAG Pipeline works", href: "#etapa-rag" },
               },
             ],
           },
@@ -555,13 +564,13 @@ export const en: SiteContent = {
           role: "Memory Bank",
           org: "the team's AI ecosystem",
           summary:
-            "The team's technical memory, versioned in Git: what an agent learns in one session becomes available to the other agents and to the other people.",
+            "Coding agents start every session from scratch, and the cause of a bug stays stuck in a chat. In the Memory Bank it becomes a note with a schema, versioned in Git, that the team's agents query.",
           points: [
-            "Markdown notes with a fixed schema (7 types, 4 states) and SQLite FTS5 search.",
-            "Every write goes through per-session staging, becomes a commit with a receipt, and ships in a daily MR per person.",
-            "Agents read it through the MCP, read-only: brief, show and rules.",
+            "A note only becomes a rule after 3 independent occurrences, in separate sessions, with evidence and a rationale.",
+            "A bug only becomes a note with symptom, repro, root cause, fix and regression test.",
+            "Nothing goes straight to main: every write becomes a traceable commit, passes a secret scan and ships in a daily MR.",
           ],
-          link: { label: "Read the case study: Team AI ecosystem", href: "/en/work/team-ai-ecosystem" },
+          link: { label: "Case study: Team AI ecosystem", href: "/en/work/team-ai-ecosystem" },
         },
         {
           id: "rag",
@@ -570,12 +579,12 @@ export const en: SiteContent = {
           role: "RAG Pipeline",
           org: "code maps",
           summary:
-            "Per-stack code maps that agents query before opening files: a deterministic lexical RAG with a 350-token budget per query.",
+            "Without a map, an agent runs round after round of grep and find, pulls whole files into context and sometimes invents a path. With the map, it gets just the lines of evidence.",
           points: [
-            "Eight adapters read each stack's structure without a checkout and without running project code; a new adapter only ships with a benchmark.",
-            "Across 18 scenarios, ≈67× fewer estimated tokens than a naive search without the map.",
+            "Eight adapters read each stack's structure without a checkout and without running project code. A new adapter only gets in with a benchmark against an answer key.",
+            "Agents query the map through the same read-only MCP server as the memory.",
           ],
-          link: { label: "Read the case study: Project Map", href: "/en/work/project-map" },
+          link: { label: "Case study: Project Map (lexical RAG)", href: "/en/work/project-map" },
         },
       ],
     },
@@ -729,17 +738,16 @@ export const en: SiteContent = {
       meta: {
         title: "Foco Contabilidade: six apps built with AI agents",
         description:
-          "Case study: a NestJS API, a staff dashboard and client portal in Next.js 16, two Android apps and an Electron desktop app for an accounting firm. One developer, AI agents, 6,869 commits, nearly all within 85 days. In staging.",
+          "Case study: a NestJS API, a staff dashboard and client portal in Next.js 16, two Android apps and an Electron desktop app for an accounting firm. One developer, AI agents, 6,869 commits. In staging.",
         ogAlt: "Case study 02: Foco Contabilidade.",
       },
       header: {
         kicker: "Case study 02",
         title: "Foco Contabilidade",
         dek:
-          "Six apps for an accounting firm that serves its clients over WhatsApp and issues Brazilian service invoices (NFS-e) for them: an API, a staff dashboard, a client portal, two Android apps and a desktop app. I was the only developer, from September to November 2026, with AI agents implementing and reviewing under a written process. It is in staging: the landing page and the client portal are deployed there, and the showcase below opens the landing page live.",
+          "Six apps for an accounting firm that serves its clients over WhatsApp and issues Brazilian service invoices (NFS-e) for them: an API, a staff dashboard, a client portal, two Android apps and a desktop app. I was the only developer, with AI agents implementing and reviewing under a written process. It is in staging: the landing page and the client portal are deployed there, and the showcase below opens the landing page live.",
         marginalia: {
           role: "Sole developer, working with AI agents",
-          period: "Sep–Nov 2026 · 85 days",
           status: "In staging; no live clients",
           stack: [
             "NestJS 11 · Prisma 7 · PostgreSQL 16",
@@ -889,8 +897,8 @@ export const en: SiteContent = {
         },
         {
           value: "6,869",
-          label: "commits, nearly all between Sep 6 and Nov 29, 2026, from 1 human author",
-          method: "git log --all deduplicated by hash across 6 repos; includes a few initial commits from May 11, 2026",
+          label: "commits across the 6 repositories, from 1 human author",
+          method: "git log --all deduplicated by hash across 6 repos",
         },
         {
           value: "90.8%",
@@ -931,7 +939,7 @@ export const en: SiteContent = {
           ],
           minor: true,
           label: "tests passing in the portal and the dashboard",
-          method: "vitest run on Nov 29, 2026; 2 of the portal's 97 test files didn't load because a dependency wasn't installed",
+          method: "vitest run; 2 of the portal's 97 test files didn't load because a dependency wasn't installed",
         },
         {
           value: "~4,000",
@@ -1037,7 +1045,7 @@ export const en: SiteContent = {
           head: "Structured notes.",
           note: "7 types · 4 states · FTS5",
           text: "Each note is Markdown with fixed-schema frontmatter: 7 types, 4 states and required sections per type. Search is SQLite FTS5.",
-          more: "The types are bug, feature, decision, investigation, runbook, pattern and thread, with links that keep referential integrity. A bug needs the literal symptom, repro steps, root cause, fix and a regression test. Search falls back to rg, and a duplicate detector calibrated on 233 real notes warns before a repeat gets written.",
+          more: "The types are bug, feature, decision, investigation, runbook, pattern and thread, with links that keep referential integrity. A bug needs the literal symptom, repro steps, root cause, fix and a regression test. Search falls back to rg, and a duplicate detector calibrated on hundreds of real notes warns before a repeat gets written.",
         },
         {
           layer: "Knowledge",
@@ -1412,7 +1420,7 @@ export const en: SiteContent = {
           "An index with one line per fact in the repository (routes, symbols, environment variables, docs and curated rules) and a query that returns 3 to 10 lines of evidence within 350 tokens. Python standard library only. Across 18 scenarios in 4 repositories, finding the evidence took about 67 times fewer estimated tokens than a naive no-map baseline.",
         marginalia: {
           role: "Author",
-          period: "2026 · in Foco since Nov 7, 2026",
+          period: "2026",
           status: "In use in all 6 Foco repositories; required before the first search, by hook or by instruction depending on the agent",
           stack: [
             "Python 3, standard library only",

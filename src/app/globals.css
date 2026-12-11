@@ -247,6 +247,8 @@
   }
 
   body {
+    /* bloco de contenção do grão (absoluto, cobre o documento inteiro) */
+    position: relative;
     min-height: 100dvh;
     background: transparent;
     font-size: 1.0625rem;
@@ -328,9 +330,12 @@
      feTurbulence de antes, renderizado em PNG) e sem mix-blend-mode: um blend
      de tela cheia obrigava o compositor a misturar o quadro inteiro de novo a
      cada quadro em que algo embaixo mudava (o grafo muda todos). */
+  /* absoluto sobre o documento inteiro, não fixo na janela: a textura é estática, e assim
+     uma captura de página inteira não mostra o grão só na primeira tela (uma "emenda"
+     falsa no fim dela) */
   body::after {
     content: "";
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: var(--z-grain);
     pointer-events: none;

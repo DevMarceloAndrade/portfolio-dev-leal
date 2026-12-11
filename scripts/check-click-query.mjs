@@ -1,5 +1,6 @@
-// Percorre todos os nós do índice e confirma que o clique no grafo devolve o próprio nó
-// em primeiro (◆ "você clicou"). Uso: node --experimental-strip-types scripts/check-graph-click.mjs
+// Percorre todos os registros do índice e confirma que a consulta montada a partir de um
+// registro (clickQuery, usada pelo terminal) devolve o próprio registro em primeiro e
+// dentro do orçamento. Uso: node --experimental-strip-types scripts/check-click-query.mjs
 import { readFileSync } from "node:fs";
 const mod = await import("../src/lib/map/query.ts");
 const { clickQuery, pinResult } = await import("../src/lib/map/click-query.ts");

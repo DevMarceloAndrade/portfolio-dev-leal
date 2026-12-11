@@ -1,6 +1,6 @@
 /**
  * Clique num nó do grafo → consulta no terminal. Puro (sem React), para o teste
- * `scripts/check-graph-click.mjs` percorrer o índice inteiro.
+ * `scripts/check-click-query.mjs` percorrer o índice inteiro.
  */
 import type { MapRecord, QueryLine, QueryResult } from "./query";
 

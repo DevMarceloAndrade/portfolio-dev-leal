@@ -497,7 +497,7 @@
     position: absolute;
     inset: -1.5rem 0 0 0;
     z-index: -1;
-    background: linear-gradient(to bottom, transparent, rgb(5 6 11 / 0.85) 1.5rem, rgb(5 6 11 / 0.92));
+    background: linear-gradient(to bottom, transparent, rgb(5 6 11) 1.5rem);
     pointer-events: none;
   }
 }

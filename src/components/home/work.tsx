@@ -106,8 +106,12 @@ function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; in
                   <span aria-hidden="true">[{entry.number}]</span>
                   <span className="sr-only">{study.header.kicker}</span>
                 </span>
-                <span aria-hidden="true">·</span>
-                <span>{entry.period}</span>
+                {entry.period ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{entry.period}</span>
+                  </>
+                ) : null}
               </p>
             </RevealItem>
             <RevealItem>
@@ -120,7 +124,7 @@ function Scene({ entry, lang, index }: { entry: WorkIndexEntry; lang: Locale; in
             <RevealItem>
               <p className="mt-5 text-body-lg text-text">{entry.result}</p>
               <p className="mt-2 font-mono text-[0.75rem] text-text-3">
-                <span className="text-text-3/80">{"// "}{ui.howMeasured}:</span> {entry.resultMethod}
+                <span className="text-text-3">{"// "}{ui.howMeasured}:</span> {entry.resultMethod}
               </p>
             </RevealItem>
             <RevealItem>

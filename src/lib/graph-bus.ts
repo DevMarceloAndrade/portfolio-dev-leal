@@ -1,6 +1,12 @@
 /**
- * Barramento de eventos do grafo vivo (cliente). Sem React, sem dependências:
- * o terminal, a paleta e as seções publicam; o grafo do hero assina.
+ * Barramento de eventos do visual do hero (cliente). Sem React, sem dependências:
+ * o terminal, a paleta e as seções publicam; o hero assina.
+ *
+ * Nomes legados: o hero era um grafo vivo de nós e hoje é a Pilha Arquitetural
+ * Isométrica. `highlightNodes`/`nodeId` seguem valendo (consultas do mapa acendem o RAG;
+ * comandos de camada mandam `layer:<id>` com source "terminal-layer"), e
+ * `setHeroVisualVisible`/`isHeroVisualVisible` dizem se o visual do hero (a pilha) está na
+ * tela.
  *
  * Identidade de nó: os registros de `src/content/map/index.json` não têm campo
  * `id`, e `kind:key` se repete (ex.: dois `domain:empresa`). A tripla
@@ -54,7 +60,7 @@ const highlight = channel<HighlightEvent | null>();
 const visibility = channel<boolean>();
 
 let lastHighlight: HighlightEvent | null = null;
-let graphVisible = false;
+let heroVisualVisible = false;
 
 /** Acende nós do grafo. `ids` vazio equivale a clearHighlight(). */
 export function highlightNodes(ids: GraphNodeId[], opts: Omit<HighlightEvent, "ids"> = {}): void {
@@ -82,18 +88,18 @@ export function getLastHighlight(): HighlightEvent | null {
   return lastHighlight;
 }
 
-/** O grafo informa se está visível na viewport (IntersectionObserver). */
-export function setGraphVisible(visible: boolean): void {
-  if (visible === graphVisible) return;
-  graphVisible = visible;
+/** O visual do hero (a pilha) informa se está visível na viewport (IntersectionObserver). */
+export function setHeroVisualVisible(visible: boolean): void {
+  if (visible === heroVisualVisible) return;
+  heroVisualVisible = visible;
   visibility.emit(visible);
 }
 
-/** O terminal pergunta se vale avisar "veja os nós acesos no grafo". */
-export function isGraphVisible(): boolean {
-  return graphVisible;
+/** O terminal pergunta se o visual do hero está à vista (gaveta lateral, "veja a camada acesa"). */
+export function isHeroVisualVisible(): boolean {
+  return heroVisualVisible;
 }
 
-export function onGraphVisibility(cb: (visible: boolean) => void): () => void {
+export function onHeroVisualVisibility(cb: (visible: boolean) => void): () => void {
   return visibility.on(cb);
 }

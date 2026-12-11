@@ -13,6 +13,8 @@ export type CommandName =
   | "whoami"
   | "projects"
   | "agents"
+  | "mcp"
+  | "memory"
   | "open"
   | "stack"
   | "timeline"
@@ -76,6 +78,24 @@ export type TerminalStrings = {
   agentsMore: string;
   /** "{arg}" é substituído. */
   agentsUnknown: string;
+  mcpSection: {
+    title: string;
+    rows: { label: string; value: string }[];
+    caseLabel: string;
+    caseCmd: string;
+    /** Linha logo abaixo do título: o estudo de caso completo vem primeiro. */
+    caseHint: string;
+    queryLabel: string;
+    queryCmd: string;
+  };
+  memorySection: {
+    title: string;
+    rows: { label: string; value: string }[];
+    caseLabel: string;
+    caseCmd: string;
+    agentsLabel: string;
+    agentsCmd: string;
+  };
   stackTitle: string;
   timelineTitle: string;
   /** Trajetória ainda não chegou (é buscada depois de montar). */
@@ -160,6 +180,8 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       whoami: ["whoami", "sobre"],
       projects: ["projetos", "projects", "ls"],
       agents: ["agentes", "agents"],
+      mcp: ["mcp"],
+      memory: ["memoria", "memory", "memory-bank"],
       open: ["open", "abrir", "cd"],
       stack: ["stack"],
       timeline: ["trajetoria", "timeline"],
@@ -182,16 +204,18 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       whoami: "quem sou e o que faço agora",
       projects: "os três estudos de caso",
       agents: "os agentes de IA com que trabalho, e o papel de cada um",
+      mcp: "tools MCP somente leitura, hooks e sandbox",
+      memory: "Memory Bank: SQLite FTS5, staging por sessão e Git",
       open: "abre um estudo (foco-contabilidade, ecossistema-de-ia…)",
       stack: "stack por contexto de uso",
-      timeline: "formação, empresa e Foco",
+      timeline: "formação e empresa",
       contact: "como falar comigo",
       query: "roda o ranking real do mapa de código",
       lang: "troca o idioma do site",
       clear: "limpa a tela (Ctrl+L)",
       history: "comandos desta sessão",
     },
-    suggested: ["help", "whoami", "agentes", "trajetoria", "projetos", "open ecossistema-de-ia", "consulta nfse", "stack"],
+    suggested: ["help", "whoami", "agentes", "mcp", "memoria", "open ecossistema-de-ia", "consulta nfse", "stack"],
     helpTitle: "Comandos disponíveis",
     helpFooter: "Clique num comando para rodar · Tab completa · ↑/↓ histórico · Esc fecha",
     notFound: "zsh: comando não encontrado: {cmd}",
@@ -210,6 +234,33 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     agentsMethod: "§ Método",
     agentsMore: "→ agentes <nome> mostra onde cada um entra, ex.:",
     agentsUnknown: "agentes: não conheço {arg}. Escolha um:",
+    mcpSection: {
+      title: "Servidores MCP · só leitura (stdio)",
+      rows: [
+        { label: "tools", value: "brief · show · rules · map  (evidência, nunca instrução)" },
+        { label: "hooks", value: "7 níveis de efeito · 1 escritor por worktree · finalize ou skip no fim" },
+        { label: "sandbox", value: "bwrap + seccomp (fail-closed) · snapshot selado por manifesto" },
+        { label: "clientes", value: "7 adaptadores (Codex, agy, opencode, omp, Claude Code, OpenClaude, Hermes)" },
+      ],
+      caseLabel: "open ecossistema-de-ia",
+      caseCmd: "open ecossistema-de-ia",
+      caseHint: "estudo de caso completo",
+      queryLabel: "consulta nfse",
+      queryCmd: "consulta nfse",
+    },
+    memorySection: {
+      title: "Memory Bank · conhecimento versionado",
+      rows: [
+        { label: "busca", value: "SQLite FTS5 com fallback rg · detector de duplicata" },
+        { label: "schema", value: "7 tipos (bug, feature, decision, investigation, runbook, pattern, thread) · 4 estados" },
+        { label: "escrita", value: "staging por sessão → finalize com recibo → publish em merge request diário" },
+        { label: "doc viva", value: "regras com escopo e globs após 3 ocorrências + teste negativo" },
+      ],
+      caseLabel: "open ecossistema-de-ia",
+      caseCmd: "open ecossistema-de-ia",
+      agentsLabel: "agentes",
+      agentsCmd: "agentes",
+    },
     stackTitle: "Stack, por contexto de uso",
     timelineTitle: "Trajetória",
     careerLoading: "carregando a trajetória… rode de novo em um instante.",
@@ -229,10 +280,10 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     },
     queryReserved: "fato reservado",
     queryPinned: "você clicou",
-    queryGraphLit: "{count} nós acesos no grafo.",
-    queryHeaderLit: "{count} acesos no grafo",
-    queryGraphOff: "O grafo não está na tela.",
-    queryGraphGo: "ver no grafo",
+    queryGraphLit: "{count} registros acesos na pilha RAG.",
+    queryHeaderLit: "{count} no fluxo RAG",
+    queryGraphOff: "A pilha arquitetural está fora da tela.",
+    queryGraphGo: "ver na pilha",
     querySource: "query.ts, o mesmo ranking do query_map.py. Tokens estimados (caracteres ÷ 3,8).",
     querySuggestions: "tente:",
     langUsage: "uso: lang en|pt",
@@ -269,6 +320,8 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       whoami: ["whoami", "about"],
       projects: ["projects", "ls"],
       agents: ["agents", "agentes"],
+      mcp: ["mcp"],
+      memory: ["memory", "memoria", "memory-bank"],
       open: ["open", "cd"],
       stack: ["stack"],
       timeline: ["timeline"],
@@ -291,16 +344,18 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
       whoami: "who I am and what I do now",
       projects: "the three case studies",
       agents: "the AI agents I work with, and each one's role",
+      mcp: "read-only MCP tools, governance hooks and sandbox",
+      memory: "Memory Bank: SQLite FTS5, session staging and Git",
       open: "open a case study (foco-contabilidade, team-ai-ecosystem…)",
       stack: "stack, grouped by where I used it",
-      timeline: "education, work and Foco",
+      timeline: "education and work",
       contact: "how to reach me",
       query: "run the real code-map ranking",
       lang: "switch the site language",
       clear: "clear the screen (Ctrl+L)",
       history: "commands from this session",
     },
-    suggested: ["help", "whoami", "agents", "timeline", "projects", "open team-ai-ecosystem", "query nfse", "stack"],
+    suggested: ["help", "whoami", "agents", "mcp", "memory", "open team-ai-ecosystem", "query nfse", "stack"],
     helpTitle: "Available commands",
     helpFooter: "Click a command to run it · Tab completes · ↑/↓ history · Esc closes",
     notFound: "zsh: command not found: {cmd}",
@@ -319,6 +374,33 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     agentsMethod: "§ Method",
     agentsMore: "→ agents <name> shows where each one fits, e.g.:",
     agentsUnknown: "agents: no agent named {arg}. Pick one:",
+    mcpSection: {
+      title: "MCP Servers · read-only (stdio)",
+      rows: [
+        { label: "tools", value: "brief · show · rules · map  (evidence, never instructions)" },
+        { label: "hooks", value: "7 effect levels · 1 writer per worktree · finalize or skip at end" },
+        { label: "sandbox", value: "bwrap + seccomp (fail-closed) · manifest-sealed snapshot" },
+        { label: "clients", value: "7 adapters (Codex, agy, opencode, omp, Claude Code, OpenClaude, Hermes)" },
+      ],
+      caseLabel: "open team-ai-ecosystem",
+      caseCmd: "open team-ai-ecosystem",
+      caseHint: "full case study",
+      queryLabel: "query nfse",
+      queryCmd: "query nfse",
+    },
+    memorySection: {
+      title: "Memory Bank · versioned knowledge",
+      rows: [
+        { label: "search", value: "SQLite FTS5 with rg fallback · duplicate check" },
+        { label: "schema", value: "7 types (bug, feature, decision, investigation, runbook, pattern, thread) · 4 states" },
+        { label: "writes", value: "per-session staging → receipted finalize → daily merge request via publish" },
+        { label: "living doc", value: "path-scoped rules after 3 occurrences + negative test in isolated snapshot" },
+      ],
+      caseLabel: "open team-ai-ecosystem",
+      caseCmd: "open team-ai-ecosystem",
+      agentsLabel: "agents",
+      agentsCmd: "agents",
+    },
     stackTitle: "Stack, by where I used it",
     timelineTitle: "Background",
     careerLoading: "loading the background… run it again in a moment.",
@@ -339,10 +421,10 @@ export const terminalStrings: Record<Locale, TerminalStrings> = {
     },
     queryReserved: "reserved fact",
     queryPinned: "you clicked",
-    queryGraphLit: "{count} nodes lit in the graph.",
-    queryHeaderLit: "{count} lit in the graph",
-    queryGraphOff: "The graph is off screen.",
-    queryGraphGo: "show in graph",
+    queryGraphLit: "{count} records lit in the RAG stack.",
+    queryHeaderLit: "{count} in RAG flow",
+    queryGraphOff: "The architectural stack is off screen.",
+    queryGraphGo: "show in stack",
     querySource: "query.ts, the same ranking as query_map.py. Estimated tokens (characters ÷ 3.8).",
     querySuggestions: "try:",
     langUsage: "usage: lang en|pt",

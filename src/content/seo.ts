@@ -94,7 +94,7 @@ export const seo: Record<Locale, SeoStrings> = {
         description:
           "Estudo de caso: seis apps para um escritório de contabilidade (API NestJS, Next.js, Android e desktop), por um desenvolvedor com agentes de IA. 6.869 commits.",
         ogSummary: "API, painel, portal, dois apps Android e um desktop, com agentes de IA.",
-        ogMetric: "6.869 commits · 85 dias",
+        ogMetric: "6.869 commits · 6 aplicações",
         ogAlt: "Estudo 02, Foco Contabilidade: seis aplicações feitas com agentes de IA, 6.869 commits.",
         section: "Estudo de caso",
         appShortName: "Foco",
@@ -136,9 +136,9 @@ export const seo: Record<Locale, SeoStrings> = {
       },
       "foco-contabilidade": {
         description:
-          "Case study: six apps for an accounting firm (NestJS API, Next.js, Android and desktop), by one developer with AI agents: 6,869 commits, nearly all in 85 days.",
+          "Case study: six apps for an accounting firm (NestJS API, Next.js, Android and desktop), by one developer with AI agents: 6,869 commits.",
         ogSummary: "API, dashboard, portal, two Android apps and a desktop app, with AI agents.",
-        ogMetric: "6,869 commits · 85 days",
+        ogMetric: "6,869 commits · 6 apps",
         ogAlt: "Case study 02, Foco Contabilidade: six apps built with AI agents, 6,869 commits.",
         section: "Case study",
         appShortName: "Foco",

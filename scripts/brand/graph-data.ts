@@ -3,6 +3,10 @@ import { nodeId } from "@/lib/graph-bus";
 import { graphKinds, type GraphKind } from "@/content/hero";
 
 /**
+ * Usado só por scripts/brand/build-og-graph.mjs (o desenho do grafo na imagem OG), por isso
+ * mora aqui, ao lado dele. O hero não usa mais grafo: lá está a Pilha Arquitetural
+ * Isométrica (src/components/hero/stack).
+ *
  * Monta o grafo a partir dos registros reais do index.json: um nó por registro,
  * agrupado por `kind` (cada tipo é uma região de uma esfera) e por escopo dentro
  * dela; arestas por proximidade de caminho (mesmo arquivo, mesma pasta) e por

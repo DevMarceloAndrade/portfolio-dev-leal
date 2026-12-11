@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Silhueta do grafo real para as imagens OG (src/lib/og-graph.json): o mesmo buildGraph do
- * hero (src/components/hero/graph-data.ts) sobre o índice real, projetado em 2D com a mesma
+ * Silhueta do grafo real para as imagens OG (src/lib/og-graph.json): o buildGraph do antigo
+ * grafo do hero (scripts/brand/graph-data.ts) sobre o índice real, projetado em 2D com a mesma
  * vista inicial, reduzido a ~220 nós e às arestas entre eles. O Satori desenha isso como
  * SVG no build; o JSON evita refazer o layout a cada imagem.
  *
@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 
 const root = new URL("../../", import.meta.url).pathname;
 // graph-data.ts usa aliases "@/": copia para uma pasta temporária com os dois imports inline.
-let src = readFileSync(join(root, "src/components/hero/graph-data.ts"), "utf8");
+let src = readFileSync(join(root, "scripts/brand/graph-data.ts"), "utf8");
 const kinds = readFileSync(join(root, "src/content/hero.ts"), "utf8").match(/export const graphKinds[^;]+;/)[0];
 src = src
   .replace(/^import type .*$/m, "type MapRecord = any;")

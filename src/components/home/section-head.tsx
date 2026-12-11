@@ -23,7 +23,7 @@ type Props = {
   className?: string;
   /** Título menor (seções discretas). */
   compact?: boolean;
-  /** Trecho do título pintado com o gradiente-assinatura. */
+  /** Trecho do título que salta: ele fica em branco cheio e o resto do título, em cinza. */
   highlight?: string;
   /** Título gigante só em contorno (com o gradiente aparecendo no hover). */
   outline?: boolean;
@@ -39,9 +39,9 @@ function Title({ text, highlight }: { text: string; highlight?: string }) {
   if (i < 0) return <>{text}</>;
   return (
     <>
-      {text.slice(0, i)}
+      <span className="text-text-2">{text.slice(0, i)}</span>
       <span className="text-text">{highlight}</span>
-      {text.slice(i + highlight.length)}
+      <span className="text-text-2">{text.slice(i + highlight.length)}</span>
     </>
   );
 }

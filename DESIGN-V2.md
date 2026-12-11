@@ -119,13 +119,15 @@ O `global-not-found.tsx` usa o mesmo `SiteChrome`, com `boot={false}`. As págin
 
 - **CSP com `script-src 'self' 'unsafe-inline'`**, sem nonce nem hash: nonce obriga renderização dinâmica (as 42 páginas deixam de ser estáticas), e os scripts inline do Next/RSC mudam a cada build. A mitigação é `script-src-attr 'none'` (nada de `onclick=` inline), `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'` e o `report-to` em `/api/csp-report`. Um scanner (Observatory, securityheaders) rebaixa só por isso; para A+ sem perder o estático, o caminho seria um pós-build que calcule os `sha256-` dos scripts inline. Aceito como está.
 - **`x-middleware-rewrite`** aparece nas respostas reescritas pelo `proxy.ts` (PT em `/` → `/pt/…`). É do runtime do Next, não sai pelo `next.config`; inofensivo (não expõe nada além do prefixo `/pt`). Conferir num preview da Vercel com `curl -I`; se continuar, é conhecido e aceito.
-- **Clique no grafo**: `src/lib/map/click-query.ts` (`clickQuery` + `pinResult`) garante que todo nó clicado volte em primeiro (◆ "você clicou"), mesmo sem casamento no ranking. `node --experimental-strip-types scripts/check-graph-click.mjs` percorre os 448 nós e falha se algum ficar mudo.
+- **Clique num registro do mapa**: `src/lib/map/click-query.ts` (`clickQuery` + `pinResult`) garante que todo registro clicado volte em primeiro (◆ "você clicou"), mesmo sem casamento no ranking. `npm run check:click-query` percorre os 448 registros e falha se algum ficar mudo.
 
 ### Hero (dono: agente do hero)
 
 - `src/components/hero/hero.tsx`, com `export function Hero({ lang, dict }: { lang: Locale; dict: SiteContent })`. É um Server Component, e o texto (LCP) sai no HTML.
 - A home chama `<Hero lang={lang} dict={content[lang]} />`.
-- O grafo 3D fica num client component em `src/components/hero/*`, carregado com `next/dynamic({ ssr:false })` ou import dinâmico de `three` dentro de um efeito.
+- O visual do hero (Pilha Arquitetural Isométrica, three.js) fica em `src/components/hero/hero-stack.tsx` + `src/components/hero/stack/*`, com import dinâmico de `./stack/scene` dentro de um efeito (desktop: ociosidade depois do `load`; celular/tablet: com o palco ≥ 15 % à vista).
+- Pôsteres estáticos da pilha (`public/hero/stack-{pt,en}-{wide,wide@2x,narrow}.avif`): quadro real da cena, mostrado antes dela carregar e no lugar dela sem WebGL / com Save-Data. Regerar sempre que o visual ou o enquadramento (`stack/layers.ts`, `FRAMES`) mudar: `npx next dev -p 3132` e, noutro terminal, `PLAYWRIGHT_MODULE=<…/playwright/index.mjs> npm run poster:stack -- http://localhost:3132` (usa `sharp`, que vem com o Next, e o Playwright com Chromium; o gancho `#stack-poster` só existe no `next dev`).
+- Nomes do barramento: `highlightNodes`/`nodeId`/`GraphNodeId` são legados do grafo antigo e valem para o visual do hero; a visibilidade já tem nome neutro: `setHeroVisualVisible`/`isHeroVisualVisible`/`onHeroVisualVisibility` (ver o cabeçalho de `src/lib/graph-bus.ts`).
 
 ### Boot (dono: agente do hero)
 
@@ -163,9 +165,9 @@ O `global-not-found.tsx` usa o mesmo `SiteChrome`, com `boot={false}`. As págin
   - `clearHighlight()`.
   - `onHighlight(cb: (e | null) => void) => unsubscribe`.
   - `getLastHighlight()`: o grafo que montar depois do pedido aplica o último destaque.
-  - `setGraphVisible(bool)`: o grafo chama a partir do IntersectionObserver.
-  - `isGraphVisible()` e `onGraphVisibility(cb)`.
-- Fluxo: o terminal roda `query`, chama `highlightNodes(result.lines.map(nodeId), { weights: scores normalizados, source: "terminal" })` e, se `isGraphVisible()`, avisa na saída. O grafo assina `onHighlight` e acende os nós.
+  - `setHeroVisualVisible(bool)`: a pilha do hero chama a partir do IntersectionObserver.
+  - `isHeroVisualVisible()` e `onHeroVisualVisibility(cb)`.
+- Fluxo: o terminal roda `query`, chama `highlightNodes(result.lines.map(nodeId), { weights: scores normalizados, source: "terminal" })` e, se `isHeroVisualVisible()`, avisa na saída. O grafo assina `onHighlight` e acende os nós.
 
 ## 6. Donos dos arquivos
 

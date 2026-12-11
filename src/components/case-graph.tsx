@@ -19,7 +19,7 @@ export function CaseGraph({
   slug: string;
   /** "~/trabalho/foco-contabilidade" */
   path: string;
-  /** "6.869 commits · 85 dias" */
+  /** "6.869 commits · 6 aplicações" */
   metric: string;
   /** Descrição para leitor de tela. */
   label: string;

@@ -34,21 +34,17 @@ export type HomeUiStrings = {
     totalsTemplate: string;
   };
   method: {
+    /** Nome do grupo de abas do protocolo (leitor de tela). */
     pipelineLabel: string;
     stepOf: string;
-    rolesTitle: string;
+    /** Rótulo visível do protocolo: as abas são as próprias regras, uma por passo. */
+    rulesTitle: string;
     /** Rótulo do papel de cada passo. */
     stepAgents: string;
     /** Rótulo de quem ocupou o papel no Foco. */
     stepWho: string;
     /** Texto para leitor de tela no passo aceso pelo agente escolhido. */
     agentHere: string;
-    /** Aviso no pipeline quando o agente escolhido não entrou no Foco ({name}). */
-    agentNotHere: string;
-    /** Estado do painel quando o agente não entrou no Foco: o que ele faz na empresa ({company}). */
-    agentNotHereBody: string;
-    agentNotHereHint: string;
-    agentNotHereCta: { label: string; href: string };
     gateFile: string;
     /** Rótulo do esqueleto do artefato ao lado dos passos sem números. */
     outlineLabel: string;
@@ -59,7 +55,7 @@ export type HomeUiStrings = {
     autoplayPlay: string;
   };
   stack: { marqueeLabel: string; context: string; pause: string; resume: string };
-  trajectory: { now: string; milestone: [string, string]; marks: string; /** Contagem do ano com cargo em andamento: "{n}" = frentes dentro do cargo. */ nestedCount: string; /** Rótulos dos dois níveis da lista de frentes na empresa. */ featured: string; teams: string; ruler: string; /** Rótulo de quando, para etapas cujo período é só o ano do grupo. */ when: Record<string, string>; /** Nome curto de cada etapa (chips de marcos). */ short: Record<string, string>; /** Números do ecossistema no card de destaque (todos da especificação). */ ecoStats: { value: string; label: string }[]; /** Números dos mapas de código (segunda coluna do card): mesma anatomia da primeira. */ mapStats?: { value: string; label: string }[]; /** Célula de resumo que fecha a grade "Nos times". */ teamsSummary?: { label: string; text: string; tags: string[] } };
+  trajectory: { now: string; milestone: [string, string]; marks: string; /** Contagem do ano com cargo em andamento: "{n}" = frentes dentro do cargo. */ nestedCount: string; /** Rótulos dos dois níveis da lista de frentes na empresa. */ featured: string; ruler: string; /** Rótulo de quando, para etapas cujo período é só o ano do grupo. */ when: Record<string, string>; /** Nome curto de cada etapa (chips de marcos). */ short: Record<string, string> };
   contact: { consoleTitle: string; directTitle: string };
 };
 
@@ -91,16 +87,12 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       totalsTemplate: "{scenarios} cenários em {repos} repositórios",
     },
     method: {
-      pipelineLabel: "Etapas do processo",
-      stepOf: "etapa {n} de {total}",
-      rolesTitle: "Quem faz o quê",
+      pipelineLabel: "Regras do protocolo",
+      stepOf: "passo {n} de {total}",
+      rulesTitle: "O protocolo: uma regra por passo",
       stepAgents: "papel",
       stepWho: "no Foco",
-      agentHere: "(o agente escolhido entrou neste passo)",
-      agentNotHere: "{name} não entrou no pipeline do Foco",
-      agentNotHereBody: "Na empresa: {company}",
-      agentNotHereHint: "Escolha uma etapa acima para voltar ao pipeline.",
-      agentNotHereCta: { label: "Ver o ecossistema", href: "/trabalho/ecossistema-de-ia" },
+      agentHere: "(o agente escolhido na bancada entrou neste passo)",
       gateFile: "verificar-develop.sh",
       outlineLabel: "Forma do artefato",
       gateRunning: "rodando",
@@ -110,7 +102,7 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       autoplayPlay: "Retomar a troca automática",
     },
     stack: { marqueeLabel: "Tecnologias citadas abaixo", context: "Onde usei", pause: "Pausar faixa", resume: "Retomar faixa" },
-    trajectory: { now: "atual", milestone: ["etapa", "etapas"], marks: "frentes dentro do cargo", nestedCount: "1 cargo + {n} frentes", featured: "Destaque: o ecossistema de IA", teams: "Nos times", ruler: "Duração de cada etapa, de 2023 a 2026 (2026 em escala ampliada) · lima: em andamento · branco: a etapa em leitura", when: {}, short: { sga: "SGA", memory: "Memory Bank", rag: "Pipeline RAG" }, ecoStats: [{ value: "7", label: "agentes" }], mapStats: [{ value: "≈67×", label: "menos tokens" }, { value: "8", label: "adaptadores" }], teamsSummary: { label: "Notas fiscais · nos dois lados", text: "NFC-e no app de pedidos da empresa e NFS-e no Foco, meu projeto próprio (em homologação).", tags: ["NFC-e", "NFS-e", "fiscal"] } },
+    trajectory: { now: "atual", milestone: ["etapa", "etapas"], marks: "frentes dentro do cargo", nestedCount: "1 cargo + {n} frentes", featured: "Destaque: o ecossistema de IA", ruler: "Duração de cada etapa, de 2023 a 2026 (2026 em escala ampliada) · lima: em andamento · branco: a etapa em leitura", when: {}, short: { sga: "SGA", memory: "Memory Bank", rag: "Pipeline RAG" } },
     contact: { consoleTitle: "~/contato · nova mensagem", directTitle: "Direto" },
   },
   en: {
@@ -140,16 +132,12 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       totalsTemplate: "{scenarios} scenarios across {repos} repositories",
     },
     method: {
-      pipelineLabel: "Process steps",
+      pipelineLabel: "Protocol rules",
       stepOf: "step {n} of {total}",
-      rolesTitle: "Who does what",
+      rulesTitle: "The protocol: one rule per step",
       stepAgents: "role",
-      stepWho: "at Foco",
-      agentHere: "(the chosen agent took part in this step)",
-      agentNotHere: "{name} wasn't part of the Foco pipeline",
-      agentNotHereBody: "At work: {company}",
-      agentNotHereHint: "Pick a step above to go back to the pipeline.",
-      agentNotHereCta: { label: "See the ecosystem", href: "/en/work/team-ai-ecosystem" },
+      stepWho: "on Foco",
+      agentHere: "(the agent picked on the bench took part in this step)",
       gateFile: "verificar-develop.sh",
       outlineLabel: "Artifact shape",
       gateRunning: "running",
@@ -159,7 +147,7 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
       autoplayPlay: "Resume auto-advance",
     },
     stack: { marqueeLabel: "Technologies mentioned below", context: "Where I used it", pause: "Pause ticker", resume: "Resume ticker" },
-    trajectory: { now: "now", milestone: ["role", "roles"], marks: "workstreams within the job", nestedCount: "1 job + {n} workstreams", featured: "Highlight: the AI ecosystem", teams: "On the teams", ruler: "How long each stage ran, 2023 to 2026 (2026 zoomed in) · lime: ongoing · white: the stage you are reading", when: {}, short: { sga: "SGA", memory: "Memory Bank", rag: "RAG Pipeline" }, ecoStats: [{ value: "7", label: "agents" }], mapStats: [{ value: "≈67×", label: "fewer tokens" }, { value: "8", label: "adapters" }], teamsSummary: { label: "Tax invoices · on both sides", text: "NFC-e in the company's restaurant ordering app, and NFS-e in Foco, my own project (in staging).", tags: ["NFC-e", "NFS-e", "tax"] } },
+    trajectory: { now: "now", milestone: ["role", "roles"], marks: "workstreams within the job", nestedCount: "1 job + {n} workstreams", featured: "Highlight: the AI ecosystem", ruler: "How long each stage ran, 2023 to 2026 (2026 zoomed in) · lime: ongoing · white: the stage you are reading", when: {}, short: { sga: "SGA", memory: "Memory Bank", rag: "RAG Pipeline" } },
     contact: { consoleTitle: "~/contact · new message", directTitle: "Direct" },
   },
 };

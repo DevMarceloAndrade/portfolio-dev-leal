@@ -1,0 +1,860 @@
+/* Pilha Arquitetural Isométrica do hero.
+ * A caixa do palco (.view) tem proporção fixa: a mesma de stack/layers.ts (FRAMES) e do
+ * pôster, então etiquetas, guias, pôster e WebGL caem no mesmo lugar em qualquer tamanho.
+ * Raios só da escala (0/2/4/6/8 px), sem backdrop-filter, sem pílulas. */
+
+.root {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0.75rem auto 1.75rem;
+  padding-inline: var(--gutter);
+  color: var(--text);
+}
+
+/* Desktop: coluna da direita do hero; o texto (LCP) fica à esquerda, por cima (z 3). */
+@media (min-width: 1024px) {
+  .root {
+    position: absolute;
+    top: calc(var(--header-h) + 0.25rem);
+    bottom: 1.1rem;
+    right: calc(max(0px, (100% - var(--page-max)) / 2) + var(--gutter) - var(--stack-bleed, 0px));
+    width: var(--stack-w, min(47%, 40rem));
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    /* curta: a pilha não "foge" do cursor quando a gaveta do terminal abre */
+    transition: transform 0.3s var(--curve-out-expo);
+  }
+
+  /* telas baixas: o alto do palco é só céu (a chuva acima da placa 01); ele pode passar sob
+     a cápsula do header e a pilha ganha altura */
+  @media (max-height: 820px) {
+    .root {
+      top: calc(var(--header-h) * 0.55);
+      bottom: 0.5rem;
+    }
+  }
+
+  /* Gaveta do terminal aberta: a pilha desliza para o palco livre à esquerda dela. */
+  :global([data-focus="true"]) .root {
+    transform: translate3d(calc(-31rem - 0.25rem), 0, 0);
+  }
+}
+
+@media (min-width: 1280px) {
+  :global([data-focus="true"]) .root {
+    transform: translate3d(calc(-34rem - 2rem), 0, 0);
+  }
+}
+
+@media (max-width: 1023px) {
+  .root {
+    max-width: var(--page-max);
+    padding-top: 1.25rem;
+  }
+
+  /* tablet: o alto do palco é só céu (a chuva morre logo acima da placa 01); a pilha sobe
+     para a dobra em vez de começar depois de um vão */
+  @media (min-width: 640px) {
+    .root {
+      margin-top: 0;
+      padding-top: 0.5rem;
+    }
+    .stage {
+      margin-top: -9%;
+    }
+  }
+
+  /* a régua acompanha a coluna de texto; o palco e a barra ficam centrados */
+  .root::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: var(--gutter);
+    right: var(--gutter);
+    border-top: 1px solid var(--border);
+  }
+
+  .area {
+    width: 100%;
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+}
+
+.area {
+  position: relative;
+  min-height: 0;
+}
+
+@media (min-width: 1024px) {
+  .area {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-end;
+    container-type: size;
+  }
+}
+
+/* telas altas: a pilha desce um pouco e o canto esquerdo da placa 01 não encosta no subtítulo */
+@media (min-width: 1024px) and (min-height: 1000px) {
+  .area {
+    padding-top: 5rem;
+  }
+}
+
+/* ----------------------------------------------------------------- palco */
+
+.stage {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+}
+
+/* a legenda (.bar) mora dentro do palco, logo abaixo da pilha: a largura desconta a altura dela */
+@media (min-width: 1024px) {
+  .stage {
+    width: min(100cqw, (100cqh - 2.5rem) * 0.9);
+    margin: 0;
+  }
+}
+
+.frame {
+  position: relative;
+}
+
+.view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 0.9;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 639px) {
+  .view {
+    aspect-ratio: 0.64;
+  }
+}
+
+.poster,
+.gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* bordas fundem no fundo do hero (o chão e a chuva somem sem corte, nos 4 lados) */
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0, #000 5%, #000 94%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent 0, #000 5%, #000 94%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.poster {
+  opacity: 0;
+  transition: opacity 0.5s ease-out;
+}
+
+.poster[data-on] {
+  opacity: 1;
+}
+
+.gl {
+  opacity: 0;
+  transition: opacity 0.7s ease-out;
+}
+
+.root[data-ready] .gl {
+  opacity: 1;
+}
+
+/* o WebGL é transparente: com ele no ar, o pôster sai (senão a pose de repouso vaza por baixo) */
+.root[data-ready] .poster {
+  opacity: 0;
+  transition-delay: 0.7s;
+}
+
+/* a cena saiu da pose de repouso (hover, foco, camada acesa) ainda no crossfade: o pôster
+   sai na hora, senão a placa que levita aparece duas vezes (a do pôster fica parada) */
+.root[data-engaged] .poster {
+  opacity: 0;
+  transition: none;
+}
+
+/* Sem WebGL: um tronco lima em CSS desce do alto até a camada acesa, sobre o pôster. */
+.trunk {
+  position: absolute;
+  top: 6%;
+  left: var(--tx);
+  width: 3px;
+  height: calc(var(--ty) - 6%);
+  transform: translateX(-50%);
+  background: linear-gradient(to bottom, transparent, rgb(198 255 61 / 0.9) 30%, var(--lime));
+  box-shadow: 0 0 14px rgb(198 255 61 / 0.55);
+  pointer-events: none;
+}
+
+.root[data-ready] .trunk {
+  display: none;
+}
+
+/* ------------------------------------------------------- guias e colchete */
+
+.guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lead,
+.bracket {
+  fill: none;
+  stroke: rgb(127 233 255 / 0.42);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.bracket {
+  stroke: rgb(148 163 255 / 0.4);
+}
+
+.dot {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 5px;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+}
+
+.guides [data-hov] .lead {
+  stroke: rgb(127 233 255 / 0.85);
+}
+
+.guides [data-on] .lead {
+  stroke: var(--lime);
+}
+
+.guides [data-on] .dot {
+  stroke: var(--lime);
+}
+
+.bracketLabel {
+  position: absolute;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  pointer-events: none;
+}
+
+/* -------------------------------------------------------------- etiquetas */
+
+/* a camada das etiquetas tem a caixa do palco (.view), não a do .frame: no tablet a ficha
+   entra em fluxo dentro do .frame e não pode empurrar as etiquetas para baixo */
+.tags {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 0.9;
+  pointer-events: none;
+}
+
+.tag {
+  position: absolute;
+  top: var(--ty);
+  left: var(--tag-x);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid rgb(127 233 255 / 0.38);
+  border-radius: var(--radius-xs);
+  background: rgb(6 10 18 / 0.92);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--text);
+  white-space: nowrap;
+  /* --dy: a ficha aberta tiraria esta etiqueta da vista; ela sai de baixo dela (hero-stack.tsx) */
+  transform: translateY(calc(-50% + var(--dy, 0px)));
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background-color 0.2s,
+    opacity 0.14s ease-out,
+    transform 0.35s var(--curve-out-expo);
+}
+
+/* alvo de toque maior que o desenho, sem mudar o visual */
+.tag::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.35rem;
+}
+
+.tagIx {
+  color: var(--cyan);
+}
+
+/* "↵" em cinza: a etiqueta é um botão que executa (a ficha mostra o comando) */
+.tagCmd {
+  margin-left: 0.1rem;
+  color: var(--text-3);
+  transition: color 0.2s;
+}
+
+.tag:hover .tagCmd,
+.tag[data-hov] .tagCmd {
+  color: var(--cyan);
+}
+
+.tag[aria-current="true"] .tagCmd {
+  color: var(--lime);
+}
+
+.tag[data-hov] {
+  border-color: rgb(127 233 255 / 0.9);
+  transform: translate(3px, calc(-50% + var(--dy, 0px)));
+}
+
+/* deslocada pela ficha aberta: esmaece com a guia, para não se ler como a etiqueta de
+   outra placa; o hover ou o foco nela a acendem de novo */
+.tag[data-moved]:not([data-hov], :focus-visible) {
+  opacity: 0.45;
+}
+
+/* a guia esmaece junto (a da camada inspecionada nunca recebe data-moved) */
+.guides [data-moved] .lead,
+.guides [data-moved] .dot {
+  opacity: 0.45;
+}
+
+/* último recurso (sem espaço para a etiqueta sair de baixo da ficha): o desenho dela some
+   sob a ficha, com a guia e o ponto juntos (nada de conector solto entrando na ficha), mas
+   o alvo continua ali, por cima: o ponteiro que chega ao lugar dela inspeciona a camada, a
+   ficha troca de lado e a etiqueta reaparece sob o cursor */
+.tag[data-covered] {
+  z-index: 4;
+  opacity: 0;
+}
+
+.guides [data-covered] .lead,
+.guides [data-covered] .dot,
+.guides [data-loose] .lead,
+.guides [data-loose] .dot {
+  opacity: 0;
+}
+
+.tag[aria-current="true"] {
+  border-color: var(--lime);
+  color: var(--lime);
+  background: rgb(18 24 6 / 0.95);
+}
+
+.tag[aria-current="true"] .tagIx {
+  color: var(--lime);
+}
+
+.tag:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- inspetor */
+
+/* ficha da camada (desktop): sobreposta à coluna das etiquetas, fundo opaco, presa à
+   etiqueta da camada inspecionada (abaixo dela, ou acima se cobrir menos etiquetas ou se
+   não couber antes da legenda). A etiqueta que ela cobriria sai de baixo dela (--dy) e
+   esmaece até a ficha fechar. O hero-stack.tsx calcula
+   top/left/largura e a posição do conector (--cx). No mouse ela é só leitura (não
+   intercepta o ponteiro). */
+.panel {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: var(--tag-x);
+  width: 17rem;
+  padding: 0.5rem 0.65rem 0.6rem;
+  border: 1px solid rgb(127 233 255 / 0.5);
+  border-radius: var(--radius-sm);
+  background: rgb(6 9 16);
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity 0.16s ease-out,
+    transform 0.26s var(--curve-out-expo),
+    border-color 0.2s;
+  pointer-events: none;
+}
+
+.panel[data-dir="up"] {
+  transform: translateY(3px);
+}
+
+/* conector curto até a etiqueta (continua a guia da camada) */
+.panel::before {
+  content: "";
+  position: absolute;
+  left: var(--cx, 14px);
+  width: 1px;
+  height: 8px;
+  background: rgb(127 233 255 / 0.7);
+}
+
+.panel[data-dir="down"]::before {
+  top: -9px;
+}
+
+.panel[data-dir="up"]::before {
+  bottom: -9px;
+}
+
+.panel:not([data-dir])::before {
+  display: none;
+}
+
+.panel[data-lit]::before {
+  background: var(--lime);
+}
+
+.panel[data-show] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (pointer: coarse), (hover: none) {
+  .panel[data-show] {
+    pointer-events: auto;
+  }
+}
+
+.panel[data-lit] {
+  border-color: rgb(198 255 61 / 0.75);
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 0.6rem;
+}
+
+.panelTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.panelIx {
+  color: var(--cyan);
+}
+
+.panel[data-lit] .panelIx {
+  color: var(--lime);
+}
+
+.panelSummary {
+  display: none;
+  margin-top: 0.3rem;
+  font-size: 0.8125rem;
+  line-height: 1.42;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+.panelMeta {
+  display: none;
+  margin-top: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+/* palco menor (< 1280 px de janela ou tela baixa): ficha mais enxuta, mas os chips ficam
+   em 12 px (são a informação que o hover existe para mostrar) */
+@media (max-width: 1279px), (max-height: 820px) {
+  .panel {
+    padding: 0.4rem 0.55rem 0.5rem;
+  }
+  .chips {
+    gap: 0.2rem;
+    margin-top: 0.35rem;
+  }
+}
+
+.chips li {
+  padding: 0.12rem 0.35rem;
+  border: 1px solid rgb(127 233 255 / 0.3);
+  border-radius: var(--radius-xs);
+  background: rgb(44 229 255 / 0.06);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.panelRuntime {
+  display: none;
+  margin-top: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* mouse/teclado: "› memoria  clique ↵" em tom neutro, só leitura (não parece botão) */
+.runInfo {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+/* "clique ↵": a dica de ação da ficha, legível (11 px, tom do texto secundário) */
+.runInfo kbd {
+  margin-left: 0.3rem;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  color: var(--text-2);
+}
+
+/* toque: "› memoria  toque de novo" é um botão de verdade (estilo abaixo) */
+.run {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--lime);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.run kbd {
+  margin-left: 0.25rem;
+  color: var(--text-2);
+  font-family: inherit;
+}
+
+/* --------------------------------------------------------------- barra */
+
+/* legenda da figura: logo abaixo da placa 04, do colchete (esquerda) à coluna das etiquetas */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.25rem;
+  margin-top: -0.3rem;
+  padding-left: var(--bar-l);
+}
+
+/* telas ≥ 1600 px: a pilha avança na margem (--stack-bleed), mas a legenda e o botão de
+   pausa ficam na coluna do container (a mesma borda direita da cápsula do header) */
+@media (min-width: 1024px) {
+  .bar {
+    padding-right: var(--stack-bleed, 0px);
+  }
+}
+
+.status {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: var(--radius-dot);
+  background: var(--cyan);
+}
+
+/* o status encolhe e quebra linha antes de invadir os botões; a dica some primeiro */
+.statusText {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--cyan);
+  overflow-wrap: anywhere;
+}
+
+.statusName {
+  display: none;
+}
+
+@media (min-width: 1400px) {
+  .statusName {
+    display: inline;
+  }
+}
+
+.root[data-lit] .statusDot {
+  background: var(--lime);
+}
+
+.root[data-lit] .statusText {
+  color: var(--lime);
+}
+
+.hint {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hint::before {
+  content: "· ";
+  color: var(--text-3);
+}
+
+.root[data-lit] .hint {
+  display: none;
+}
+
+.clear,
+.pause {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: rgb(10 12 20 / 0.9);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.clear {
+  border-color: rgb(198 255 61 / 0.5);
+  color: var(--lime);
+}
+
+.clear:hover,
+.pause:hover {
+  border-color: rgb(127 233 255 / 0.8);
+}
+
+.clear:focus-visible,
+.pause:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ estreito (<640) */
+
+/* celular e tablet (a pilha em fluxo, abaixo dos CTAs): a ficha entra logo abaixo do palco,
+   na largura toda, com o resumo (o 1º toque inspeciona e rola até ela) */
+@media (max-width: 1023px) {
+  .panel {
+    position: static;
+    display: none;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin-top: 0.45rem;
+    /* respiro até a legenda e o "pausar" (alvos de toque logo abaixo) */
+    margin-bottom: 1rem;
+    transform: none;
+  }
+
+  .panel[data-show] {
+    display: block;
+  }
+
+  .panelSummary,
+  .panelRuntime,
+  .panelMeta {
+    display: block;
+  }
+
+  .chips li {
+    padding: 0.12rem 0.35rem;
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 639px) {
+  /* etiquetas, ficha e legenda na mesma coluna dos botões do hero (--gutter); só o palco
+     sangra um pouco para os lados (a pilha não encolhe) */
+  .view {
+    width: auto;
+    margin-inline: calc(var(--gutter) * -0.4);
+  }
+
+  .guides,
+  .bracketLabel {
+    display: none;
+  }
+
+  .tags {
+    position: static;
+    aspect-ratio: auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+    margin-top: 0.4rem;
+    pointer-events: auto;
+  }
+
+  .tag {
+    position: relative;
+    top: auto;
+    left: auto;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+    transform: none;
+  }
+
+  .tag::before {
+    display: none;
+  }
+
+  .tagCmd {
+    display: none;
+  }
+
+  .tag[data-hov] {
+    transform: none;
+  }
+
+  .bar {
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+    margin-top: 0.5rem;
+    padding-left: 0;
+  }
+
+  /* fluxo aceso: o status ("fluxo ativo: Memory Bank → memoria") ganha a linha inteira, e
+     "limpar fluxo" e "pausar" descem juntos, à direita */
+  .root[data-lit] .status {
+    flex-basis: 100%;
+  }
+  .root[data-lit] .clear {
+    margin-left: auto;
+  }
+}
+
+/* toque: a linha vira um botão de verdade (alvo de 44 px), numa linha própria */
+@media (pointer: coarse), (hover: none) {
+  .run {
+    flex-basis: 100%;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-top: 0.4rem;
+    padding: 0 0.7rem;
+    border: 1px solid rgb(198 255 61 / 0.55);
+    border-radius: var(--radius-xs);
+    background: rgb(18 24 6 / 0.9);
+  }
+  .run kbd {
+    margin-left: auto;
+  }
+}
+
+.runPrompt {
+  color: var(--lime);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .tag,
+  .panel,
+  .poster,
+  .gl {
+    transition: none;
+  }
+}
+
+/* sem WebGL (pôster estático) não há movimento a pausar */
+.root[data-fallback] .pause {
+  display: none;
+}
+
+/* Eco estático da pilha atrás do título, só no celular (ver HeroStackTeaser): apagado,
+   sem interação. A máscara vertical termina antes do subtítulo e a horizontal apaga a
+   metade esquerda das placas (onde ficam as abas com o nome da camada): só o desenho
+   das placas, sangrando da borda direita, fica atrás do nome. */
+.teaser {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .teaser {
+    position: absolute;
+    z-index: 0;
+    top: calc(var(--header-h) - 0.5rem);
+    right: -24vw;
+    display: block;
+    width: 84vw;
+    aspect-ratio: 0.64;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.9s ease-out;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 22%, transparent 40%), linear-gradient(to right, transparent 0, transparent 36%, #000 70%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, #000 0, #000 22%, transparent 40%), linear-gradient(to right, transparent 0, transparent 36%, #000 70%);
+    mask-composite: intersect;
+  }
+  .teaser[data-on] {
+    opacity: 0.34;
+  }
+}
+
+@media (max-width: 639px) and (prefers-reduced-motion: reduce) {
+  .teaser {
+    transition: none;
+  }
+}

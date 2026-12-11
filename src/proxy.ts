@@ -128,6 +128,6 @@ export const config = {
     // metadados (ícones, manifest, robots, sitemap) e os .txt da raiz. As imagens OG entram
     // (o PT é reescrito para /pt/…). As do EN e as internas /pt/… seguem sem o proxy.
     // Qualquer outro caminho com extensão entra e recebe o 404 leve acima.
-    "/((?!api|_next/static|_next/image|_vercel|\\.well-known/|fx/|icons/|screenshots/|projects/|work/foco/|en/.*opengraph-image|pt/.*opengraph-image|favicon\\.ico|icon\\.svg|apple-touch-icon|(?:en/)?manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|humans\\.txt).*)",
+    "/((?!api|_next/static|_next/image|_vercel|\\.well-known/|fx/|hero/|icons/|screenshots/|projects/|work/foco/|en/.*opengraph-image|pt/.*opengraph-image|favicon\\.ico|icon\\.svg|apple-touch-icon|(?:en/)?manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|llms\\.txt|humans\\.txt).*)",
   ],
 };

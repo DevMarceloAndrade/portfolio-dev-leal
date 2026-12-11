@@ -1,9 +1,8 @@
 import { Fragment } from "react";
 import type { SiteContent } from "@/content";
-import { graphKinds, heroStrings, type GraphKind } from "@/content/hero";
-import records from "@/content/map/index.json";
+import { heroStrings } from "@/content/hero";
 import { sectionHref, type Locale } from "@/lib/i18n";
-import { HeroGraph, type HeroGraphStrings } from "./hero-graph";
+import { HeroStack, HeroStackTeaser } from "./hero-stack";
 import { HeroTerminalButton } from "./hero-terminal-button";
 import { ScrambleName } from "./scramble-name";
 import styles from "./hero.module.css";
@@ -24,19 +23,12 @@ export type HeroProps = {
   dict: SiteContent;
 };
 
-// Contagem por tipo calculada no servidor (o índice não vai para o bundle por aqui).
-const kindCounts = graphKinds.reduce(
-  (acc, k) => {
-    acc[k] = (records as { kind: string }[]).filter((r) => r.kind === k).length;
-    return acc;
-  },
-  {} as Record<GraphKind, number>,
-);
-
 /**
- * Hero em tela cheia: o texto (LCP) sai no HTML do servidor; o grafo 3D vivo
- * entra por trás, num client component que carrega three.js quando a página
- * fica ociosa.
+ * Hero em tela cheia: o texto (LCP) sai no HTML do servidor; a Pilha Arquitetural
+ * Isométrica entra à direita (desktop) ou abaixo dos CTAs (mobile/tablet). Ela sai no HTML
+ * só com etiquetas e guias; o pôster AVIF entra após a hidratação e a cena WebGL
+ * (three.js) é importada sob demanda na ociosidade depois do `load` (no celular, só
+ * quando a pilha se aproxima da tela).
  */
 export function Hero({ lang, dict }: HeroProps) {
   const h = dict.home.hero;
@@ -45,29 +37,10 @@ export function Hero({ lang, dict }: HeroProps) {
   const contactHref = sectionHref(lang, dict.sectionAnchors.contato);
   const methodHref = sectionHref(lang, dict.sectionAnchors.metodo);
 
-  const graphStrings: HeroGraphStrings = {
-    caption: s.graphCaption,
-    hint: s.graphHint,
-    hintTouch: s.graphHintTouch,
-    hintShort: s.graphHintShort,
-    hintTouchShort: s.graphHintTouchShort,
-    legendLabel: s.legendLabel,
-    legendAction: s.legendAction,
-    kinds: s.kinds,
-    kindCounts,
-    nodeQuery: s.nodeQuery,
-    tooltipClick: s.tooltipClick,
-    litStatus: s.litStatus,
-    litClear: s.litClear,
-    legendMore: s.legendMore,
-    legendMoreShort: s.legendMoreShort,
-    legendFilter: s.legendFilter,
-    explore: s.explore,
-    total: (records as unknown[]).length,
-  };
-
   return (
     <section aria-labelledby="hero-titulo" data-lang={lang} className={styles.hero}>
+      {/* celular: eco estático da pilha atrás do título (a interativa vem abaixo dos CTAs) */}
+      <HeroStackTeaser lang={lang} />
       <div className={styles.veil} aria-hidden="true" />
 
       <div className={`container-page ${styles.content}`}>
@@ -83,21 +56,21 @@ export function Hero({ lang, dict }: HeroProps) {
           </span>
         </p>
 
-        <h1 id="hero-titulo" data-graph-avoid-text="" className={`${styles.name} font-display text-mega font-bold`}>
+        <h1 id="hero-titulo" className={`${styles.name} font-display text-mega font-bold`}>
           <span className="sr-only">{h.name}</span>
           <span aria-hidden="true" className={styles.interactive}>
             <ScrambleName text={h.name} />
           </span>
         </h1>
 
-        <p className={styles.tagline} data-graph-avoid-text="">
+        <p className={styles.tagline}>
           <span className="text-cyan" aria-hidden="true">
             {"// "}
           </span>
           {s.tagline}
         </p>
 
-        <p className={styles.positioning} data-graph-avoid-text="">
+        <p className={styles.positioning}>
           <span className={styles.posLong}>{h.positioning}</span>
           <span className={styles.posShort}>{h.positioningShort}</span>
         </p>
@@ -105,7 +78,7 @@ export function Hero({ lang, dict }: HeroProps) {
         {/* Os agentes com nome já na dobra (o detalhe de cada um fica no Método). Grade de
             duas colunas: o rótulo à esquerda; os nomes quebram alinhados ao primeiro nome, e o
             link "na prática" fica numa linha própria, como CTA, em vez de pendurado no fim. */}
-        <div className={styles.agents} data-graph-avoid-text="">
+        <div className={styles.agents}>
           <div className={styles.agentRow}>
           <span id="hero-stack" className={styles.agentsLabel}>
             {s.stackLabel}
@@ -156,7 +129,7 @@ export function Hero({ lang, dict }: HeroProps) {
         </div>
 
         {/* Números numa grade de 3 colunas iguais (número grande, rótulo curto embaixo). */}
-        <div className={styles.proofBlock} data-graph-avoid-text="">
+        <div className={styles.proofBlock}>
           <ul className={styles.proof}>
             {s.proof.map((item) => (
               <li key={item.label}>
@@ -174,7 +147,7 @@ export function Hero({ lang, dict }: HeroProps) {
           </ul>
         </div>
 
-        <div className={styles.ctas} data-graph-avoid="">
+        <div className={styles.ctas}>
           <a href={workHref} className={`btn btn-primary btn-lg ${styles.ctaPrimary}`}>
             {s.ctaWork}
             <Glyph dir="down" />
@@ -218,8 +191,8 @@ export function Hero({ lang, dict }: HeroProps) {
 
       </div>
 
-      {/* Depois do texto no DOM: na tabulação, os CTAs vêm antes da legenda do grafo. */}
-      <HeroGraph strings={graphStrings} />
+      {/* Depois do texto no DOM: na tabulação, os CTAs vêm antes da pilha interativa. */}
+      <HeroStack strings={s.archStack} lang={lang} />
 
     </section>
   );

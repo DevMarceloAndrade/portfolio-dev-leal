@@ -10,7 +10,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint . && node scripts/check-radius.mjs",
-    "check:radius": "node scripts/check-radius.mjs"
+    "check:radius": "node scripts/check-radius.mjs",
+    "check:click-query": "node --experimental-strip-types scripts/check-click-query.mjs",
+    "check:stack-pick": "node --experimental-strip-types scripts/check-stack-pick.mjs",
+    "poster:stack": "node scripts/stack-poster.mjs"
   },
   "dependencies": {
     "@next/third-parties": "16.4.6",

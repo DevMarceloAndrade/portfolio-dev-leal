@@ -25,11 +25,14 @@ export type Seg = {
 
 export type Line = Seg[];
 
+export type StackLayerEffectId = "agents" | "mcp" | "memory" | "rag";
+
 export type Effect =
   | { type: "navigate"; href: string; close?: boolean; delayMs?: number }
   | { type: "clear" }
   | { type: "exit" }
-  | { type: "query"; q: string };
+  | { type: "query"; q: string }
+  | { type: "layer"; layer: StackLayerEffectId };
 
 export type CommandOutput = { lines: Line[]; effect?: Effect };
 
@@ -58,6 +61,8 @@ const ORDER: CommandName[] = [
   "whoami",
   "projects",
   "agents",
+  "mcp",
+  "memory",
   "open",
   "stack",
   "timeline",
@@ -247,7 +252,7 @@ export function run(
           lines.push([{ t: "  " }, { t: it.context.padEnd(w, " "), tone: "violet", hang: true }, { t: it.text, tone: "muted" }]);
         }
         lines.push([{ t: `${s.agentsFooter} `, tone: "muted" }, { t: s.agentsMethod, tone: "lime", href: a.methodHref }]);
-        return { lines };
+        return { lines, effect: { type: "layer", layer: "agents" } };
       }
       const width = Math.max(...a.items.map((x) => x.name.length)) + 2;
       const lines: Line[] = [[{ t: s.agentsTitle, tone: "head" }]];
@@ -268,7 +273,39 @@ export function run(
       const example = `${s.aliases.agents[0]} ${a.items[0]?.id ?? ""}`;
       lines.push([{ t: `${s.agentsMore} `, tone: "dim" }, { t: example, tone: "lime", cmd: example }]);
       lines.push([{ t: `${s.agentsFooter} `, tone: "muted" }, { t: s.agentsMethod, tone: "lime", href: a.methodHref }]);
-      return { lines };
+      return { lines, effect: { type: "layer", layer: "agents" } };
+    }
+    case "mcp": {
+      const m = s.mcpSection;
+      const width = Math.max(...m.rows.map((r) => r.label.length)) + 2;
+      // o estudo de caso vem logo abaixo do título (quem clicou em MCP quer o estudo)
+      const lines: Line[] = [
+        [{ t: m.title, tone: "head" }],
+        [{ t: "→ ", tone: "lime" }, { t: m.caseLabel, tone: "lime", cmd: m.caseCmd }, { t: `  ${m.caseHint}`, tone: "muted" }],
+      ];
+      for (const r of m.rows) {
+        lines.push([{ t: "  " }, { t: `${r.label}:`.padEnd(width, " "), tone: "cyan", hang: true }, { t: r.value, tone: "muted" }]);
+      }
+      lines.push([
+        { t: "→ ", tone: "lime" },
+        { t: m.queryLabel, tone: "cyan", cmd: m.queryCmd },
+      ]);
+      return { lines, effect: { type: "layer", layer: "mcp" } };
+    }
+    case "memory": {
+      const m = s.memorySection;
+      const width = Math.max(...m.rows.map((r) => r.label.length)) + 2;
+      const lines: Line[] = [[{ t: m.title, tone: "head" }]];
+      for (const r of m.rows) {
+        lines.push([{ t: "  " }, { t: `${r.label}:`.padEnd(width, " "), tone: "cyan", hang: true }, { t: r.value, tone: "muted" }]);
+      }
+      lines.push([
+        { t: "→ ", tone: "lime" },
+        { t: m.caseLabel, tone: "lime", cmd: m.caseCmd },
+        { t: "   " },
+        { t: m.agentsLabel, tone: "cyan", cmd: m.agentsCmd },
+      ]);
+      return { lines, effect: { type: "layer", layer: "memory" } };
     }
     case "open": {
       if (!arg)

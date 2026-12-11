@@ -122,9 +122,8 @@ export const pt: SiteContent = {
           number: "02",
           caseId: "foco-contabilidade",
           title: "Foco Contabilidade",
-          period: "set–nov 2026",
           result:
-            "Seis aplicações e 6.869 commits, quase todos em 85 dias, como único desenvolvedor trabalhando com agentes de IA. Em homologação.",
+            "Seis aplicações e 6.869 commits como único desenvolvedor trabalhando com agentes de IA. Em homologação.",
           resultMethod: "git log --all nos 6 repositórios",
           tags: ["NestJS", "Next.js 16", "Expo", "Electron", "agentes"],
           linkLabel: "Ler o estudo",
@@ -133,7 +132,7 @@ export const pt: SiteContent = {
           number: "03",
           caseId: "mapa-de-projeto",
           title: "Mapa de Projeto (RAG lexical)",
-          period: "nov 2026",
+          period: "2026",
           result:
             "408.035 → 6.072 tokens estimados para achar a evidência de 18 tarefas (≈67× menos que uma busca ingênua sem mapa), com precisão 1,00 contra gabarito próprio.",
           resultMethod: "benchmark_map.py em 4 repositórios do Foco",
@@ -237,7 +236,7 @@ export const pt: SiteContent = {
         totalsLabel: "Todos os cenários",
         tokensUnit: "tokens",
         totals: { scenarios: 18, repos: 4, withoutMapTokens: 408035, withMapTokens: 6072 },
-        source: "Fonte: benchmark_map.py, rodado nos repositórios do Foco em 29/11/2026.",
+        source: "Fonte: benchmark_map.py, rodado nos repositórios do Foco.",
         caveats: [
           "Tokens estimados como caracteres ÷ 3,8, não por tokenizador.",
           "Sem mapa = linha de base ingênua que abre inteiros os arquivos que citam os termos.",
@@ -272,18 +271,50 @@ export const pt: SiteContent = {
       heading: {
         id: "metodo",
         label: "§ 3 · Método",
-        title: "Como trabalho com agentes",
-        intro: "Sete agentes, um protocolo. Abaixo, o pipeline do Foco (setembro a novembro de 2026) como exemplo; no fim, o que vale para os agentes na empresa.",
+        title: "Um agente de IA implementa, outro revisa. Sem gate verde, sem merge.",
+        highlight: "Sem gate verde, sem merge.",
       },
       lead:
-        "O papel é fixo; o agente, trocável. Cada papel tem um contrato escrito (worktree própria, relatório com schema, quem pode fazer commit), e por isso trocar o agy pelo Codex numa etapa não muda o resto. Nada chega à develop sem passar pelo mesmo gate.",
+        "Vários agentes trabalham em paralelo sob o mesmo controle: trocar de agente não muda o relatório, a revisão nem o gate de merge. Qualquer um pode implementar, e nenhum decide sozinho o que entra.",
+      proof: {
+        label: "Medido no Foco: 6 aplicações, um só desenvolvedor",
+        headline: {
+          value: "541",
+          label: "commits de correção que a revisão fez antes do merge, nos 55 itens da API",
+          method: "git log por fix(rv-XX), item a item, em 126 rodadas",
+        },
+        example:
+          "Uma das falhas graves (P0): um gestor restrito conseguia tomar a conta de cliente de outra empresa. Quem pegou foi o teste da revisão que chama cada rota com o id de outra empresa.",
+        support: [
+          {
+            value: "6",
+            label: "itens da API com essa mesma classe de falha, achados depois numa varredura transversal",
+            method: "relatórios de rodada versionados",
+          },
+        ],
+        link: { label: "Ler o estudo: Foco Contabilidade", href: "/trabalho/foco-contabilidade" },
+      },
+      team: {
+        label: "Na empresa · em uso pelo time",
+        title: "Uma sessão escreve por worktree, e os agentes do time leem a mesma memória e as mesmas regras",
+        metric: {
+          value: "465",
+          label: "bloqueios dos hooks do time, em 2.811 eventos auditados",
+          method: "log de auditoria versionado, contado por prefixo de evento",
+        },
+        points: [
+          "As outras sessões entram como observadoras: para elas, os hooks barram só escrita no repositório e publicação externa.",
+          "Antes de uma edição, os hooks mostram as regras do time. No fim de cada tarefa, exigem registrar o que foi aprendido ou apontar a nota que já cobre o assunto.",
+        ],
+        link: { label: "Ler o estudo: Ecossistema de IA do time", href: "/trabalho/ecossistema-de-ia" },
+      },
       agents: {
-        title: "Agentes com que trabalho",
+        title: "A bancada: 7 agentes ligados à memória do time",
+        prompt: "Escolha um agente para ver o que ele fez no Foco e como se liga ao time.",
         hint: "Clique, toque ou use as setas para trocar de agente.",
-        hintSteps: "Os passos do Foco em que {name} entrou acendem no pipeline logo abaixo.",
-        hintNoSteps: "{name} não entrou no Foco: usa a memória e os mapas do time pelos hooks e pelo MCP.",
+        hintSteps: "Os passos do Foco em que {name} entrou acendem no protocolo, logo acima.",
         legend: { ok: "integrado e validado na memória do time", testing: "em validação" },
-        rows: { role: "Papel", foco: "No Foco", company: "Na empresa" },
+        rows: { foco: "No Foco", company: "Na empresa" },
         none: "—",
         noneFoco: "não entrou no Foco · usado só na empresa",
         items: [
@@ -293,11 +324,11 @@ export const pt: SiteContent = {
             mono: "CX",
             status: "ok",
             integration: "hooks globais",
-            roles: ["implementação"],
-            short: "implementador principal no Foco; hooks globais na empresa",
+            roles: ["uso", "integração"],
+            short: "implementador no Foco; hooks globais na empresa",
             where: [
-              { context: "Foco", text: "implementador principal: entregou 53 dos 73 relatórios de etapa e foi acionado 90 vezes pelo pipeline, de 28/09 a 01/10/2026." },
-              { context: "Empresa", text: "integrado por hooks globais, que valem em qualquer repositório da máquina, ou por configuração gerenciada no sistema." },
+              { context: "Foco", text: "um dos dois implementadores, entregando o relatório no mesmo schema do agy." },
+              { context: "Empresa", text: "hooks globais ou modo administrado pelo sistema: segue a regra de escrita do time e lê a memória comum." },
             ],
           },
           {
@@ -306,11 +337,11 @@ export const pt: SiteContent = {
             mono: "AG",
             status: "ok",
             integration: "hooks de projeto",
-            roles: ["implementação"],
-            short: "implementador em paralelo no Foco, com Gemini",
+            roles: ["uso", "integração"],
+            short: "implementador no Foco; reabre as regras do time depois de compactar o contexto",
             where: [
-              { context: "Foco", text: "implementador em paralelo, com Gemini: 20 relatórios de etapa e 32 acionamentos. A etapa 03B saiu do agy e foi refeita no Codex." },
-              { context: "Empresa", text: "adaptador do Antigravity; reabre as regras depois que o contexto é compactado." },
+              { context: "Foco", text: "o outro implementador, no mesmo schema do Codex." },
+              { context: "Empresa", text: "adaptador do Antigravity: reabre as regras do time depois que o contexto é compactado." },
             ],
           },
           {
@@ -320,8 +351,8 @@ export const pt: SiteContent = {
             status: "ok",
             integration: "plugin JS",
             roles: ["uso", "integração"],
-            short: "plugin JS próprio, ligado à memória do time",
-            where: [{ context: "Empresa", text: "plugin JS próprio, compatível com as APIs 1.x e 2.x, com harness de QA isolado." }],
+            short: "plugin JS próprio: liga o opencode à memória e às regras do time",
+            where: [{ context: "Empresa", text: "plugin próprio, nas duas versões da API do opencode: lê a memória e segue a regra de escrita do time." }],
           },
           {
             id: "omp",
@@ -330,8 +361,8 @@ export const pt: SiteContent = {
             status: "ok",
             integration: "extensão JS",
             roles: ["uso", "integração"],
-            short: "extensão JS própria: um processo, várias sessões",
-            where: [{ context: "Empresa", text: "extensão JS própria: um mesmo processo serve várias sessões e subagentes, cada evento com identidade e parentesco." }],
+            short: "extensão JS própria: liga o omp à memória do time, sessão por sessão",
+            where: [{ context: "Empresa", text: "extensão própria: um só processo atende várias sessões e subagentes, e cada um lê e registra na memória do time." }],
           },
           {
             id: "claude-code",
@@ -339,11 +370,11 @@ export const pt: SiteContent = {
             mono: "CC",
             status: "ok",
             integration: "hooks de projeto",
-            roles: ["revisão", "integração"],
+            roles: ["uso", "integração"],
             short: "revisor e integrador no Foco; hooks de projeto na empresa",
             where: [
-              { context: "Foco", text: "revisor e integrador: revisa com subagentes, corrige com teste que falha, faz commit, mescla e publica." },
-              { context: "Empresa", text: "adaptador com hooks de projeto; é o agente com mais sessões." },
+              { context: "Foco", text: "revisor e integrador: revisa com subagentes, corrige a partir de um teste que falha e faz o merge depois do gate." },
+              { context: "Empresa", text: "adaptador com hooks de projeto em 7 eventos." },
             ],
           },
           {
@@ -353,8 +384,8 @@ export const pt: SiteContent = {
             status: "ok",
             integration: "adaptador",
             roles: ["integração"],
-            short: "adaptador próprio, ligado à memória do time",
-            where: [{ context: "Empresa", text: "adaptador próprio: o payload não traz id de prompt nem de turno, e o adaptador não inventa um." }],
+            short: "adaptador próprio: liga o OpenClaude à memória e às regras do time",
+            where: [{ context: "Empresa", text: "adaptador próprio para esse fork do Claude Code: registra só o que o agente informa, sem inventar identificador." }],
           },
           {
             id: "hermes",
@@ -363,20 +394,20 @@ export const pt: SiteContent = {
             status: "testing",
             integration: "plugin Python",
             roles: ["uso", "integração em validação"],
-            short: "plugin Python, ainda em validação",
-            where: [{ context: "Empresa", text: "plugin Python com pre_tool_call e pre_llm_call; em validação, fora da instalação automática." }],
+            short: "plugin Python; em validação, fora da instalação automática",
+            where: [{ context: "Empresa", text: "plugin Python; fica fora da instalação automática até fechar a validação." }],
           },
         ],
-        note: "Detalhes de cada integração no estudo 01.",
+        note: "Como cada agente se liga à memória do time: estudo 01.",
       },
-      notesTitle: "O que medi",
-      measuredLabel: "Medido",
+      measuredLabel: "Medido no Foco",
       steps: [
         {
           number: "1",
           title: "Plano",
+          rule: "O critério de aceite existe antes da primeira linha de código.",
           body:
-            "Planos-mãe fixam marcos, decisões de arquitetura e critérios de aceite. Os cinco principais somam 2.902 linhas.",
+            "O plano-mãe é meu: marcos, decisões de arquitetura e critérios de aceite. O agente recebe o critério pronto, e decisão com risco legal, financeiro ou de publicação fica comigo.",
           artifact: "PLANO-*.md",
           role: "dono",
           agents: ["eu"],
@@ -385,104 +416,67 @@ export const pt: SiteContent = {
         {
           number: "2",
           title: "Etapas",
+          rule: "Agentes em paralelo não pisam no trabalho um do outro.",
           body:
-            "Cada plano vira arquivos de etapa com worktree, branch, horário de migração reservado e as regras que já custaram retrabalho. São 197 arquivos de etapa; contando filas e planos, a pasta tem 206 arquivos e 16.460 linhas. Cada etapa roda numa worktree própria, e as rodadas paralelas usam banco, porta e contêiner próprios.",
+            "Cada etapa tem worktree e branch próprias e um timestamp de migração reservado, para duas etapas em paralelo não gerarem migrações em conflito. Rodadas paralelas ganham banco, porta e contêiner próprios.",
           artifact: "etapas/ETAPA-xx.md · git worktree",
           role: "dono",
           agents: ["eu"],
-          outline: ["# ETAPA-xx.md", "worktree: própria", "branch: própria", "migração: horário reservado", "## Regras que já custaram retrabalho"],
+          outline: ["# ETAPA-xx.md", "worktree: própria", "branch: própria", "migração: timestamp reservado", "## Regras que já custaram retrabalho"],
         },
         {
           number: "3",
           title: "Implementação",
+          rule: "Todo implementador entrega o mesmo relatório, validado por schema.",
           body:
-            "Codex e agy (Antigravity) implementam só dentro das worktrees da etapa e não fazem commit, push nem merge. A saída dos dois é o mesmo relatório JSON validado por schema: concluído, parcial ou bloqueado, testes rodados, dúvidas e riscos. Por isso a etapa troca de agente sem trocar de contrato. “Parcial” honesto vale mais que “concluído” otimista.",
-          artifact: "codex exec --output-schema relatorio.schema.json",
+            "Qualquer agente pode ocupar o papel, e nenhum faz commit, push ou merge por conta própria: o trabalho entra pelo integrador.",
+          artifact: "relatorio.schema.json",
           role: "implementador",
           agents: ["Codex", "agy"],
-          notes: [
-            {
-              value: "107",
-              label: "execuções do runner, com 50,9 h de agente e até 7 em paralelo, de 28/09 a 01/10/2026",
-              method: "log do runner; início e fim pareados por script",
-            },
-            {
-              value: "48 · 24 · 1",
-              parts: [
-                { value: "48", unit: "concluídos" },
-                { value: "24", unit: "parciais" },
-                { value: "1", unit: "bloqueado" },
-              ],
-              label: "relatórios dos implementadores, de 73 legíveis",
-              method: "script sobre os JSON de saída",
-            },
-            {
-              value: "53 · 20",
-              parts: [
-                { value: "53", unit: "Codex" },
-                { value: "20", unit: "agy" },
-              ],
-              label: "relatórios legíveis por implementador",
-              method: "JSON de saída do runner, separados por agente",
-            },
+          outline: [
+            "# relatorio.schema.json",
+            "status: concluída | parcial | bloqueada",
+            "testes: quais rodaram",
+            "riscos: o que ficou em aberto",
           ],
         },
         {
           number: "4",
           title: "Revisão",
-          body:
-            "O revisor, um agente com subagentes, grava as correções em commits separados do trabalho do implementador. Na API, o protocolo prevê 3 rodadas por item do inventário, cada uma com um agente novo que não viu as anteriores. O protocolo exige que cada correção comece por um teste que falha. Dúvida de regra fiscal ou trabalhista não é decidida pelo agente: vira severidade Q.",
+          rule: "Quem implementa não revisa.",
+          body: "O revisor é sempre outro agente, seguindo um protocolo escrito. Cada correção entra em commit próprio, separada do código do implementador.",
+          points: [
+            "Regra de negócio comum: o revisor escolhe entre duas propostas independentes. Regra reservada ao dono, como dúvida fiscal ou trabalhista, vira pendência para mim.",
+          ],
           artifact: "revisao/PROTOCOLO.md",
           role: "revisor e integrador",
           agents: ["Claude Code"],
-          notes: [
-            {
-              value: "126",
-              label: "rodadas de revisão em 55 itens da API, com 541 commits de correção",
-              method: "relatórios de rodada versionados; git log por fix(rv-XX)",
-            },
-            {
-              value: "≥\u200919",
-              label: "achados P0 registrados nas rodadas",
-              method: "piso: só 52 dos 126 relatórios têm tabela de severidade padronizada",
-            },
-            {
-              value: "162 + 7",
-              label: "decisões de regra de negócio tomadas pelo agente revisor, com duas propostas independentes cada, mais itens reservados ao dono",
-              method: "linhas das tabelas do documento de decisões",
-            },
+          outline: [
+            "# revisao/PROTOCOLO.md",
+            "sessão: nova a cada rodada",
+            "## Toda rota, via curl",
+            "→ sem token: 401",
+            "→ sem permissão: 403",
+            "→ payload inválido: 400",
+            "→ id de outra empresa: 404 ou 403",
+            "## Correção: teste que falha primeiro",
           ],
         },
         {
           number: "5",
-          title: "Gate local",
+          title: "Gate de merge",
+          rule: "Quem decide o merge é um script, não um agente.",
           body:
-            "Só mescla com “TUDO VERDE”. Um semáforo com flock deixa no máximo 2 passos pesados rodarem ao mesmo tempo, e só com 5 GB de RAM livres, numa máquina de 15 GB.",
-          artifact: "verificar-develop.sh · pesado.sh",
+            "O mesmo script, com os mesmos passos na mesma ordem, vale para toda etapa e todo agente. Qualquer passo vermelho barra o merge; só com “TUDO VERDE” a etapa entra na develop.",
+          artifact: "verificar-develop.sh",
           role: "script, sem agente",
-          outline: ["$ verificar-develop.sh", "pesado.sh: flock, no máximo 2 passos pesados", "só com 5 GB de RAM livres", "→ TUDO VERDE: mescla"],
+          runsGate: true,
         },
       ],
-      roles: [
-        {
-          who: "Implementador",
-          does: "implementa uma etapa isolada numa worktree e entrega relatório com schema; não faz commit",
-        },
-        {
-          who: "Revisor e integrador",
-          does: "revisa em rodadas com agente novo, corrige a partir de um teste que falha, faz commit, mescla e publica",
-        },
-        {
-          who: "Dono",
-          does: "defino produto e arquitetura, decido o que é só do dono (pagamento, terceiros, publicação de APK) e respondo pelo resultado",
-        },
-      ],
-      rolesNote:
-        "Na empresa, os sete agentes da bancada seguem o mesmo contrato de posse: um escritor por worktree, os demais observadores, todos ligados à mesma memória e aos mesmos mapas.",
       gate: {
-        title: "O gate, em ordem",
+        title: "O gate, passo a passo",
         sequence: [
-          "lint em 3 partes",
+          "lint",
           "tsc",
           "build",
           "regra de arquitetura (dependency-cruiser)",
@@ -490,10 +484,7 @@ export const pt: SiteContent = {
           "e2e com banco recriado",
           "TUDO VERDE",
         ],
-        note:
-          "O CI do GitHub existiu e chegou a ser ajustado (heap de 6 GB, e2e em 2 shards). Quando parou por cobrança, o gate virou um script local com os mesmos passos. O lint em 3 partes existe porque o projeto inteiro de uma vez passava de 6 GB de heap.",
       },
-      caseLink: { label: "Ver o método aplicado no estudo do Foco", href: "/trabalho/foco-contabilidade" },
     },
 
     trajectory: {
@@ -522,26 +513,44 @@ export const pt: SiteContent = {
           summary:
             "Full stack em vários times e projetos. No meio disso, criei o ecossistema de IA que o time usa para desenvolver.",
           points: [
-            "Trabalho com vários agentes de código; os 7 e o papel de cada um estão no Método.",
-            "Rotina de time: tarefas no Jira, code review e Git com branches e revisão.",
+            "Trabalho com vários agentes de código; os 7 e como cada um se liga ao time estão no Método.",
+            "Rotina de time: tarefas no Jira, Git com branches e code review.",
           ],
           projects: {
             title: "O que criei para o time",
             items: [
               {
-                label: "Ecossistema de IA",
-                what: "Criei o ecossistema de desenvolvimento com IA do time: memória versionada em Git, hooks e um MCP comum aos agentes do time.",
+                label: "Memory Bank · memória do time",
+                what: "O que um agente aprende fica para os outros agentes do time, em vez de se perder no chat.",
+                stats: [
+                  {
+                    value: "0,33 → 0,64",
+                    label: "notas relevantes entre as 5 primeiras da busca, depois do ranking adaptativo: de 1 em 3 para quase 2 em 3",
+                    method: "precision@5 num eval de 857 casos rotulados, com holdout lacrado",
+                  },
+                  {
+                    value: "7",
+                    label: "agentes ligados à memória do time; 6 com sessões no mês medido",
+                    method: "insights --since 30d, de 01/11 a 01/12/2026, registrado na especificação do motor",
+                  },
+                ],
                 tags: ["Python", "MCP", "hooks", "Git + GitLab"],
                 highlight: true,
-                when: "jul 2026 – hoje",
-                link: { label: "Ler o estudo: Ecossistema de IA", href: "/trabalho/ecossistema-de-ia" },
+                link: { label: "Como o Memory Bank funciona", href: "#etapa-memory" },
               },
               {
-                label: "Mapas de código",
-                what: "Implantei mapas de código por stack nos projetos do time; os agentes consultam o mapa pelo MCP (economia de tokens estimada).",
+                label: "Pipeline RAG · mapas de código",
+                what: "Um mapa por stack, para o agente achar o código certo sem encher o contexto.",
+                stats: [
+                  {
+                    value: "10–14%",
+                    label: "nos 2 projetos medidos, o mapa gasta só isso dos tokens da busca direta do agente e acha 100% do gabarito",
+                    method: "benchmark de adaptador do motor contra gabarito; linha de base: a busca direta do agente; não é o benchmark do estudo 03",
+                  },
+                ],
                 tags: ["RAG lexical", "MCP"],
                 highlight: true,
-                link: { label: "Ler o estudo: Mapa de Projeto", href: "/trabalho/mapa-de-projeto" },
+                link: { label: "Como o Pipeline RAG funciona", href: "#etapa-rag" },
               },
             ],
           },
@@ -553,13 +562,13 @@ export const pt: SiteContent = {
           role: "Memory Bank",
           org: "ecossistema de IA do time",
           summary:
-            "A memória técnica do time, versionada em Git: o que um agente aprende numa sessão fica disponível para os outros agentes e para as outras pessoas.",
+            "Agentes de código começam cada sessão do zero, e a causa de um bug fica presa no chat. No Memory Bank, ela vira nota com schema, versionada em Git, que os agentes do time consultam.",
           points: [
-            "Notas em Markdown com schema fixo (7 tipos, 4 estados) e busca em SQLite FTS5.",
-            "Toda escrita passa por staging isolado por sessão, vira commit com recibo e segue numa MR diária por pessoa.",
-            "Os agentes leem pelo MCP, somente leitura: brief, show e rules.",
+            "Nota só vira regra depois de 3 ocorrências independentes, em sessões distintas, com evidência e justificativa.",
+            "Bug só vira nota com sintoma, reprodução, causa raiz, solução e teste de regressão.",
+            "Nada vai direto para a main: cada escrita vira commit rastreável, passa pelo scanner de segredos e entra numa MR diária.",
           ],
-          link: { label: "Ler o estudo: Ecossistema de IA", href: "/trabalho/ecossistema-de-ia" },
+          link: { label: "Ler o estudo: Ecossistema de IA do time", href: "/trabalho/ecossistema-de-ia" },
         },
         {
           id: "rag",
@@ -568,12 +577,12 @@ export const pt: SiteContent = {
           role: "Pipeline RAG",
           org: "mapas de código",
           summary:
-            "Mapas de código por stack que os agentes consultam antes de abrir arquivos: um RAG lexical e determinístico, com orçamento de 350 tokens por consulta.",
+            "Sem mapa, o agente faz rodadas de grep e find, joga arquivos inteiros no contexto e às vezes inventa um caminho. Com o mapa, recebe só as linhas de evidência.",
           points: [
-            "Oito adaptadores leem a estrutura de cada stack sem checkout e sem executar código do projeto; adaptador novo só entra com benchmark.",
-            "Em 18 cenários, ≈67× menos tokens estimados que uma busca ingênua sem mapa.",
+            "Oito adaptadores leem a estrutura de cada stack sem checkout e sem executar código do projeto. Adaptador novo só entra com benchmark contra gabarito.",
+            "Os agentes consultam o mapa pelo mesmo MCP somente leitura da memória.",
           ],
-          link: { label: "Ler o estudo: Mapa de Projeto", href: "/trabalho/mapa-de-projeto" },
+          link: { label: "Ler o estudo: Mapa de Projeto (RAG lexical)", href: "/trabalho/mapa-de-projeto" },
         },
       ],
     },
@@ -727,17 +736,16 @@ export const pt: SiteContent = {
       meta: {
         title: "Foco Contabilidade: seis aplicações com agentes de IA",
         description:
-          "Estudo de caso: API NestJS, painel e portal em Next.js 16, dois apps Android e um desktop Electron para um escritório de contabilidade. Um desenvolvedor, agentes de IA, 6.869 commits, quase todos em 85 dias. Em homologação.",
+          "Estudo de caso: API NestJS, painel e portal em Next.js 16, dois apps Android e um desktop Electron para um escritório de contabilidade. Um desenvolvedor, agentes de IA, 6.869 commits. Em homologação.",
         ogAlt: "Estudo 02: Foco Contabilidade.",
       },
       header: {
         kicker: "Estudo 02",
         title: "Foco Contabilidade",
         dek:
-          "Seis aplicações para um escritório de contabilidade que atende pelo WhatsApp e emite nota fiscal de serviço: API, painel da equipe, portal do cliente, dois apps Android e um desktop. Fui o único desenvolvedor, de setembro a novembro de 2026, com agentes de IA implementando e revisando sob um processo escrito. Está em homologação: a landing e o portal do cliente ficam publicados nesse ambiente, e a vitrine abaixo abre a landing ao vivo.",
+          "Seis aplicações para um escritório de contabilidade que atende pelo WhatsApp e emite nota fiscal de serviço: API, painel da equipe, portal do cliente, dois apps Android e um desktop. Fui o único desenvolvedor, com agentes de IA implementando e revisando sob um processo escrito. Está em homologação: a landing e o portal do cliente ficam publicados nesse ambiente, e a vitrine abaixo abre a landing ao vivo.",
         marginalia: {
           role: "Único desenvolvedor, trabalhando com agentes de IA",
-          period: "set–nov 2026 · 85 dias",
           status: "Em homologação; sem cliente real",
           stack: [
             "NestJS 11 · Prisma 7 · PostgreSQL 16",
@@ -887,8 +895,8 @@ export const pt: SiteContent = {
         },
         {
           value: "6.869",
-          label: "commits, quase todos de 06/09 a 29/11/2026, com 1 autor humano",
-          method: "git log --all deduplicado por hash, 6 repositórios; inclui alguns commits iniciais de 11/05/2026",
+          label: "commits nos 6 repositórios, com 1 autor humano",
+          method: "git log --all deduplicado por hash, 6 repositórios",
         },
         {
           value: "90,8%",
@@ -929,7 +937,7 @@ export const pt: SiteContent = {
           ],
           minor: true,
           label: "testes passando no portal e no painel",
-          method: "vitest run em 29/11/2026; 2 de 97 arquivos do portal não carregaram por dependência não instalada",
+          method: "vitest run; 2 de 97 arquivos do portal não carregaram por dependência não instalada",
         },
         {
           value: "≈4 mil",
@@ -1035,7 +1043,7 @@ export const pt: SiteContent = {
           head: "Notas estruturadas.",
           note: "7 tipos · 4 estados · FTS5",
           text: "Cada nota é Markdown com frontmatter de schema fixo: 7 tipos, 4 estados e seções obrigatórias por tipo. A busca é SQLite FTS5.",
-          more: "Os tipos são bug, feature, decision, investigation, runbook, pattern e thread, com relações de integridade referencial. Um bug exige sintoma literal, reprodução, causa raiz, solução e teste de regressão. A busca tem fallback para rg, e um detector de duplicata calibrado sobre 233 notas reais avisa antes de criar nota repetida.",
+          more: "Os tipos são bug, feature, decision, investigation, runbook, pattern e thread, com relações de integridade referencial. Um bug exige sintoma literal, reprodução, causa raiz, solução e teste de regressão. A busca tem fallback para rg, e um detector de duplicata calibrado sobre centenas de notas reais avisa antes de criar nota repetida.",
         },
         {
           layer: "Conhecimento",
@@ -1411,7 +1419,7 @@ export const pt: SiteContent = {
           "Um índice com uma linha por fato do repositório (rotas, símbolos, variáveis de ambiente, documentos e regras curadas) e uma consulta que devolve de 3 a 10 linhas de evidência dentro de 350 tokens. Só biblioteca padrão do Python. Em 18 cenários medidos em 4 repositórios, achar a evidência custou ≈67 vezes menos tokens estimados do que uma linha de base ingênua sem mapa.",
         marginalia: {
           role: "Autor",
-          period: "2026 · no Foco desde 07/11/2026",
+          period: "2026",
           status: "Em uso nos 6 repositórios do Foco; obrigatório antes da primeira busca, por hook ou por instrução, conforme o agente",
           stack: [
             "Python 3, só biblioteca padrão",

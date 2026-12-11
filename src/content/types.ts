@@ -92,6 +92,8 @@ export interface SectionHeading {
   /** Ex.: "§ 1 · Trabalho". */
   label: string;
   title: string;
+  /** Trecho do título em destaque; precisa aparecer literalmente em title. */
+  highlight?: string;
   intro?: string;
 }
 
@@ -120,8 +122,8 @@ export interface WorkIndexEntry {
   number: string;
   caseId: CaseId;
   title: string;
-  /** Período real do trabalho, ex.: "set–nov 2026". */
-  period: string;
+  /** Período real do trabalho, ex.: "jul 2026 – hoje". Sem ele, o cartão não mostra data. */
+  period?: string;
   /** Uma linha de resultado medido. */
   result: string;
   /** Procedência curta do número da linha de resultado. */
@@ -214,14 +216,20 @@ export interface MethodStep {
   /** "1", "2"... */
   number: string;
   title: string;
+  /** A regra do passo numa frase: é o texto da aba do protocolo (o painel não a repete). */
+  rule: string;
   body: string;
+  /** Regras do passo em linhas curtas, logo abaixo do corpo (para quem passa o olho). */
+  points?: string[];
   /** Artefato concreto do passo (arquivo, comando). Mono. */
   artifact?: string;
   /** Esqueleto do artefato (só a forma, tirada do texto do passo), quando o passo não tem números. */
   outline?: string[];
   /** Números medidos deste passo, mostrados na margem ao lado dele. */
   notes?: Metric[];
-  /** Papel deste passo ("dono", "implementador"...). É o que aparece sob o nó. */
+  /** O passo é o gate: a coluna da direita mostra o gate rodando (`MethodSection.gate`). */
+  runsGate?: boolean;
+  /** Papel deste passo ("dono", "implementador"...). Aparece no rodapé do painel. */
   role: string;
   /** Quem ocupou o papel no Foco (agentes ou "eu"). Acende o passo quando o agente é escolhido. */
   agents?: string[];
@@ -247,16 +255,16 @@ export interface AgentInfo {
 
 export interface AgentRail {
   title: string;
+  /** Convite antes da primeira escolha (a bancada abre recolhida: só as fichas). */
+  prompt: string;
   hint: string;
   legend: { ok: string; testing: string };
   items: AgentInfo[];
   note: string;
   /** Dica quando o agente entrou em passos do Foco ({name}). */
   hintSteps: string;
-  /** Dica quando o agente não entrou no Foco ({name}). */
-  hintNoSteps: string;
-  /** Rótulos fixos das três linhas do detalhe (iguais para todos os agentes). */
-  rows: { role: string; foco: string; company: string };
+  /** Rótulos fixos das duas linhas do detalhe (iguais para todos os agentes). */
+  rows: { foco: string; company: string };
   /** Quando a linha não se aplica ao agente. */
   none: string;
   /** Linha "No Foco" de um agente que não entrou no Foco. */
@@ -265,24 +273,40 @@ export interface AgentRail {
 
 export interface MethodSection {
   heading: SectionHeading;
+  /** Logo abaixo do título: o que um time ganha, antes do mecanismo. */
   lead: string;
   steps: MethodStep[];
-  /** Título do bloco de números na margem (desktop). */
-  notesTitle: string;
-  /** Rótulo das notas logo abaixo do passo (celular), ex.: "Medido". */
+  /** Rótulo dos números de cada passo, ex.: "Medido no Foco". */
   measuredLabel: string;
-  /** Agentes com que trabalho: faixa entre o lead e o pipeline. */
+  /** A bancada de agentes, depois do protocolo e recolhida até a primeira escolha. */
   agents: AgentRail;
-  roles: { who: string; does: string; agents?: string[] }[];
-  /** Linha abaixo dos papéis. */
-  rolesNote?: string;
-  gate: { title: string; sequence: string[]; note: string };
-  caseLink: LinkItem;
+  /**
+   * Prova do Foco: uma manchete (o número com a melhor história e um exemplo concreto) e os
+   * números de apoio, menores. O rótulo diz de onde vêm, com a escala.
+   */
+  proof: {
+    label: string;
+    headline: Metric;
+    example: string;
+    support: Metric[];
+    link: LinkItem;
+  };
+  /** Bloco "na empresa": o que o time já usa, ao lado da prova do Foco. */
+  team: {
+    label: string;
+    title: string;
+    /** Número do time com o mesmo peso dos números de apoio do Foco (valor grande + como medi). */
+    metric?: Metric;
+    points: string[];
+    link: LinkItem;
+  };
+  /** O gate rodando, na coluna da direita do passo marcado com `runsGate`. */
+  gate: { title: string; sequence: string[] };
 }
 
 export interface Experience {
   id: string;
-  /** Ex.: "2023–2025", "2026–", "set–nov 2026". */
+  /** Ex.: "2023–2025", "2026–", "jul 2026 – hoje". */
   period: string;
   /** Para <time>, quando houver ano. */
   startYear: number;
@@ -299,6 +323,8 @@ export interface Experience {
       /** Domínio, em caixa-alta mono ("API · FIREBASE"). */
       label: string;
       what: string;
+      /** As provas da frente, todas no próprio card (o item da frente, logo abaixo, fica só com o mecanismo). */
+      stats?: Metric[];
       tags: string[];
       /** Tags que são diferencial (AWS, NFC-e): chip com acento. */
       key?: string[];
@@ -376,7 +402,8 @@ export interface CaseHeader {
   dek: string;
   marginalia: {
     role: string;
-    period: string;
+    /** Sem ele, a marginália pula a linha de período. */
+    period?: string;
     status: string;
     stack: string[];
     links: LinkItem[];

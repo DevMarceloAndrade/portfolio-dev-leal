@@ -1,187 +1,161 @@
-.track {
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  top: calc(1.75rem - 0.5px);
-  height: 1px;
-  background: var(--border-strong);
-  border-radius: 0;
-  overflow: hidden;
-}
-
-.fill {
-  position: absolute;
-  inset: 0;
-  transform-origin: left center;
-  /* Trecho concluído em lima sólido (r1: sem arco-íris em dado). */
-  background: var(--lime);
-  transition:
-    transform 700ms var(--curve-out-expo, ease-out),
-    opacity 300ms;
-}
-
-.pulse {
-  position: absolute;
-  top: -3px;
-  left: 0;
-  width: 60px;
-  height: 8px;
-  border-radius: 0;
-  /* Desligado (r1): o pulso brilhante era enfeite; o trilho mostra o progresso sozinho. */
-  display: none;
-  animation-delay: calc(var(--i, 0) * -1.07s);
-}
-
-@keyframes travel {
-  from {
-    transform: translateX(-60px);
-  }
-  to {
-    transform: translateX(calc(80vw));
-  }
-}
-
-.node {
+/*
+ * Protocolo do Método: as abas são as próprias regras (número, passo e regra). No celular,
+ * uma lista; no desktop, cinco colunas. A regra aberta ganha uma barra lima (à esquerda na
+ * lista, no topo nas colunas) e o número cheio; as já percorridas, o número em lima.
+ */
+.rules {
   position: relative;
   display: grid;
+  border-block: 1px solid var(--border);
+}
+
+.rule {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 0.875rem 0.75rem 0.875rem 1rem;
+  text-align: left;
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    background-color 200ms,
+    color 200ms;
+}
+
+.rule + .rule {
+  border-top: 1px solid var(--border);
+}
+
+.rule::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: 0;
+  width: 2px;
+  background: var(--lime);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 350ms var(--curve-out-expo, ease-out);
+}
+
+.rule:hover {
+  color: var(--text);
+  background: color-mix(in oklab, var(--surface) 40%, transparent);
+}
+
+.rule:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+
+.rule[aria-selected="true"] {
+  color: var(--text);
+  background: color-mix(in oklab, var(--surface) 65%, transparent);
+}
+
+.rule[aria-selected="true"]::before {
+  transform: scaleY(1);
+}
+
+.ruleNum {
+  position: relative;
+  display: grid;
+  flex: none;
   place-items: center;
-  /* Marcador quadrado em mono sobre a régua (r1: o círculo com anel era peça de kit de UI).
-     Mesma caixa vertical de 3.5rem do antigo nó, para o trilho seguir no centro. */
-  width: 2.25rem;
-  height: 2.25rem;
-  margin-block: 0.625rem;
+  width: 1.875rem;
+  height: 1.875rem;
   border-radius: var(--radius-xs);
   border: 1px solid var(--border-strong);
   background: var(--bg-2);
   font-family: var(--font-mono);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   color: var(--text-2);
   transition:
     color 200ms,
     border-color 200ms,
-    box-shadow 300ms,
-    transform 300ms var(--curve-spring, ease-out);
+    background-color 200ms;
 }
 
-/* Etapa aberta: marcador cheio (texto escuro sobre claro), sem anel nem brilho. */
-.tab[aria-selected="true"] .node {
+.rule[data-done="true"] .ruleNum {
+  color: var(--lime);
+  border-color: color-mix(in oklab, var(--lime) 45%, transparent);
+}
+
+.rule[aria-selected="true"] .ruleNum {
   color: var(--bg);
   border-color: var(--text);
   background: var(--text);
 }
 
-.tab[data-done="true"] .node {
-  color: var(--lime);
-  border-color: color-mix(in oklab, var(--lime) 45%, transparent);
-}
-
-.tab:hover .node {
-  border-color: var(--cyan);
-}
-
-/* Quem ocupa o papel no passo (fichas em mono, abaixo do título). */
-.tabAgents {
-  color: var(--text-3);
-  transition: color 200ms;
-}
-
-/* Passo do agente escolhido na bancada: sinal de outro tipo que o da etapa aberta (anel em
-   gradiente). Aqui, só um ponto ciano no canto do nó e o nome do agente em ciano, sem anel
-   nem brilho: "etapa aberta" e "etapas do agente" não se confundem. */
-.tab[data-agent="true"] .node::after {
+/* Passo do agente escolhido na bancada: um ponto ciano no canto do número (outro sinal que o
+   da regra aberta, para "aberta" e "do agente" não se confundirem). */
+.rule[data-agent="true"] .ruleNum::after {
   content: "";
   position: absolute;
-  top: -1px;
-  right: -1px;
-  width: 0.6rem;
-  height: 0.6rem;
+  top: -4px;
+  right: -4px;
+  width: 0.55rem;
+  height: 0.55rem;
   border-radius: var(--radius-dot);
   background: var(--cyan);
   box-shadow: 0 0 0 2px var(--bg-2);
 }
-.tab[data-agent="true"] .tabAgents {
-  color: var(--cyan);
+
+.ruleTitle {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
 }
 
-/* Agente escolhido que não entrou no Foco: os nós esmaecem sem sumir (o painel mostra o
-   estado próprio) e o trilho perde o progresso lima: nenhuma etapa é "a atual". */
-[data-dim="true"] .fill,
-[data-dim="true"] .pulse {
-  opacity: 0;
-}
-[data-dim="true"] .tab:not([aria-selected="true"]) .node {
-  opacity: 0.55;
-}
-[data-dim="true"] .tab[data-done="true"] .node {
-  color: var(--text-2);
-  border-color: var(--border-strong);
-}
-[data-dim="true"] .tab[aria-selected="true"] .node {
-  color: var(--text-2);
-  border: 1px dashed var(--border-strong);
-  background: var(--bg-2);
-  box-shadow: none;
-  transform: none;
-}
-[data-dim="true"] .tab[aria-selected="true"] .ring {
-  animation: none;
-}
-[data-dim="true"] .tab:hover .node,
-[data-dim="true"] .tab:focus-visible .node {
-  opacity: 1;
+.ruleText {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
 }
 
-.ring {
-  position: absolute;
-  inset: -6px;
-  border-radius: var(--radius-dot);
-  border: 1px solid var(--cyan);
-  opacity: 0;
-}
-
-.tab[aria-selected="true"] .ring {
-  animation: ping 1.8s var(--curve-out-expo, ease-out) infinite;
-}
-
-/* Celular: cinco passos em ~360px. Nós menores e anel mais curto, para o halo do passo
-   aberto não invadir o vizinho. */
-@media (max-width: 639px) {
-  .node {
-    width: 2.75rem;
-    height: 2.75rem;
-    font-size: 0.95rem;
+@media (min-width: 1024px) {
+  .rules {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-  .tab[aria-selected="true"] .node {
-    transform: none;
-    box-shadow: 0 0 14px -6px rgb(124 92 255 / 0.55);
+
+  .rule {
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.125rem 1rem 1.25rem;
   }
-  .ring {
-    inset: -3px;
+
+  .rule + .rule {
+    border-top: 0;
+    border-left: 1px solid var(--border);
   }
-  .tab[aria-selected="true"] .ring {
-    animation-name: ping-sm;
+
+  .rule::before {
+    top: -1px;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 2px;
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .rule[aria-selected="true"]::before {
+    transform: scaleX(1);
   }
 }
 
-@keyframes ping-sm {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.7;
-  }
-  100% {
-    transform: scale(1.18);
-    opacity: 0;
-  }
-}
-
-@keyframes ping {
-  0% {
-    transform: scale(0.9);
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(1.5);
-    opacity: 0;
+@media (prefers-reduced-motion: reduce) {
+  .rule,
+  .rule::before,
+  .ruleNum {
+    transition: none;
   }
 }
 
@@ -201,37 +175,11 @@
   }
 }
 
-/* Faixa do Método: fundo-2 com ruído e pulsos nas bordas. */
+/* Faixa do Método: fundo-2 com a grade; sem névoa colorida (r1). */
 .band::before {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* r1: sem névoa radial violeta/ciano; a faixa se separa só pelo fundo-2. */
   background: none;
-}
-
-.edgePulse {
-  position: absolute;
-  left: 0;
-  width: 22%;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--cyan), var(--lime), transparent);
-  animation: edge-run 5s var(--curve-in-out-quart) infinite;
-}
-
-.edgePulseReverse {
-  animation-direction: reverse;
-  animation-delay: -2.5s;
-  background: linear-gradient(90deg, transparent, var(--violet), var(--magenta), transparent);
-}
-
-@keyframes edge-run {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(460%);
-  }
 }

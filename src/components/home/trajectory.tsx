@@ -3,6 +3,7 @@ import { content } from "@/content";
 import { homeUi } from "@/content/home-ui";
 import type { Locale } from "@/lib/i18n";
 import { SmartLink } from "@/components/smart-link";
+import { MetricBlock } from "./metric";
 import { SectionHead } from "./section-head";
 import { TimelineTrack } from "./timeline-line";
 import { TrajectorySpy } from "./trajectory-spy";
@@ -74,7 +75,7 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
   }
 
   return (
-    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip pb-12 pt-16 md:pb-16 md:pt-24" style={{ "--cv-h": "2300px", "--cv-h-t": "2720px", "--cv-h-m": "2970px" } as CSSProperties}>
+    <section id={anchor} aria-labelledby={titleId} className="cv-auto relative overflow-x-clip pb-12 pt-16 md:pb-16 md:pt-24" style={{ "--cv-h": "2610px", "--cv-h-t": "3250px", "--cv-h-m": "3650px" } as CSSProperties}>
       <div className="container-page">
         <SectionHead heading={t.heading} titleId={titleId} variant="scale" numeral={false} />
         <TrajectorySpy sectionId={anchor} />
@@ -233,6 +234,8 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                           </h3>
                           {item.orgNote ? <p className="mt-1.5 font-mono text-[0.8125rem] text-text-3">{item.orgNote}</p> : null}
                           <p className="mt-3 max-w-measure text-body-lg text-text-2">{item.summary}</p>
+                          {/* Sem números aqui: as provas das frentes ficam todas no card "O que criei
+                              para o time", logo acima; o item fica com o problema e o mecanismo. */}
                           {item.points.length ? (
                             <ul className="mt-4 max-w-measure space-y-2 text-text-2">
                               {item.points.map((p) => (
@@ -259,27 +262,24 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
                                         <p className="font-mono text-[0.75rem] font-medium tracking-[0.05em] text-lime uppercase">
                                           {p.label}
                                         </p>
-                                        <p className="mt-1.5 text-text">{p.what}</p>
-                                        {(k === 0 ? ui.ecoStats : (ui.mapStats ?? [])).length ? (
-                                          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-wrap sm:gap-x-5">
-                                            {(k === 0 ? ui.ecoStats : (ui.mapStats ?? [])).map((st) => (
-                                              <div key={st.label} className="flex items-baseline gap-1.5">
-                                                <dt className="sr-only">{st.label}</dt>
-                                                <dd className="font-mono text-[1.625rem] leading-none font-bold tracking-[-0.04em] text-text">{st.value}</dd>
-                                                <dd aria-hidden="true" className="font-mono text-[0.75rem] text-text-2">{st.label}</dd>
-                                              </div>
+                                        {/* Card = o que a frente entrega (what) + todas as provas dela (números,
+                                            tags) + âncora para o item logo abaixo, que fica só com o problema e o
+                                            mecanismo e leva ao estudo. */}
+                                        {p.what ? <p className="mt-2 text-small leading-snug text-text">{p.what}</p> : null}
+                                        {p.stats?.length ? (
+                                          <div className="mt-4 space-y-5">
+                                            {p.stats.map((st) => (
+                                              <MetricBlock key={st.value} metric={st} lang={lang} howLabel={homeUi[lang].howMeasured} size="md" accentClass="text-lime" />
                                             ))}
-                                          </dl>
+                                          </div>
                                         ) : null}
-                                        <ProjectTags p={p} linkApart />
-                                        {/* Mesma anatomia nas duas colunas: o link do estudo vai ao pé (mt-auto),
-                                            na mesma altura nas duas, mesmo com textos de alturas diferentes. */}
+                                        <ProjectTags p={p} />
                                         {p.link ? (
-                                          <p className="mt-auto pt-4">
-                                            <SmartLink link={p.link} className="btn-link text-small">
+                                          <p className="mt-3">
+                                            <a href={p.link.href} className="btn-link text-small">
                                               {p.link.label}
-                                              <Glyph dir="right" />
-                                            </SmartLink>
+                                              <span aria-hidden="true"> ↓</span>
+                                            </a>
                                           </p>
                                         ) : null}
                                       </li>
@@ -313,11 +313,10 @@ export function TrajectorySection({ lang }: { lang: Locale }) {
 type ProjectItem = NonNullable<(typeof content)["pt"]["home"]["trajectory"]["items"][number]["projects"]>["items"][number];
 
 /**
- * Tags de uma frente e o link do estudo, quando houver. Texto mono separado por " / ",
- * sem moldura (r1: chip com borda só no que é clicável); o acento de cada frente fica no
- * rótulo mono (ciano nos times, lima no destaque).
+ * Tags de uma frente. Texto mono separado por " / ", sem moldura (r1: chip com borda só
+ * no que é clicável); o acento de cada frente fica no rótulo mono.
  */
-function ProjectTags({ p, linkApart = false }: { p: ProjectItem; linkApart?: boolean }) {
+function ProjectTags({ p }: { p: ProjectItem }) {
   return (
     <ul className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
       {p.tags.map((t, i) => (
@@ -330,14 +329,6 @@ function ProjectTags({ p, linkApart = false }: { p: ProjectItem; linkApart?: boo
           {t}
         </li>
       ))}
-      {p.link && !linkApart ? (
-        <li className="ml-1">
-          <SmartLink link={p.link} className="btn-link text-small">
-            {p.link.label}
-            <Glyph dir="right" />
-          </SmartLink>
-        </li>
-      ) : null}
     </ul>
   );
 }

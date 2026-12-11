@@ -25,6 +25,76 @@ export const kindColors: Record<GraphKind, string> = {
   env: "#EEF0FF",
 };
 
+/** Identificadores das 4 camadas da Pilha Arquitetural Isométrica do hero. */
+export type StackLayerId = "agents" | "mcp" | "memory" | "rag";
+
+export type StackLayer = {
+  id: StackLayerId;
+  /** "01".."04": numera a etiqueta acionável e o inspetor (o rótulo da borda vai sem número). */
+  index: string;
+  /** Nome da camada no inspetor, no status e no rótulo acessível. */
+  name: string;
+  /** Rótulo inclinado na borda da placa (3D, decorativo; o nome acessível é `name`). */
+  edge: string;
+  /** Versão curta do rótulo da borda, para o palco pequeno (o longo não cabe com letra legível). */
+  edgeShort?: string;
+  /** Etiqueta curta à direita da pilha (botão). */
+  shortTag: string;
+  summary: string;
+  /** Linha de execução no inspetor (compacta). */
+  runtime: string;
+  tools: string[];
+  /** Comando real do terminal executado ao ativar a camada. */
+  command: string;
+  /**
+   * Texto gravado na superfície da placa (textura, decorativo, nunca a única fonte da
+   * informação). `labels` é posicional por camada; a ordem está em stack/textures.ts.
+   */
+  plate: {
+    title: string;
+    sub: string;
+    labels: string[];
+    /** Só agentes: abreviação mono de cada nó da placa (mesma ordem de `tools`). */
+    nodes?: string[];
+  };
+};
+
+export type ArchStackStrings = {
+  ariaLabel: string;
+  /** Rótulo do grupo de etiquetas (barra de ferramentas com setas). */
+  tagsLabel: string;
+  /**
+   * Descrição da etiqueta (aria-describedby; o nome acessível é o texto visível, "02 mcp"):
+   * "{name}: {summary}. Ferramentas: {tools}. Ativar executa “{cmd}” no terminal."
+   */
+  layerAria: string;
+  hint: string;
+  hintTouch: string;
+  /** Dica na legenda enquanto uma camada está inspecionada; "{cmd}" é substituído. */
+  inspectHint: string;
+  inspectHintTouch: string;
+  statusIdle: string;
+  /** Legenda visual enquanto uma camada está inspecionada; "{index}" é substituído (o nome entra depois, onde couber). */
+  statusInspect: string;
+  /** "{name}" e "{cmd}" são substituídos. */
+  statusLit: string;
+  /** Fluxo aceso por uma consulta do terminal (sem camada clicada). */
+  statusQuery: string;
+  clear: string;
+  pause: string;
+  play: string;
+  pauseLabel: string;
+  playLabel: string;
+  toolsHeading: string;
+  runHint: string;
+  runHintTouch: string;
+  /** Nome acessível do botão de executar no toque; "{cmd}" é substituído. */
+  runAria: string;
+  /** Colchete à esquerda: o sentido do fluxo. */
+  bracket: string;
+  layers: StackLayer[];
+};
+
 export type HeroStrings = {
   eyebrow: string;
   /** Linha de prova sob o posicionamento: números que estão nos estudos. */
@@ -46,57 +116,7 @@ export type HeroStrings = {
   ctaTerminalHint: string;
   ctaContact: string;
   scroll: string;
-  graphCaption: string;
-  graphHint: string;
-  graphHintTouch: string;
-  /** Versão curta da dica, para larguras médias (tablet, janela estreita). */
-  graphHintShort: string;
-  graphHintTouchShort: string;
-  legendLabel: string;
-  /** "{kind}" é substituído. */
-  legendAction: string;
-  kinds: Record<GraphKind, string>;
-  nodeQuery: string;
-  tooltipClick: string;
-  /** "{n}" é substituído. */
-  litStatus: string;
-  litClear: string;
-  legendMore: string;
-  /** "{n}" é substituído. */
-  legendMoreShort: string;
-  legendFilter: string;
-  explore: {
-    open: string;
-    openLabel: string;
-    title: string;
-    /** "{n}" é substituído. */
-    subtitle: string;
-    close: string;
-    zoomIn: string;
-    zoomOut: string;
-    /** Botão de pausa do movimento automático (WCAG 2.2.2). */
-    pauseMotion: string;
-    reset: string;
-    zoomLevel: string;
-    searchLabel: string;
-    searchPlaceholder: string;
-    /** "{n}" é substituído. */
-    searchCount: string;
-    searchNone: string;
-    /** Lista de resultados da busca (↑/↓ e Enter levam até o nó). */
-    searchResults: string;
-    /** "{n}" é substituído: mais resultados além dos listados. */
-    searchMore: string;
-    help: string;
-    helpTouch: string;
-    /** "{key}" é substituído por Ctrl ou ⌘. */
-    wheelHint: string;
-    wheelActive: string;
-    /** Sufixo do percentual quando o zoom chega ao teto. */
-    zoomMaxed: string;
-    pinchHint: string;
-    nudge: string;
-  };
+  archStack: ArchStackStrings;
   boot: {
     label: string;
     skip: string;
@@ -125,55 +145,106 @@ export const heroStrings: Record<Locale, HeroStrings> = {
     ctaTerminalHint: "Atalho: tecla `",
     ctaContact: "Contato",
     scroll: "Role para os estudos",
-    graphCaption: "Grafo real do código do Foco.",
-    graphHint: "Arraste para girar · clique num nó para consultar · role sobre o grafo para aproximar",
-    graphHintTouch: "Arraste para girar · toque num nó · pinça para aproximar",
-    graphHintShort: "Arraste · clique num nó · role: zoom",
-    graphHintTouchShort: "Pinça: zoom · toque num nó",
-    legendLabel: "Tipos de registro",
-    legendAction: "Acender os nós do tipo {kind}",
-    kinds: {
-      symbols: "símbolos",
-      route: "rotas",
-      fact: "fatos",
-      dependency: "dependências",
-      domain: "domínios",
-      doc: "docs",
-      script: "scripts",
-      section: "seções",
-      env: "env",
-    },
-    nodeQuery: "consulta",
-    tooltipClick: "clique: consultar",
-    litStatus: "nós acesos: {n}",
-    litClear: "Limpar destaque",
-    legendMore: "Mostrar os outros 5 tipos de registro",
-    legendMoreShort: "+{n} tipos",
-    legendFilter: "filtrar",
-    explore: {
-      open: "Explorar",
-      openLabel: "Explorar o grafo em tela cheia",
-      title: "Grafo do mapa de código",
-      subtitle: "{n} registros reais, coloridos por tipo",
-      close: "Fechar",
-      zoomIn: "Aproximar",
-      zoomOut: "Afastar",
-      pauseMotion: "Pausar o movimento do grafo",
-      reset: "Enquadrar de novo",
-      zoomLevel: "Nível de zoom",
-      searchLabel: "Buscar nós pelo nome ou caminho",
-      searchPlaceholder: "buscar nó: rota, símbolo, arquivo…",
-      searchCount: "{n} nós acesos",
-      searchNone: "nenhum nó com esse nome",
-      searchResults: "Resultados: ↑/↓ escolhe, Enter leva até o nó",
-      searchMore: "+{n} acesos no grafo",
-      help: "Rolagem: zoom no ponteiro · Arraste: girar · Shift + arraste: mover · Duplo clique: aproximar · Clique num nó: consultar",
-      helpTouch: "Pinça: zoom · Arraste: girar · Toque num nó: consultar",
-      wheelHint: "Pare o ponteiro no grafo e role: zoom",
-      zoomMaxed: "máx",
-      wheelActive: "Roda: aproxima onde o ponteiro está · afaste tudo para voltar a rolar",
-      pinchHint: "Pinça: zoom",
-      nudge: "Pare o ponteiro sobre o grafo (ou clique nele) e a roda passa a dar zoom. A pinça do trackpad também funciona.",
+    archStack: {
+      ariaLabel: "Pilha arquitetural do ecossistema de IA do time: Agentes, Servidores MCP, Memory Bank e Pipeline RAG",
+      tagsLabel: "Camadas da arquitetura",
+      layerAria: "{name}: {summary}. Ferramentas: {tools}. Ativar executa “{cmd}” no terminal.",
+      hint: "clique numa camada",
+      hintTouch: "toque numa camada",
+      inspectHint: "clique executa {cmd} ↵",
+      inspectHintTouch: "toque de novo executa {cmd}",
+      statusIdle: "em repouso",
+      statusInspect: "inspecionando {index}",
+      statusLit: "fluxo ativo: {name} → {cmd}",
+      statusQuery: "fluxo ativo: consulta no mapa → RAG",
+      clear: "limpar fluxo",
+      pause: "pausar",
+      play: "animar",
+      pauseLabel: "Pausar a animação da pilha",
+      playLabel: "Animar a pilha",
+      toolsHeading: "Em execução nesta camada",
+      runHint: "clique ↵",
+      runHintTouch: "toque de novo",
+      runAria: "Executar {cmd} no terminal",
+      bracket: "consulta ↓ · contexto ↑",
+      layers: [
+        {
+          id: "agents",
+          index: "01",
+          name: "Agentes",
+          edge: "Sistema Multiagente",
+          edgeShort: "Multiagente",
+          shortTag: "agentes",
+          summary: "7 clientes de IA, 1 escritor por worktree e um só protocolo de hooks",
+          runtime: "1 escritor por worktree · hooks unificados",
+          tools: ["Codex", "agy", "opencode", "omp", "Claude Code", "OpenClaude", "Hermes"],
+          command: "agentes",
+          plate: {
+            title: "L01 · AGENT MESH",
+            sub: "orquestração · 1 escritor por worktree",
+            labels: ["ORCH", "hooks: 1 protocolo · 7 clientes", "estado"],
+            nodes: ["cdx", "agy", "opc", "omp", "cc", "ocl", "hrm"],
+          },
+        },
+        {
+          id: "mcp",
+          index: "02",
+          name: "Servidores MCP",
+          edge: "Servidores MCP",
+          shortTag: "mcp",
+          summary: "Servidor stdio somente leitura: 4 tools, hooks em 7 níveis e sandbox",
+          runtime: "stdio · escrita só via staging com recibo",
+          tools: ["brief", "show", "rules", "map", "PreToolUse", "bwrap + seccomp"],
+          command: "mcp",
+          plate: {
+            title: "L02 · MCP SERVERS",
+            sub: "stdio · somente leitura · sandbox",
+            labels: ["STDIO BUS · READ-ONLY", "SANDBOX · bwrap + seccomp", "PreToolUse → hooks · 7 níveis", "staging · recibo"],
+          },
+        },
+        {
+          id: "memory",
+          index: "03",
+          name: "Memory Bank",
+          edge: "Memory Bank",
+          shortTag: "memória",
+          summary: "Notas Markdown versionadas, busca SQLite FTS5 e staging por sessão",
+          runtime: "Team Memory · detector de duplicatas",
+          tools: ["SQLite FTS5", "7 tipos · 4 estados", "staging por sessão", "MR diária", "doc viva"],
+          command: "memoria",
+          plate: {
+            title: "L03 · MEMORY BANK",
+            sub: "team memory · fts5 · staging",
+            labels: ["NOTES.md · 7 tipos · 4 estados", "STAGING / SESSÃO", "→ MR diária · dedup", "SQLite FTS5 · índice", "FTS5"],
+          },
+        },
+        {
+          id: "rag",
+          index: "04",
+          name: "Pipeline RAG",
+          edge: "Pipeline RAG",
+          shortTag: "rag",
+          summary: "Ranking lexical determinístico do mapa do código, até 350 tokens",
+          runtime: "8 adaptadores por stack · ≈67× menos tokens",
+          tools: ["extractors.py", "MAP_INDEX.tsv", "query_map ≤ 350 tok", "8 adaptadores", "benchmark ≈67×"],
+          command: "consulta rag",
+          plate: {
+            title: "L04 · RAG PIPELINE",
+            sub: "ranking lexical · ≤ 350 tok",
+            labels: [
+              "MAP_INDEX.tsv · ranking lexical",
+              "top-k",
+              "query_map · orçamento 350 tok",
+              "extractors.py · 8 adaptadores",
+              "extract",
+              "index",
+              "rank",
+              "≤350",
+              "tok",
+            ],
+          },
+        },
+      ],
     },
     boot: {
       label: "Inicializando",
@@ -183,7 +254,7 @@ export const heroStrings: Record<Locale, HeroStrings> = {
         { tag: "ok", text: `rag lexical · ${MAP_RECORD_COUNT} registros · 9 tipos` },
         { tag: "ok", text: "orçamento de evidência · 350 tokens por consulta" },
         { tag: "info", text: "benchmark · 18 cenários · ≈67× menos tokens estimados vs. busca ingênua" },
-        { tag: "run", text: "renderizando grafo" },
+        { tag: "run", text: "montando pilha arquitetural" },
       ],
       ready: "pronto.",
     },
@@ -207,55 +278,106 @@ export const heroStrings: Record<Locale, HeroStrings> = {
     ctaTerminalHint: "Shortcut: the ` key",
     ctaContact: "Contact",
     scroll: "Scroll to the case studies",
-    graphCaption: "A real graph of Foco's code.",
-    graphHint: "Drag to rotate · click a node to query it · scroll over the graph to zoom in",
-    graphHintTouch: "Drag to rotate · tap a node · pinch to zoom",
-    graphHintShort: "Drag · click a node · scroll: zoom",
-    graphHintTouchShort: "Pinch: zoom · tap a node",
-    legendLabel: "Record types",
-    legendAction: "Light up the {kind} nodes",
-    kinds: {
-      symbols: "symbols",
-      route: "routes",
-      fact: "facts",
-      dependency: "dependencies",
-      domain: "domains",
-      doc: "docs",
-      script: "scripts",
-      section: "sections",
-      env: "env",
-    },
-    nodeQuery: "query",
-    tooltipClick: "click: query",
-    litStatus: "nodes lit: {n}",
-    litClear: "Clear highlight",
-    legendMore: "Show the other 5 record types",
-    legendMoreShort: "+{n} types",
-    legendFilter: "filter",
-    explore: {
-      open: "Explore",
-      openLabel: "Explore the graph full screen",
-      title: "Code map graph",
-      subtitle: "{n} real records, colored by type",
-      close: "Close",
-      zoomIn: "Zoom in",
-      zoomOut: "Zoom out",
-      pauseMotion: "Pause the graph's motion",
-      reset: "Reset the view",
-      zoomLevel: "Zoom level",
-      searchLabel: "Search nodes by name or path",
-      searchPlaceholder: "find a node: route, symbol, file…",
-      searchCount: "{n} nodes lit",
-      searchNone: "no node by that name",
-      searchResults: "Results: ↑/↓ to pick, Enter to fly to the node",
-      searchMore: "+{n} more lit in the graph",
-      help: "Scroll: zoom at the pointer · Drag: rotate · Shift + drag: pan · Double-click: zoom in · Click a node: query it",
-      helpTouch: "Pinch: zoom · Drag: rotate · Tap a node: query it",
-      wheelHint: "Rest the pointer on the graph and scroll: zoom",
-      zoomMaxed: "max",
-      wheelActive: "Scroll to zoom at the pointer · zoom all the way out to keep scrolling",
-      pinchHint: "Pinch: zoom",
-      nudge: "Rest the pointer on the graph (or click it) and the wheel zooms. Trackpad pinch works too.",
+    archStack: {
+      ariaLabel: "Architectural stack of the team's AI ecosystem: Agents, MCP Servers, Memory Bank, and RAG Pipeline",
+      tagsLabel: "Architecture layers",
+      layerAria: "{name}: {summary}. Tools: {tools}. Activating runs “{cmd}” in the terminal.",
+      hint: "click a layer",
+      hintTouch: "tap a layer",
+      inspectHint: "click runs {cmd} ↵",
+      inspectHintTouch: "tap again to run {cmd}",
+      statusIdle: "at rest",
+      statusInspect: "inspecting {index}",
+      statusLit: "active flow: {name} → {cmd}",
+      statusQuery: "active flow: map query → RAG",
+      clear: "clear flow",
+      pause: "pause",
+      play: "animate",
+      pauseLabel: "Pause the stack animation",
+      playLabel: "Animate the stack",
+      toolsHeading: "Running on this layer",
+      runHint: "click ↵",
+      runHintTouch: "tap again",
+      runAria: "Run {cmd} in the terminal",
+      bracket: "query ↓ · context ↑",
+      layers: [
+        {
+          id: "agents",
+          index: "01",
+          name: "Agents",
+          edge: "Multi-Agent System",
+          edgeShort: "Multi-Agent",
+          shortTag: "agents",
+          summary: "7 AI clients, 1 writer per worktree, and a single hook protocol",
+          runtime: "1 writer per worktree · unified hooks",
+          tools: ["Codex", "agy", "opencode", "omp", "Claude Code", "OpenClaude", "Hermes"],
+          command: "agents",
+          plate: {
+            title: "L01 · AGENT MESH",
+            sub: "orchestration · 1 writer per worktree",
+            labels: ["ORCH", "hooks: 1 protocol · 7 clients", "state"],
+            nodes: ["cdx", "agy", "opc", "omp", "cc", "ocl", "hrm"],
+          },
+        },
+        {
+          id: "mcp",
+          index: "02",
+          name: "MCP Servers",
+          edge: "MCP Servers",
+          shortTag: "mcp",
+          summary: "Read-only stdio server: 4 tools, 7-level hooks, and a sandbox",
+          runtime: "stdio · writes only via receipted staging",
+          tools: ["brief", "show", "rules", "map", "PreToolUse", "bwrap + seccomp"],
+          command: "mcp",
+          plate: {
+            title: "L02 · MCP SERVERS",
+            sub: "stdio · read-only · sandbox",
+            labels: ["STDIO BUS · READ-ONLY", "SANDBOX · bwrap + seccomp", "PreToolUse → hooks · 7 levels", "staging · receipt"],
+          },
+        },
+        {
+          id: "memory",
+          index: "03",
+          name: "Memory Bank",
+          edge: "Memory Bank",
+          shortTag: "memory",
+          summary: "Versioned Markdown notes, SQLite FTS5 search, per-session staging",
+          runtime: "Team Memory · duplicate check",
+          tools: ["SQLite FTS5", "7 types · 4 states", "session staging", "daily MR", "living docs"],
+          command: "memory",
+          plate: {
+            title: "L03 · MEMORY BANK",
+            sub: "team memory · fts5 · staging",
+            labels: ["NOTES.md · 7 types · 4 states", "STAGING / SESSION", "→ daily MR · dedup", "SQLite FTS5 · index", "FTS5"],
+          },
+        },
+        {
+          id: "rag",
+          index: "04",
+          name: "RAG Pipeline",
+          edge: "RAG Pipeline",
+          shortTag: "rag",
+          summary: "Deterministic lexical ranking of the code map, ≤ 350 tokens",
+          runtime: "8 stack adapters · ≈67× fewer tokens",
+          tools: ["extractors.py", "MAP_INDEX.tsv", "query_map ≤ 350 tok", "8 adapters", "benchmark ≈67×"],
+          command: "query rag",
+          plate: {
+            title: "L04 · RAG PIPELINE",
+            sub: "lexical rank · ≤ 350 tok",
+            labels: [
+              "MAP_INDEX.tsv · lexical rank",
+              "top-k",
+              "query_map · 350-token budget",
+              "extractors.py · 8 adapters",
+              "extract",
+              "index",
+              "rank",
+              "≤350",
+              "tok",
+            ],
+          },
+        },
+      ],
     },
     boot: {
       label: "Booting",
@@ -265,7 +387,7 @@ export const heroStrings: Record<Locale, HeroStrings> = {
         { tag: "ok", text: `lexical rag · ${MAP_RECORD_COUNT} records · 9 types` },
         { tag: "ok", text: "evidence budget · 350 tokens per query" },
         { tag: "info", text: "benchmark · 18 scenarios · ≈67× fewer estimated tokens vs. a naive baseline" },
-        { tag: "run", text: "rendering graph" },
+        { tag: "run", text: "building architectural stack" },
       ],
       ready: "ready.",
     },
