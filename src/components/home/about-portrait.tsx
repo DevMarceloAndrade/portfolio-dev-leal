@@ -18,6 +18,8 @@ type Strings = HomeUiStrings["about"];
  *
  * Duas imagens do mesmo tamanho, casadas pixel a pixel (scripts/about/build-portrait.mjs):
  * a foto embaixo, sempre inteira, e a planta técnica por cima, recortada por máscara CSS.
+ * As duas vêm recortadas no contorno da pessoa (alfa): fora dela não há cenário, só a folha
+ * (grade de 0,25 unidade, eixo e linhas de construção dos níveis, no CSS do .box).
  * O estado de repouso é a máscara vazia: a foto real, intacta (é também o HTML do servidor,
  * então sem JS e com movimento reduzido a foto vem direto). Nada filtra a foto.
  *
@@ -30,10 +32,12 @@ type Strings = HomeUiStrings["about"];
  *   metade, e o boot já saiu, uma linha desce revelando a foto. Uma foto já vista nunca vira
  *   planta sozinha. Link direto para a seção sempre varre (a folha é o destino).
  * - Alça: a linha também é um slider vertical na régua da esquerda (arrastar, setas, Home/End).
- *   Ao soltar um toque, a linha assenta na ponta mais próxima; com mouse, a menos de 15% dela.
+ *   Ao soltar, a linha fica onde foi solta; só assenta numa ponta se soltar perto dela (25% no
+ *   toque, que mira menos, e 15% no mouse).
  * - Botões Planta / Foto: levam a linha ao topo ou ao pé (animado; instantâneo com movimento
  *   reduzido).
- * - Lente: com mouse e a foto inteira, um quadrado sob o cursor mostra a planta por baixo.
+ * - Lente: com mouse e a foto inteira, um quadrado sob o cursor mostra a planta por baixo. A
+ *   etiqueta das coordenadas troca de lado na metade direita, para não sair da folha.
  * - Repouso: quando a folha sai da tela, uma posição escolhida (planta, meio) volta à foto.
  *
  * Por quadro só se escrevem variáveis CSS e atributos (sem render do React), e tudo o que se
@@ -49,13 +53,22 @@ const ARM_MAX = 0.2;
 /** Rolagem parada há SETTLE_MS com pelo menos isto da folha à vista: a varredura começa. */
 const SETTLE_AT = 0.35;
 const SETTLE_MS = 650;
+/** Distância (fração da altura) em que a cota viva esmaece o rótulo fixo de um nível. */
+const NEAR = 0.045;
 const LENS = 0.36; // lado da lente, em fração da largura (about.module.css: .lens)
 
 const WIDTHS = [480, 800, 1120] as const;
 const srcSet = (name: string, ext: string) => WIDTHS.map((w) => `/about/${name}-${w}.${ext} ${w}w`).join(", ");
-/** Largura do retrato na página (about.module.css: coluna da folha menos réguas e respiros). */
+/** Largura do retrato na página (about.module.css: coluna da folha menos réguas e respiros,
+ *  9,75 rem). De 640 a 1023 a folha sai da altura da tela, (100svh − 27 rem) × 0,8 + 50 px, com
+ *  piso de 26 rem: o retrato é isso menos 9,75 rem (aqui em vh, que o sizes entende).
+ *  De 1024 para cima a folha também tem teto pela altura (max-height 860: --sheet-w,
+ *  (100svh − header − 3,25 rem) × 0,8 + 3 rem), que dá 80vh − 13,15 rem de retrato. Pela
+ *  largura: de 1280 para cima o container fecha a folha em ~27 rem de retrato; de 1024 a 1279 a
+ *  folha é meia coluna, 50vw − 13,375 rem. Medido no next start: 1024×768 → 300 px, 1280×720 →
+ *  364, 1366×768 → 403, 1440×900 → 430 (o sizes erra por menos de 2 px). */
 const SIZES =
-  "(min-width: 1440px) 28rem, (min-width: 1024px) calc(46vw - 7rem), (min-width: 640px) min(calc(100vw - 15rem), 32rem), calc(100vw - 7.5rem)";
+  "(min-width: 1280px) min(27rem, calc(80vh - 13.15rem)), (min-width: 1024px) min(calc(50vw - 13.375rem), calc(80vh - 13.15rem)), (min-width: 640px) min(calc(100vw - 15rem), max(16.25rem, calc(80vh - 31.35rem + 50px)), 32rem), calc(100vw - 7.5rem)";
 
 /** Suave nas duas pontas, mais rápida no meio: a linha "pega" e "pousa". */
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) * (-2 * t + 2) * (-2 * t + 2)) / 2);
@@ -168,16 +181,22 @@ export function AboutPortrait({ strings: s, alt, planNote }: { strings: Strings;
       root.toggleAttribute("data-anim", between && anim.current !== null);
       levelRefs.current.forEach((el, i) => {
         if (!el) return;
-        const lit = v >= s.levels[i]!.y;
+        const y = s.levels[i]!.y;
+        const lit = v >= y;
         if (el.hasAttribute("data-lit") !== lit) el.toggleAttribute("data-lit", lit);
+        // a cota viva perto de um nível: o rótulo fixo esmaece para os dois não se embolarem
+        const near = between && Math.abs(v - y) < NEAR;
+        if (el.hasAttribute("data-near") !== near) el.toggleAttribute("data-near", near);
       });
       const h = handleRef.current;
       if (h) {
         h.setAttribute("aria-valuenow", String(100 - pct));
         h.setAttribute("aria-valuetext", s.scanValue.replace("{n}", String(100 - pct)));
       }
+      // a cota da linha (5.00 no topo, 0.00 no pé): a régua e o carimbo mostram o mesmo número
+      const cota = (5 * (1 - v)).toFixed(2);
       const cur = cursorRef.current;
-      if (cur) cur.textContent = (5 * (1 - v)).toFixed(2);
+      if (cur) cur.textContent = cota;
       const st = statusRef.current;
       if (st)
         st.textContent = !between
@@ -187,7 +206,7 @@ export function AboutPortrait({ strings: s, alt, planNote }: { strings: Strings;
               : s.status.plan
             : s.status.photo
           : anim.current
-            ? s.status.scanning.replace("{n}", String(pct).padStart(2, "0"))
+            ? s.status.scanning.replace("{n}", cota)
             : s.status.manual.replace("{n}", String(100 - pct).padStart(2, "0"));
       const m: Mode = v <= 0.001 ? (armed ? "armed" : "plan") : v >= 0.999 ? "photo" : "between";
       setMode((old) => (old === m ? old : m));
@@ -473,9 +492,9 @@ export function AboutPortrait({ strings: s, alt, planNote }: { strings: Strings;
     dragging.current = false;
     rootRef.current?.removeAttribute("data-drag");
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    // O toque assenta na ponta mais próxima (o rosto nunca fica meio em traço sem querer); o
-    // mouse, que mira com precisão, só a menos de 15% de uma ponta.
-    const edge = e.pointerType === "mouse" ? 0.15 : 0.5;
+    // Perto de uma ponta, assenta nela; no meio, a posição escolhida fica (o carimbo mostra a
+    // parte em planta). O toque, que mira menos, pega a ponta de mais longe que o mouse.
+    const edge = e.pointerType === "mouse" ? 0.15 : 0.25;
     if (p.current >= 1 - edge) run(1, 260 * (1 - p.current) + 120);
     else if (p.current <= edge) run(0, 260 * p.current + 120);
   };
@@ -517,7 +536,11 @@ export function AboutPortrait({ strings: s, alt, planNote }: { strings: Strings;
     if (!root.hasAttribute("data-lens")) root.setAttribute("data-touched", "");
     root.setAttribute("data-lens", "");
     const tag = lensTagRef.current;
-    if (tag) tag.textContent = `${s.lens} · x ${(x / r.width).toFixed(2)} y ${(y / r.height).toFixed(2)}`;
+    if (tag) {
+      tag.textContent = `${s.lens} · x ${(x / r.width).toFixed(2)} y ${(y / r.height).toFixed(2)}`;
+      // na metade direita a etiqueta encosta no canto direito da lente (cresce para dentro da folha)
+      tag.toggleAttribute("data-end", x > r.width / 2);
+    }
   };
   const onBoxLeave = () => rootRef.current?.removeAttribute("data-lens");
 
@@ -531,7 +554,7 @@ export function AboutPortrait({ strings: s, alt, planNote }: { strings: Strings;
   };
 
   return (
-    <div ref={rootRef} className={styles.sheet} data-state={mode} style={{ "--p": 1 } as CSSProperties}>
+    <div ref={rootRef} className={styles.sheet} data-state={mode} data-planon={planOn || undefined} style={{ "--p": 1 } as CSSProperties}>
       {/* marcas de registro nos quatro cantos da folha */}
       {(["tl", "tr", "bl", "br"] as const).map((k) => (
         <span key={k} className={styles.reg} data-at={k} aria-hidden="true" />
@@ -546,9 +569,22 @@ export function AboutPortrait({ strings: s, alt, planNote }: { strings: Strings;
           (a posição na folha é do grid-area) */}
       <figure className={styles.figure}>
         <div ref={boxRef} className={styles.box} onPointerEnter={onBoxEnter} onPointerMove={onBoxMove} onPointerLeave={onBoxLeave}>
+          {/* o fundo é a própria folha (grade no .box): por baixo da pessoa recortada, o eixo
+              da cabeça e as linhas de construção dos níveis da régua, que ela encobre */}
+          <div className={styles.guides} aria-hidden="true">
+            <span className={styles.axis} />
+            {s.levels.map((l) => (
+              <span key={l.label} className={styles.guide} style={{ "--y": l.y } as CSSProperties} />
+            ))}
+          </div>
           <Picture name="retrato" alt={alt} className={styles.photo} lazy />
           {planOn ? <Picture name="retrato-planta" alt="" className={styles.plan} imgRef={planImg} lazy={false} /> : null}
-          {/* a linha de varredura, com a faixa que acende a planta à frente e revela a foto atrás */}
+          {/* o brilho da varredura (ciano atrás da linha, a foto revelando; lima à frente, a planta
+              acendendo) cai só sobre a pessoa: a camada tem a máscara do recorte. A linha, não:
+              ela atravessa a folha inteira, casada com a alça da régua. */}
+          <div className={styles.glow} aria-hidden="true">
+            <span className={styles.glowBand} />
+          </div>
           <div className={styles.scan} aria-hidden="true">
             <span className={styles.scanLine} />
           </div>
@@ -640,8 +676,18 @@ export function AboutPortrait({ strings: s, alt, planNote }: { strings: Strings;
       {/* dica visível, depois da varredura e até a primeira interação (o leitor de tela tem a
           descrição da alça) */}
       <p className={styles.hint} aria-hidden="true">
-        <span data-for="pointer">{s.hint.pointer}</span>
-        <span data-for="touch">{s.hint.touch}</span>
+        <span data-for="pointer" data-len="long">
+          {s.hint.pointer}
+        </span>
+        <span data-for="touch" data-len="long">
+          {s.hint.touch}
+        </span>
+        <span data-for="pointer" data-len="short">
+          {s.hint.pointerShort}
+        </span>
+        <span data-for="touch" data-len="short">
+          {s.hint.touchShort}
+        </span>
       </p>
     </div>
   );

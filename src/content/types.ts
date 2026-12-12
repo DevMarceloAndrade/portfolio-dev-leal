@@ -383,8 +383,9 @@ export interface AboutContent {
   heading: SectionHeading;
   /** Uma frase, logo abaixo do título. */
   lead: string;
-  /** Linhas da ficha: rótulo curto em mono + uma frase. Só fatos já ditos no site; o detalhe
-   *  (números, nomes) fica no link, para não repetir o hero. */
+  /** Linhas da ficha: rótulo curto em mono + uma ou duas frases sobre como ele trabalha e pensa.
+   *  Só o que o site já sustenta; a prova (números, nomes) fica no link, para não repetir o hero
+   *  nem as seções seguintes. */
   facts: { id: string; label: string; text: string; link?: { label: string; case?: CaseId; section?: HomeSectionId } }[];
   /** Texto alternativo da foto (o que se vê nela). */
   photoAlt: string;

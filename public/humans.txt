@@ -1,7 +1,7 @@
 /* TEAM */
 Autor / Author: Marcelo Leal
 Função / Role: Desenvolvedor full stack / Full-stack developer
-Contato / Contact: https://marceloandradedev.vercel.app/#contato
+Contato / Contact: https://devmarceloandrade.com.br/#contato
 LinkedIn: https://www.linkedin.com/in/dev-marcelo-leal/
 GitHub: https://github.com/DevMarceloAndrade
 

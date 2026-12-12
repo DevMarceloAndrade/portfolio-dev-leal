@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 // A barra da Vercel (vercel.live + pusher) só existe nos previews: em produção a CSP não a libera.
-const isProdDeploy = process.env.VERCEL_ENV === "production";
+// SITE_ENV=production vem da imagem Docker (deploy/), que serve o site no servidor próprio.
+const isProdDeploy = process.env.VERCEL_ENV === "production" || process.env.SITE_ENV === "production";
 
 /*
  * Content-Security-Policy estática, sem nonce (guia do Next 16:
@@ -74,6 +75,8 @@ const publicAssetCache = { key: "Cache-Control", value: "public, max-age=86400, 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Na imagem Docker (NEXT_OUTPUT=standalone) o build gera um server.js com só o necessário.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   images: {
     // 480: o celular da vitrine (≈14rem em 2×) não precisa baixar a versão de 640.
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 480],

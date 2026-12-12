@@ -60,7 +60,8 @@ export type HomeUiStrings = {
   about: {
     /** Carimbo da prancha: folha e nome (a folha 00 é o hero). */
     sheet: [string, string];
-    /** Estado da folha, no carimbo (decorativo): {n} = % já varrido. */
+    /** Estado da folha, no carimbo (decorativo). Em scanning, {n} = cota da linha na régua
+     *  (5.00 no topo, 0.00 no pé), o mesmo número da cota viva. */
     status: {
       plan: string;
       scanning: string;
@@ -81,14 +82,19 @@ export type HomeUiStrings = {
     /** Descrição curta da alça para o leitor de tela (teclas). */
     scanHint: string;
     /** Dica visível sob o carimbo, depois da varredura e até a primeira interação: com mouse
-     *  (lente e alça) e com toque (alça). */
-    hint: { pointer: string; touch: string };
+     *  (lente e alça) e com toque (alça). As versões curtas valem abaixo de 1280 px, onde a folha
+     *  é estreita e a longa quebrava em duas linhas. */
+    hint: { pointer: string; touch: string; pointerShort: string; touchShort: string };
     lens: string;
-    /** Cotas: largura do retrato e as marcas da régua de níveis (y de 0 no topo a 1 no pé). */
+    /** Cotas: largura do retrato e as marcas da régua de níveis (y de 0 no topo a 1 no pé), nas
+     *  alturas da própria pessoa recortada, medidas no original e levadas ao recorte 4:5 de
+     *  scripts/about/build-portrait.mjs ((y − 120) ÷ 1884): topo do cabelo (343), meio das pupilas
+     *  (845; a cabeça é inclinada: entre 808 e 860), pé da barba (1306) e ponta dos ombros (1522),
+     *  onde o contorno deixa de abrir. Cada uma tem uma linha de construção no retrato. */
     width: string;
     levels: { y: number; label: string }[];
-    stackLabel: string;
-    actions: { work: string; terminal: string; contact: string };
+    /** Saídas da seção: a trajetória completa (o hero já leva aos projetos), whoami e contato. */
+    actions: { trajectory: string; terminal: string; contact: string };
   };
 };
 
@@ -139,24 +145,28 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
     contact: { consoleTitle: "~/contato · nova mensagem", directTitle: "Direto" },
     about: {
       sheet: ["fl. 01 / 08", "retrato"],
-      status: { plan: "planta", scanning: "varrendo {n}%", photo: "foto", manual: "planta {n}%", ready: "pronto" },
+      status: { plan: "planta", scanning: "varrendo {n}", photo: "foto", manual: "planta {n}%", ready: "pronto" },
       modeGroup: "Ver o retrato como",
       plan: "Planta",
       photo: "Foto",
       scanLabel: "Linha de varredura: quanto do retrato fica em planta",
       scanValue: "{n}% em planta",
       scanHint: "Setas sobem e descem a linha; Home: planta inteira; End: foto inteira.",
-      hint: { pointer: "passe o mouse no retrato para ver a planta, ou arraste a alça ▸", touch: "arraste a alça ▸ da régua para ver a planta" },
+      hint: {
+        pointer: "passe o mouse no retrato para ver a planta, ou arraste a alça ▸",
+        touch: "arraste a alça ▸ da régua para ver a planta",
+        pointerShort: "mouse ou alça ▸ mostram a planta",
+        touchShort: "arraste a alça ▸ para ver a planta",
+      },
       lens: "planta",
       width: "4.00",
       levels: [
-        { y: 0.13, label: "plantas" },
-        { y: 0.4, label: "retrato" },
-        { y: 0.6, label: "código" },
-        { y: 0.9, label: "bancada" },
+        { y: 0.118, label: "topo" },
+        { y: 0.385, label: "olhos" },
+        { y: 0.630, label: "queixo" },
+        { y: 0.744, label: "ombros" },
       ],
-      stackLabel: "stack",
-      actions: { work: "Ver projetos", terminal: "rodar whoami", contact: "Contato" },
+      actions: { trajectory: "Trajetória completa", terminal: "rodar whoami", contact: "Contato" },
     },
   },
   en: {
@@ -205,24 +215,28 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
     contact: { consoleTitle: "~/contact · new message", directTitle: "Direct" },
     about: {
       sheet: ["sh. 01 / 08", "portrait"],
-      status: { plan: "drawing", scanning: "scanning {n}%", photo: "photo", manual: "drawing {n}%", ready: "ready" },
+      status: { plan: "drawing", scanning: "scanning {n}", photo: "photo", manual: "drawing {n}%", ready: "ready" },
       modeGroup: "Show the portrait as",
       plan: "Drawing",
       photo: "Photo",
       scanLabel: "Scan line: how much of the portrait stays a drawing",
       scanValue: "{n}% drawing",
       scanHint: "Arrow keys move the line; Home: full drawing; End: full photo.",
-      hint: { pointer: "hover the portrait to see the drawing, or drag the ▸ handle", touch: "drag the ▸ handle on the ruler to see the drawing" },
+      hint: {
+        pointer: "hover the portrait to see the drawing, or drag the ▸ handle",
+        touch: "drag the ▸ handle on the ruler to see the drawing",
+        pointerShort: "hover or drag ▸ to see the drawing",
+        touchShort: "drag the ▸ handle to see the drawing",
+      },
       lens: "drawing",
       width: "4.00",
       levels: [
-        { y: 0.13, label: "drawings" },
-        { y: 0.4, label: "portrait" },
-        { y: 0.6, label: "code" },
-        { y: 0.9, label: "desk" },
+        { y: 0.118, label: "crown" },
+        { y: 0.385, label: "eyes" },
+        { y: 0.630, label: "chin" },
+        { y: 0.744, label: "shoulder" },
       ],
-      stackLabel: "stack",
-      actions: { work: "See projects", terminal: "run whoami", contact: "Contact" },
+      actions: { trajectory: "Full background", terminal: "run whoami", contact: "Contact" },
     },
   },
 };

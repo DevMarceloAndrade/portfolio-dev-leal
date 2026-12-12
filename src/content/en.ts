@@ -28,7 +28,7 @@ export const en: SiteContent = {
   },
   site: {
     name: "Marcelo Leal",
-    url: "https://marceloandradedev.vercel.app",
+    url: "https://devmarceloandrade.com.br",
     author: "Marcelo Leal",
   },
   meta: {
@@ -104,34 +104,28 @@ export const en: SiteContent = {
       heading: {
         id: "sobre",
         label: "§ 1 · About",
-        title: "Full‑stack developer at SGA since 2026. I built the AI ecosystem my team uses.",
-        highlight: "I built the AI ecosystem my team uses.",
+        title: "I studied from the interface to the server. Since 2026, I've been building software on a team.",
+        highlight: "Since 2026, I've been building software on a team.",
       },
-      lead: "I work across several teams and projects, with Jira, Git and code review. Before that, from 2023 to 2025, I studied front end, back end with Node and NestJS, Java and Spring Boot.",
+      lead: "Front end, back end and, finally, Java and Spring Boot, studied from 2023 to 2025.",
       facts: [
         {
-          id: "criei",
-          label: "built",
-          text: "Memory Bank and the RAG Pipeline, served over MCP: the technical memory and code maps the agents check before opening files.",
-          link: { label: "ecosystem case study", case: "community-memory" },
-        },
-        {
-          id: "metodo",
-          label: "method",
-          text: "One AI agent implements, another reviews; only code that passes lint, tests and build gets in.",
+          id: "trabalho",
+          label: "how I work",
+          text: "I write the acceptance criteria before I code, and nothing reaches the merge without review.",
           link: { label: "the method", section: "metodo" },
         },
         {
-          id: "entreguei",
-          label: "shipped",
-          text: "Six applications for Foco Contabilidade as the sole developer: API, web, Android and desktop. In staging.",
-          link: { label: "Foco case study", case: "foco-contabilidade" },
+          id: "penso",
+          label: "how I think",
+          text: "Measure before claiming: every number in the case studies comes with its measurement method.",
+          link: { label: "the case studies", section: "trabalho" },
         },
       ],
       photoAlt:
-        "Photo of Marcelo Leal smiling, in a black T-shirt, in a dark studio: behind him, a monitor with code and isometric technical drawings pinned to the wall.",
+        "Photo of Marcelo Leal smiling, with a beard and a black T-shirt, cut out from its background and set on the sheet's grid.",
       planNote:
-        "The portrait has two matched layers: the real photo and a technical drawing in cyan line work. The ruler handle and the Drawing and Photo buttons switch between them.",
+        "The portrait has two matched layers, cut along the person's outline and set on the sheet's grid: the real photo and a technical drawing in cyan line work. The ruler handle and the Drawing and Photo buttons switch between them.",
     },
 
     work: {
@@ -445,7 +439,7 @@ export const en: SiteContent = {
           title: "Plan",
           rule: "Acceptance criteria exist before the first line of code.",
           body:
-            "I own the master plan: milestones, architecture decisions and acceptance criteria. The agent gets the criteria ready-made, and anything with legal, financial or release risk stays my call.",
+            "I own the master plan: milestones, architecture decisions and acceptance criteria. The agent gets the criteria ready-made and makes no call that carries legal, financial or release risk.",
           artifact: "PLANO-*.md",
           role: "owner",
           agents: ["me"],
@@ -552,7 +546,6 @@ export const en: SiteContent = {
             "Full stack across several teams and projects. Along the way, I built the AI ecosystem the team uses to develop.",
           points: [
             "I work with several coding agents; all 7 and how each one plugs into the team are in the Method section.",
-            "Team routine: Jira for tasks, Git with branches, and code review.",
           ],
           projects: {
             title: "What I built for the team",

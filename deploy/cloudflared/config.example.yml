@@ -1,0 +1,15 @@
+# Copiado para ~/portfolio/cloudflared/config.yml no servidor (fora do Git), com o id real
+# do túnel "portfolio". O <id>.json de credenciais e o cert.pem ficam só lá.
+tunnel: <TUNNEL_ID>
+credentials-file: /etc/cloudflared/<TUNNEL_ID>.json
+no-autoupdate: true
+ingress:
+  - hostname: devmarceloandrade.com.br
+    service: http://localhost:3140
+    originRequest:
+      connectTimeout: 10s
+  - hostname: www.devmarceloandrade.com.br
+    service: http://localhost:3140
+    originRequest:
+      connectTimeout: 10s
+  - service: http_status:404

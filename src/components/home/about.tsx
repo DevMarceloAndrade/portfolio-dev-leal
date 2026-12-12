@@ -1,5 +1,4 @@
 import { content } from "@/content";
-import { heroStrings } from "@/content/hero";
 import { homeUi } from "@/content/home-ui";
 import { getPath, sectionHref, type Locale } from "@/lib/i18n";
 import { Glyph } from "@/components/icons";
@@ -12,13 +11,18 @@ import styles from "./about.module.css";
 /**
  * § 1 Quem sou, logo depois do hero: "da planta ao real". À esquerda, a folha 01 da prancha
  * (o retrato entra como planta técnica e uma linha de varredura revela a foto; depois a lente e
- * os botões mostram a planta por baixo). À direita, a ficha curta para quem recruta: título
- * (trajetória: estudo → cargo, o que o hero não diz), uma frase (rotina e base) e três linhas
- * curtas com link para o detalhe (sem repetir os números do hero), mais a stack do hero e três
- * saídas (estudos, whoami, contato). Tudo tirado do que o site já diz.
+ * os botões mostram a planta por baixo). À direita, quem ele é, não o que faz (isso é o hero):
+ * no título, o caminho (da tela à API, depois o time); na frase, as fases do estudo, em ordem;
+ * na ficha, como trabalha (resume, com outras palavras, a regra da etapa Plano do Método e linka
+ * para ela) e como pensa (o princípio de medir, com link para os estudos de caso, onde cada
+ * número diz como foi medido; o hero não entra nessa frase). Nada de frase, número ou lista do
+ * hero aqui, nem frases inteiras do Método ou da Trajetória. Saídas: trajetória completa (botão), whoami e
+ * contato (links de texto: o hero já tem o botão do terminal, aqui ele não disputa com o dele).
  *
- * Abaixo de 1024 a ordem é título → frase → folha → ficha: cargo, empregador e rotina vêm antes
- * do retrato, que ocupa quase uma tela no celular.
+ * A partir de 1024 a coluna de texto ocupa a altura da folha e as saídas vão para o pé dela: as
+ * duas colunas fecham juntas qualquer que seja o tamanho do texto (PT ou EN).
+ * De 640 a 1023 a ordem é título → frase → folha → ficha; abaixo de 640 a folha sobe para logo
+ * depois do título, para o retrato entrar na primeira tela do celular.
  *
  * Componente do servidor; só o retrato (about-portrait.tsx) vai ao cliente.
  */
@@ -28,7 +32,6 @@ export function AboutSection({ lang }: { lang: Locale }) {
   const ui = homeUi[lang].about;
   const anchor = c.sectionAnchors.sobre;
   const titleId = `${anchor}-titulo`;
-  const stack = heroStrings[lang].stack;
 
   return (
     // a região leva o nome curto do menu e da paleta ("Quem sou"), não o título longo
@@ -73,33 +76,12 @@ export function AboutSection({ lang }: { lang: Locale }) {
             ))}
           </Reveal>
 
-          {/* cada item leva o separador colado (sem quebra entre os dois): a linha nunca
-              começa com "·" */}
-          <p className={styles.stack}>
-            <span className={styles.stackLabel}>{ui.stackLabel}:</span>{" "}
-            {stack.map((t, i) => (
-              <span key={t}>
-                <span className={styles.stackItem}>
-                  {t}
-                  {i < stack.length - 1 ? (
-                    <>
-                      <span className="sr-only">,</span>
-                      <span aria-hidden="true" className={styles.stackSep}>
-                        {" ·"}
-                      </span>
-                    </>
-                  ) : null}
-                </span>{" "}
-              </span>
-            ))}
-          </p>
-
           <div className={styles.actions}>
-            <a href={sectionHref(lang, c.sectionAnchors.trabalho)} className="btn btn-secondary">
-              {ui.actions.work}
+            <a href={sectionHref(lang, c.sectionAnchors.trajetoria)} className="btn btn-secondary">
+              {ui.actions.trajectory}
               <Glyph dir="down" />
             </a>
-            <RunCommandButton cmd="whoami" label={ui.actions.terminal} className="btn btn-terminal" />
+            <RunCommandButton cmd="whoami" label={ui.actions.terminal} className={`btn-link ${styles.termLink}`} />
             <a href={sectionHref(lang, c.sectionAnchors.contato)} className="btn-link" data-contact="">
               {ui.actions.contact}
               <Glyph dir="right" />

@@ -8,15 +8,15 @@ Cada estudo de caso traz problema, arquitetura, decisões no formato ADR e núme
 
 ## Estudos de caso (PT)
 
-- [Ecossistema de IA do time: memória, mapas e sete agentes](https://marceloandradedev.vercel.app/trabalho/ecossistema-de-ia): memória versionada em Git, hooks que decidem quem escreve, mapas de código e um MCP para 7 agentes.
-- [Foco Contabilidade: seis aplicações com agentes de IA](https://marceloandradedev.vercel.app/trabalho/foco-contabilidade): API NestJS, painel e portal em Next.js, dois apps Android e um desktop Electron, por um desenvolvedor com agentes de IA. Em homologação.
-- [Mapa de Projeto: um RAG lexical para agentes de código](https://marceloandradedev.vercel.app/trabalho/mapa-de-projeto): uma linha por fato do repositório e consultas de até 350 tokens; em 18 cenários, ≈67× menos tokens estimados que uma linha de base ingênua sem mapa.
+- [Ecossistema de IA do time: memória, mapas e sete agentes](https://devmarceloandrade.com.br/trabalho/ecossistema-de-ia): memória versionada em Git, hooks que decidem quem escreve, mapas de código e um MCP para 7 agentes.
+- [Foco Contabilidade: seis aplicações com agentes de IA](https://devmarceloandrade.com.br/trabalho/foco-contabilidade): API NestJS, painel e portal em Next.js, dois apps Android e um desktop Electron, por um desenvolvedor com agentes de IA. Em homologação.
+- [Mapa de Projeto: um RAG lexical para agentes de código](https://devmarceloandrade.com.br/trabalho/mapa-de-projeto): uma linha por fato do repositório e consultas de até 350 tokens; em 18 cenários, ≈67× menos tokens estimados que uma linha de base ingênua sem mapa.
 
 ## Case studies (EN)
 
-- [A team AI ecosystem: memory, code maps and seven agents](https://marceloandradedev.vercel.app/en/work/team-ai-ecosystem)
-- [Foco Contabilidade: six apps built with AI agents](https://marceloandradedev.vercel.app/en/work/foco-contabilidade)
-- [Project Map: lexical RAG for coding agents](https://marceloandradedev.vercel.app/en/work/project-map)
+- [A team AI ecosystem: memory, code maps and seven agents](https://devmarceloandrade.com.br/en/work/team-ai-ecosystem)
+- [Foco Contabilidade: six apps built with AI agents](https://devmarceloandrade.com.br/en/work/foco-contabilidade)
+- [Project Map: lexical RAG for coding agents](https://devmarceloandrade.com.br/en/work/project-map)
 
 ## Stack
 
@@ -27,12 +27,12 @@ Cada estudo de caso traz problema, arquitetura, decisões no formato ADR e núme
 
 ## Contato / Contact
 
-- [Formulário de contato / contact form](https://marceloandradedev.vercel.app/#contato)
+- [Formulário de contato / contact form](https://devmarceloandrade.com.br/#contato)
 - [LinkedIn](https://www.linkedin.com/in/dev-marcelo-leal/)
 - [GitHub](https://github.com/DevMarceloAndrade)
 
 ## Optional
 
-- [Sitemap](https://marceloandradedev.vercel.app/sitemap.xml)
-- [Termos de uso](https://marceloandradedev.vercel.app/termos)
-- [Privacidade](https://marceloandradedev.vercel.app/privacidade)
+- [Sitemap](https://devmarceloandrade.com.br/sitemap.xml)
+- [Termos de uso](https://devmarceloandrade.com.br/termos)
+- [Privacidade](https://devmarceloandrade.com.br/privacidade)

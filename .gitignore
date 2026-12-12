@@ -38,3 +38,6 @@ next-env.d.ts
 
 # impeccable
 .impeccable/hook.cache.json
+
+# python
+__pycache__/

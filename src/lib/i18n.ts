@@ -18,7 +18,7 @@ export const locales = ["pt", "en"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "pt";
 
-export const siteUrl = "https://marceloandradedev.vercel.app";
+export const siteUrl = "https://devmarceloandrade.com.br";
 
 /** Valor de `<html lang>` e de `hreflang` por idioma. */
 export const htmlLang: Record<Locale, string> = { pt: "pt-BR", en: "en" };

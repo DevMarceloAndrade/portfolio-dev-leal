@@ -73,11 +73,34 @@
   row-gap: 2.25rem;
 }
 
-/* no celular, a frase (cargo, empregador, rotina) vem logo sob o título, antes da folha */
+/* de 640 a 1023, a frase (o caminho) vem logo sob o título, antes da folha */
 .leadCell {
   grid-area: lead;
   min-width: 0;
   margin-top: -1rem;
+}
+
+/* no celular a folha sobe para logo depois do título: o retrato entra na primeira tela, e a
+   frase passa para baixo dela, junto da ficha */
+@media (max-width: 639.98px) {
+  .grid {
+    grid-template-areas:
+      "head"
+      "sheet"
+      "lead"
+      "body";
+    row-gap: 1.75rem;
+  }
+  .leadCell {
+    margin-top: 0;
+  }
+  .head h2 {
+    font-size: 1.875rem;
+  }
+  /* o row-gap já separa a frase da ficha: a margem dela somava ~50 px de vão */
+  .grid .facts {
+    margin-top: 0;
+  }
 }
 
 .head {
@@ -85,9 +108,10 @@
 }
 
 /* o título fica abaixo do h1 das outras seções: a coluna é estreita e a folha ao lado já é
-   o elemento grande */
+   o elemento grande. Teto de 2,875 rem: de 1440 a 1920 o contêiner tem a mesma largura e o
+   título não passa de três linhas (o pé das duas colunas casa pelo .body, não pela fonte) */
 .head h2 {
-  font-size: clamp(2rem, 1.2rem + 1.9vw, 3rem);
+  font-size: clamp(2rem, 1.2rem + 1.9vw, 2.875rem);
   line-height: 1.06;
 }
 
@@ -102,6 +126,33 @@
   min-width: 0;
 }
 
+/* lado a lado, a coluna de texto ocupa a altura da folha (a linha da ficha é 1fr) e as saídas
+   descem para o pé: a base dos botões cai na base da folha, em PT e em EN. A sobra vai quase
+   toda para as linhas da ficha (mais altas, texto centrado na linha) e só um quarto para o
+   respiro acima dos botões: concentrada ali, ela lia como espaço que faltou preencher (sem
+   max-height: texto mais longo nunca transborda). */
+@media (min-width: 1024px) {
+  .body {
+    display: flex;
+    flex-direction: column;
+  }
+  .body .facts {
+    display: flex;
+    flex: 3 1 auto;
+    flex-direction: column;
+  }
+  .body .fact {
+    flex: 1 1 auto;
+    align-content: center;
+  }
+  .body .actions {
+    flex: 1 1 auto;
+    align-content: flex-end;
+    margin-top: 0;
+    padding-top: 1.5rem;
+  }
+}
+
 @media (min-width: 1024px) {
   .grid {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
@@ -110,7 +161,7 @@
       "sheet head"
       "sheet lead"
       "sheet body";
-    column-gap: clamp(3rem, 5vw, 5.5rem);
+    column-gap: clamp(3rem, 5vw, 4.5rem);
     row-gap: 0;
   }
 
@@ -125,21 +176,71 @@
   }
 }
 
-/* 640–1023: a folha ocupa a largura do texto, centrada (alinhada à esquerda e mais estreita,
-   sobrava uma faixa vazia à direita e o carimbo quebrava em duas linhas) */
+/* 640–1023: a folha fica centrada (alinhada à esquerda e mais estreita, sobrava uma faixa vazia
+   à direita) e a largura sai da altura da tela: título, frase e folha inteira cabem numa tela
+   pela âncora (768×1024: a folha fecha a ~1 rem do pé). A folha mede ≈ 1,25 × (largura − 157 px)
+   + 134 px de altura; 27 rem é o que fica acima dela (header, rótulo, título, frase). */
 @media (min-width: 640px) and (max-width: 1023.98px) {
   .sheetCol {
     width: 100%;
-    max-width: 42rem;
+    max-width: clamp(26rem, calc((100svh - 27rem) * 0.8 + 50px), 42rem);
     margin-inline: auto;
   }
 }
 
-/* 1024–1279: a folha pede um pouco mais da largura, senão o retrato fica com ~300 px */
+/* desktop baixo (1280×720, 1366×768): a largura da folha também sai da altura da tela, para
+   ela caber inteira abaixo do header, com carimbo e botões à vista (a varredura conta com a
+   folha à vista). A folha mede ≈ 1,25 × largura − 4 rem de altura; a coluna dela encolhe junto
+   e a sobra vai para o texto, que fica com menos linhas. */
+@media (min-width: 1024px) and (max-height: 860px) {
+  .grid {
+    --sheet-w: min(38rem, calc((100svh - var(--header-h) - 3.25rem) * 0.8 + 3rem));
+    grid-template-columns: var(--sheet-w) minmax(0, 1fr);
+  }
+  .sheetCol {
+    max-width: var(--sheet-w);
+  }
+}
+
+/* 1024–1279: metade para cada lado (a folha com ~480 px; o texto, com a mesma largura, não
+   desce muito abaixo dela) e o texto um passo menor */
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   .grid {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    column-gap: 2.75rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 2.5rem;
+  }
+  .head h2 {
+    font-size: 2.25rem;
+  }
+  /* .grid na frente: as regras de base do texto vêm mais abaixo no arquivo */
+  .grid .lead {
+    font-size: 1rem;
+  }
+  .grid .fact {
+    grid-template-columns: 7.75rem minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+  .grid .factText {
+    font-size: 0.9375rem;
+  }
+  /* a coluna é estreita e os botões quebram em duas linhas: respiros menores para o pé do
+     texto não passar muito do pé da folha */
+  .grid .fact {
+    padding-block: 0.6rem;
+  }
+  .grid .leadCell {
+    padding-top: 1rem;
+  }
+  /* as três saídas numa linha só (com o botão sozinho em cima, a base do texto ficava torta
+     contra a folha): na coluna de ~457 px, em PT, botão 203 + whoami 136 + Contato 69 + dois
+     vãos de 1,25 rem = 448 px. Para caber, os dois links de texto perdem só o glifo (↵ e →);
+     o sublinhado continua dizendo que são links. */
+  .grid .actions {
+    padding-top: 1rem;
+    gap: 0.5rem 1.25rem;
+  }
+  .grid .actions :global(.btn-link) :global(.btn-glyph) {
+    display: none;
   }
 }
 
@@ -165,9 +266,11 @@
   border-top: 1px solid var(--border);
 }
 
+/* a coluna do rótulo cabe o mais longo numa linha ("› COMO TRABALHO", ~7,4 rem): quebrado em
+   duas, ele desalinhava as linhas da ficha */
 .fact {
   display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
+  grid-template-columns: 7.75rem minmax(0, 1fr);
   column-gap: 1.25rem;
   padding-block: 0.75rem;
   border-bottom: 1px solid var(--border);
@@ -175,6 +278,7 @@
 
 .factLabel {
   padding-top: 0.2rem;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.4;
@@ -229,33 +333,17 @@
   }
 }
 
-.stack {
-  margin-top: 1.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  line-height: 1.7;
-  color: var(--text-2);
-}
-
-.stackLabel {
-  color: var(--text-3);
-}
-
-.stackSep {
-  color: var(--text-3);
-}
-
-/* item e separador juntos, sem quebra: a linha nunca começa com "·" */
-.stackItem {
-  white-space: nowrap;
-}
-
 .actions {
   margin-top: 1.5rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1.25rem;
+}
+
+/* whoami como link de texto (o botão do terminal é o do hero); o prompt fica em lima */
+.termLink svg {
+  color: var(--lime);
 }
 
 /* ------------------------------------------------------------------ a folha 01 */
@@ -365,8 +453,9 @@
   color: rgb(198 210 255 / 0.85);
 }
 
-/* régua da esquerda: a cada 5% um traço curto, a cada 25% um longo; o trecho já varrido
-   (acima da linha) acende em ciano */
+/* régua da esquerda: um traço curto a cada 0,25 unidade (5% da altura) e um longo a cada
+   unidade (20%), as mesmas linhas da grade do retrato; o trecho já varrido (acima da linha)
+   acende em ciano */
 .rulerCol {
   grid-area: ruler;
   position: relative;
@@ -378,7 +467,7 @@
   position: absolute;
   inset: 0 0.35rem 0 0;
   background:
-    repeating-linear-gradient(to bottom, var(--rule-strong) 0 1px, transparent 1px 25%) 100% 0 / 12px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--rule-strong) 0 1px, transparent 1px 20%) 100% 0 / 12px 100% no-repeat,
     repeating-linear-gradient(to bottom, var(--rule) 0 1px, transparent 1px 5%) 100% 0 / 6px 100% no-repeat,
     linear-gradient(var(--rule), var(--rule)) 100% 0 / 1px 100% no-repeat;
 }
@@ -453,14 +542,77 @@
   margin: 0;
 }
 
+/* O fundo do retrato é a folha, não um cenário: a pessoa vem recortada (alfa) e assenta sobre
+   uma grade de desenho. A cota diz 4.00 × 5.00 unidades; a grade fina marca 0,25 (16 × 20
+   quadrados) e a forte, cada unidade (4 × 5), casando com os traços da régua da esquerda.
+   Uma luz ciano baixa atrás da cabeça separa o cabelo escuro do fundo (é luz, não cenário).
+   O fio de baixo é mais forte: a linha de terra onde o busto apoia (nível 0.00 da régua). */
 .box {
+  --grid: rgb(148 163 255 / 0.07);
+  --grid-strong: rgb(148 163 255 / 0.16);
   position: relative;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  background: #090d16;
+  background:
+    radial-gradient(ellipse 58% 40% at 36.5% 32%, rgb(127 233 255 / 0.1), rgb(127 233 255 / 0.03) 60%, transparent 100%),
+    repeating-linear-gradient(to right, var(--grid-strong) 0 1px, transparent 1px 25%),
+    repeating-linear-gradient(to bottom, var(--grid-strong) 0 1px, transparent 1px 20%),
+    repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px 6.25%),
+    repeating-linear-gradient(to bottom, var(--grid) 0 1px, transparent 1px 5%),
+    #080b13;
   outline: 1px solid var(--rule-strong);
   outline-offset: 0;
   user-select: none;
+}
+
+/* a linha de terra, por cima da camiseta: o busto apoia nela */
+.box::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: rgb(127 233 255 / 0.55);
+  pointer-events: none;
+}
+
+/* eixo e linhas de construção, por baixo da pessoa: só aparecem onde ela não está */
+.guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* eixo vertical da cabeça (traço-ponto, como eixo de simetria) com o símbolo ℄ no topo */
+.axis {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 38.4%; /* o nariz, no recorte de build-portrait.mjs (x 888 de 310–1817) */
+  width: 1px;
+  background: repeating-linear-gradient(to bottom, rgb(127 233 255 / 0.4) 0 10px, transparent 10px 14px, rgb(127 233 255 / 0.4) 14px 16px, transparent 16px 20px);
+}
+
+.axis::before {
+  content: "℄";
+  position: absolute;
+  top: 0.3rem;
+  left: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1;
+  color: rgb(127 233 255 / 0.6);
+}
+
+/* linha de construção de cada nível da régua, tracejada, atravessando a folha */
+.guide {
+  position: absolute;
+  top: calc(var(--y) * 100%);
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: repeating-linear-gradient(to right, rgb(148 163 255 / 0.38) 0 4px, transparent 4px 9px);
 }
 
 .photo,
@@ -496,6 +648,25 @@
   --lens-mask: linear-gradient(#000 0 0) var(--lx) var(--ly) / var(--ls) var(--ls) no-repeat;
 }
 
+/* A foto, o negativo da planta: some onde a planta aparece (abaixo da linha e na lente). Sem
+   isto a borda macia da foto (fios do cabelo, a pele da bochecha contra o monitor) vazava por
+   baixo da borda, também macia, da planta. Só com a planta montada e fora do repouso na foto. */
+.sheet[data-planon]:is(:not([data-state="photo"]), [data-lens]) .photo {
+  --lens-mask: linear-gradient(#000 0 0) 0 0 / 0 0 no-repeat;
+  -webkit-mask:
+    linear-gradient(to bottom, #000 calc(var(--p) * 100%), transparent calc(var(--p) * 100% + 1px)) 0 0 / 100% 100% no-repeat,
+    var(--lens-mask);
+  -webkit-mask-composite: source-out;
+  mask:
+    linear-gradient(to bottom, #000 calc(var(--p) * 100%), transparent calc(var(--p) * 100% + 1px)) 0 0 / 100% 100% no-repeat,
+    var(--lens-mask);
+  mask-composite: subtract;
+}
+
+.sheet[data-planon][data-lens] .photo {
+  --lens-mask: linear-gradient(#000 0 0) var(--lx) var(--ly) / var(--ls) var(--ls) no-repeat;
+}
+
 .sheet[data-state="photo"]:not([data-lens]) .plan {
   visibility: hidden;
 }
@@ -511,10 +682,9 @@
   }
 }
 
-/* a linha: fio lima de 1 px com brilho; atrás dela uma faixa ciano (a foto "revelando") e à
-   frente uma lima curta (a planta acendendo). */
-/* a camada da linha tem a altura do retrato e desce por transform: no topo dela fica a
-   linha (o retrato corta o que passa do pé) */
+/* a linha: fio lima de 1 px com brilho, de lado a lado da folha (o brilho em volta é o .glow).
+   A camada tem a altura do retrato e desce por transform: no topo dela fica a linha (o retrato
+   corta o que passa do pé) */
 .scan {
   position: absolute;
   top: 0;
@@ -531,26 +701,52 @@
   opacity: 1;
 }
 
-.scan::before {
-  content: "";
+/* O brilho da varredura só sobre a pessoa: a camada parada tem a máscara do recorte (um WebP
+   de 240 × 300 só com o alfa, ~1,4 KB, gerado pelo build-portrait.mjs; a máscara estica ao
+   retrato, que tem a mesma proporção) e, dentro dela, a faixa desce com a linha por transform. O screen fica na camada (a máscara isola o que
+   está dentro dela). A máscara só entra com a planta ([data-planon], depois da carga, com o
+   navegador ocioso): CSS mask não respeita o loading="lazy" do <img> e seria pedida já na carga
+   da página. Sem planta não há varredura nem brilho. */
+.glow {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 4.5rem;
-  background: linear-gradient(to top, rgb(127 233 255 / 0.22), rgb(127 233 255 / 0.06) 45%, transparent);
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
   mix-blend-mode: screen;
+  transition: opacity 0.2s;
+  visibility: hidden;
 }
 
-.scan::after {
-  content: "";
+.sheet[data-planon] .glow {
+  visibility: visible;
+  -webkit-mask: url("/about/retrato-alfa-240.webp") 0 0 / 100% 100% no-repeat;
+  mask: url("/about/retrato-alfa-240.webp") 0 0 / 100% 100% no-repeat;
+}
+
+.sheet[data-scan] .glow {
+  opacity: 1;
+}
+
+.glowBand {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
+  height: 100%;
+  transform: translateY(calc(var(--p) * 100%));
+}
+
+/* só à frente da linha, sobre a planta, que acende em lima. Atrás dela é a foto, e a foto
+   não leva brilho nenhum: um ciano ali tingia a boca e a barba durante a varredura. */
+.glowBand::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
   height: 1.75rem;
-  background: linear-gradient(to bottom, rgb(198 255 61 / 0.16), transparent);
-  mix-blend-mode: screen;
+  background: linear-gradient(to bottom, rgb(198 255 61 / 0.18), transparent);
 }
 
 .scanLine {
@@ -560,9 +756,19 @@
   top: -0.5px;
   height: 1px;
   background: var(--lime);
-  box-shadow:
-    0 0 6px rgb(198 255 61 / 0.9),
-    0 0 18px rgb(198 255 61 / 0.45);
+  /* brilho curto (2 px) dos dois lados; o halo largo fica só para baixo, no lado da planta
+     (::after), para não tingir a foto acima da linha */
+  box-shadow: 0 0 2px rgb(198 255 61 / 0.9);
+}
+
+.scanLine::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1px;
+  height: 0.75rem;
+  background: linear-gradient(to bottom, rgb(198 255 61 / 0.32), rgb(198 255 61 / 0.08) 40%, transparent);
 }
 
 /* lente: o quadrado da planta sob o cursor, com cantos em colchete e as coordenadas */
@@ -609,6 +815,12 @@
   letter-spacing: 0.06em;
   white-space: nowrap;
   color: var(--ink);
+}
+
+/* na metade direita da folha, a etiqueta encosta no canto direito da lente */
+.lensTag[data-end] {
+  left: auto;
+  right: 14px;
 }
 
 /* ------------------------------------------------------------------ régua de níveis */
@@ -665,7 +877,9 @@
   letter-spacing: 0.05em;
   color: var(--text-3);
   white-space: nowrap;
-  transition: color 0.35s;
+  transition:
+    color 0.35s,
+    opacity 0.15s;
 }
 
 /* o traço do nível, que atravessa a régua e encosta no retrato */
@@ -696,6 +910,12 @@
 
 .level[data-lit]::before {
   background: var(--ink);
+}
+
+/* a cota viva a menos de ~4,5% de um nível (~20 px na folha de 1024): o rótulo fixo some e
+   só a cota fica (esmaecido, ele ainda encostava nela e os dois liam embolados) */
+.sheet[data-scan] .level[data-near] {
+  opacity: 0;
 }
 
 /* a marca que a linha acabou de cruzar pisca em lima */
@@ -910,6 +1130,7 @@
   line-height: 1.35;
   letter-spacing: 0.04em;
   color: var(--text-3);
+  text-wrap: balance;
   transition: opacity 0.4s ease;
 }
 
@@ -926,6 +1147,30 @@
   }
 }
 
+/* abaixo de 1280 a folha é estreita e a dica longa quebrava em duas linhas: vale a curta, com
+   a mesma escolha entre mouse e toque (seletores com span ganham das regras de cima) */
+.hint span[data-len="short"] {
+  display: none;
+}
+
+@media (max-width: 1279.98px) {
+  .hint span[data-len="long"] {
+    display: none;
+  }
+  .hint span[data-len="short"][data-for="pointer"] {
+    display: inline;
+  }
+}
+
+@media (max-width: 1279.98px) and (hover: none), (max-width: 1279.98px) and (pointer: coarse) {
+  .hint span[data-len="short"][data-for="pointer"] {
+    display: none;
+  }
+  .hint span[data-len="short"][data-for="touch"] {
+    display: inline;
+  }
+}
+
 .sheet[data-touched] .hint,
 .sheet[data-scan] .hint,
 .sheet[data-state="armed"] .hint {
@@ -934,6 +1179,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .scan,
+  .glow,
   .level,
   .level::before,
   .mode,

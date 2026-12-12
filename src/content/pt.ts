@@ -27,7 +27,7 @@ export const pt: SiteContent = {
   },
   site: {
     name: "Marcelo Leal",
-    url: "https://marceloandradedev.vercel.app",
+    url: "https://devmarceloandrade.com.br",
     author: "Marcelo Leal",
   },
   meta: {
@@ -104,34 +104,28 @@ export const pt: SiteContent = {
       heading: {
         id: "sobre",
         label: "§ 1 · Quem sou",
-        title: "Full stack na SGA desde 2026. Criei o ecossistema de IA que o time usa.",
-        highlight: "Criei o ecossistema de IA que o time usa.",
+        title: "Estudei da interface ao servidor. Desde 2026, desenvolvo em equipe.",
+        highlight: "Desde 2026, desenvolvo em equipe.",
       },
-      lead: "Trabalho em vários times e projetos, com Jira, Git e code review. Antes, de 2023 a 2025, estudei front-end, back-end com Node e NestJS, Java e Spring Boot.",
+      lead: "Front-end, back-end e, por último, Java e Spring Boot, em estudo de 2023 a 2025.",
       facts: [
         {
-          id: "criei",
-          label: "criei",
-          text: "Memory Bank e Pipeline RAG, servidos por MCP: a memória técnica e os mapas de código que os agentes consultam antes de abrir arquivos.",
-          link: { label: "estudo do ecossistema", case: "community-memory" },
-        },
-        {
-          id: "metodo",
-          label: "método",
-          text: "Um agente de IA implementa, outro revisa; só entra código que passa em lint, testes e build.",
+          id: "trabalho",
+          label: "como trabalho",
+          text: "Escrevo o critério de aceite antes de codar, e nada vai para o merge sem revisão.",
           link: { label: "o método", section: "metodo" },
         },
         {
-          id: "entreguei",
-          label: "entreguei",
-          text: "Seis aplicações para a Foco Contabilidade como único desenvolvedor: API, web, Android e desktop. Em homologação.",
-          link: { label: "estudo do Foco", case: "foco-contabilidade" },
+          id: "penso",
+          label: "como penso",
+          text: "Medir antes de afirmar: cada número dos estudos de caso diz como foi medido.",
+          link: { label: "os estudos", section: "trabalho" },
         },
       ],
       photoAlt:
-        "Foto de Marcelo Leal sorrindo, de camiseta preta, num estúdio escuro: atrás dele, um monitor com código e desenhos técnicos isométricos presos na parede.",
+        "Foto de Marcelo Leal sorrindo, de barba e camiseta preta, recortada sem o fundo e posta sobre a grade da folha.",
       planNote:
-        "O retrato tem duas camadas casadas: a foto real e uma planta técnica em traço ciano. A alça da régua e os botões Planta e Foto alternam entre as duas.",
+        "O retrato tem duas camadas casadas, recortadas no contorno da pessoa e postas sobre a grade da folha: a foto real e uma planta técnica em traço ciano. A alça da régua e os botões Planta e Foto alternam entre as duas.",
     },
 
     work: {
@@ -443,7 +437,7 @@ export const pt: SiteContent = {
           title: "Plano",
           rule: "O critério de aceite existe antes da primeira linha de código.",
           body:
-            "O plano-mãe é meu: marcos, decisões de arquitetura e critérios de aceite. O agente recebe o critério pronto, e decisão com risco legal, financeiro ou de publicação fica comigo.",
+            "O plano-mãe é meu: marcos, decisões de arquitetura e critérios de aceite. O agente recebe o critério pronto e não toma decisão com risco legal, financeiro ou de publicação.",
           artifact: "PLANO-*.md",
           role: "dono",
           agents: ["eu"],
@@ -550,7 +544,6 @@ export const pt: SiteContent = {
             "Full stack em vários times e projetos. No meio disso, criei o ecossistema de IA que o time usa para desenvolver.",
           points: [
             "Trabalho com vários agentes de código; os 7 e como cada um se liga ao time estão no Método.",
-            "Rotina de time: tarefas no Jira, Git com branches e code review.",
           ],
           projects: {
             title: "O que criei para o time",
