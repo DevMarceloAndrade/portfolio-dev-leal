@@ -1,0 +1,489 @@
+/* Planta técnica atrás da pilha (hero-blueprint.tsx). Traços de 1 px que não escalam com
+ * o palco, cores da casa (ciano dos fios, índigo das guias), nenhum raio. A caixa do
+ * desenho é medida em largura do palco (left/width em %, top por translate em % da própria
+ * altura): o desenho segue a pilha em qualquer tamanho. A grade e os eixos vêm de um SVG
+ * estático por CSS, como máscara (src/app/hero/plan-*.svg, gerado da mesma geometria no
+ * build). */
+
+.root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sheet {
+  position: absolute;
+  top: 0;
+  left: var(--bp-l);
+  width: var(--bp-w);
+  aspect-ratio: var(--bp-ar);
+  transform: translateY(var(--bp-t));
+  pointer-events: none;
+}
+
+/* Desktop: nada da planta sob a cápsula do header. O topo do palco sai da conta do CSS da
+   pilha (hero-stack.module.css): o .root começa a header-h + 0,25rem (0,55 · header-h em
+   telas baixas), a .area (contêiner: cq*) centra o palco (o quadro + a legenda de 1,95rem),
+   e a caixa do desenho começa --bp-y0 larguras de palco acima dele. */
+@media (min-width: 1024px) {
+  .sheet {
+    --bp-root-top: calc(var(--header-h) + 0.25rem);
+    --bp-area-pad: 0px;
+    --bp-wst: min(100cqw, (100cqh - 2.5rem) * 0.9);
+    --bp-ftop: calc(var(--bp-root-top) + var(--bp-area-pad) + (100cqh - var(--bp-wst) / 0.9 - 1.95rem) / 2);
+    --bp-hy: calc(var(--header-h) - 0.25rem - var(--bp-ftop) - var(--bp-wst) * var(--bp-y0));
+    -webkit-mask-image: linear-gradient(to bottom, transparent var(--bp-hy), #000 calc(var(--bp-hy) + 3rem));
+    mask-image: linear-gradient(to bottom, transparent var(--bp-hy), #000 calc(var(--bp-hy) + 3rem));
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 1000px) {
+  .sheet {
+    --bp-area-pad: 5rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 820px) {
+  .sheet {
+    --bp-root-top: calc(var(--header-h) * 0.55);
+  }
+}
+
+.masked {
+  position: absolute;
+  inset: 0;
+  /* máscara: forte em volta da pilha, some para as bordas; a faixa linear apaga o lado do
+     texto e só acende ≈ 0,1 palco depois da borda dele (MASK em blueprint.ts): nada da grade
+     passa sob o subtítulo, o parágrafo ou os números, e o 1º traço fica a ≥ 50 px do fim
+     do "Leal" */
+  -webkit-mask-image:
+    radial-gradient(
+      ellipse var(--bp-rx, 30%) var(--bp-ry, 44%) at var(--bp-cx) var(--bp-cy),
+      rgb(0 0 0 / 0.7) 0%,
+      #000 30%,
+      rgb(0 0 0 / 0.55) 62%,
+      transparent 100%
+    ),
+    linear-gradient(to right, transparent var(--bp-fade0, 46%), #000 var(--bp-fade1, 56%));
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(
+      ellipse var(--bp-rx, 30%) var(--bp-ry, 44%) at var(--bp-cx) var(--bp-cy),
+      rgb(0 0 0 / 0.7) 0%,
+      #000 30%,
+      rgb(0 0 0 / 0.55) 62%,
+      transparent 100%
+    ),
+    linear-gradient(to right, transparent var(--bp-fade0, 46%), #000 var(--bp-fade1, 56%));
+  mask-composite: intersect;
+}
+
+/* tablet e celular: a pilha vem abaixo dos CTAs; a grade nasce no topo do palco, sem subir
+   por trás dos números e dos botões */
+@media (max-width: 1023px) {
+  .masked {
+    -webkit-mask-image:
+      radial-gradient(
+        ellipse var(--bp-rx, 30%) var(--bp-ry, 44%) at var(--bp-cx) var(--bp-cy),
+        rgb(0 0 0 / 0.7) 0%,
+        #000 30%,
+        rgb(0 0 0 / 0.55) 62%,
+        transparent 100%
+      ),
+      linear-gradient(to bottom, transparent calc(var(--bp-st) - 1%), #000 calc(var(--bp-st) + 6%));
+    mask-image:
+      radial-gradient(
+        ellipse var(--bp-rx, 30%) var(--bp-ry, 44%) at var(--bp-cx) var(--bp-cy),
+        rgb(0 0 0 / 0.7) 0%,
+        #000 30%,
+        rgb(0 0 0 / 0.55) 62%,
+        transparent 100%
+      ),
+      linear-gradient(to bottom, transparent calc(var(--bp-st) - 1%), #000 calc(var(--bp-st) + 6%));
+  }
+}
+
+.rule {
+  position: absolute;
+  inset: 0;
+}
+
+/* só um dos dois desenhos existe por largura (o arquivo da grade do outro nem é baixado) */
+.sheet[data-mode="narrow"] {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .sheet[data-mode="wide"] {
+    display: none;
+  }
+  .sheet[data-mode="narrow"] {
+    display: block;
+  }
+}
+
+/* A grade entra como MÁSCARA de um fundo ciano, não como imagem de fundo: imagem de fundo
+   grande conta para o LCP (no celular ela passava o h1); máscara não. O SVG só carrega o
+   alfa de cada traço (0,1 / 0,24 / 0,34). */
+.grid {
+  position: absolute;
+  inset: 0;
+  background: rgb(127 233 255);
+  -webkit-mask: var(--bp-grid) 0 0 / 100% 100% no-repeat;
+  mask: var(--bp-grid) 0 0 / 100% 100% no-repeat;
+}
+
+.sheet[data-mode="wide"] .grid {
+  --bp-grid: url("/hero/plan-wide.svg");
+}
+
+.sheet[data-mode="narrow"] .grid {
+  --bp-grid: url("/hero/plan-narrow.svg");
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.svg path {
+  fill: none;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  shape-rendering: geometricPrecision;
+}
+
+.dim,
+.ruleLine,
+.marks {
+  stroke: rgb(148 163 255 / 0.5);
+}
+
+.svg .dimTick {
+  stroke: rgb(198 210 255 / 0.85);
+  stroke-width: 1.5px;
+}
+
+/* trilha de entrada: 1 px ciano tracejado (uma rota, não mais uma linha da grade sob ela),
+   o nó em losango com o miolo escuro */
+.trail {
+  stroke: rgb(127 233 255 / 0.5);
+  stroke-dasharray: 6 4;
+}
+
+.svg .node {
+  fill: var(--bg);
+  stroke: rgb(127 233 255 / 0.75);
+}
+
+.level {
+  stroke: rgb(127 233 255 / 0.7);
+  transition: stroke 0.3s;
+}
+
+.label {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+  white-space: pre;
+  transform-origin: 0 0;
+  transform: var(--bp-tf) translate(var(--bp-ax), -100%);
+}
+
+.label[data-kind="level"],
+.label[data-kind="note"] {
+  transform: translate(var(--bp-ax), -50%);
+}
+
+.label[data-kind="level"] {
+  color: rgb(127 233 255 / 0.75);
+  transition: color 0.3s;
+}
+
+.label[data-kind="dim"] {
+  color: rgb(198 210 255 / 0.85);
+}
+
+.label[data-kind="note"] {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* a nota do mapa: duas linhas no chão (o total e os três tipos mais numerosos do índice) */
+.label[data-kind="map"] {
+  font-size: 0.5625rem;
+  line-height: 1.55;
+  color: rgb(168 180 255 / 0.78);
+}
+
+.label[data-kind="node"] {
+  font-size: 0.5625rem;
+  color: rgb(127 233 255 / 0.75);
+}
+
+/* a camada acesa na pilha acende o nível dela na régua */
+:global([data-lit="agents"]) .rule [data-layer="agents"],
+:global([data-lit="mcp"]) .rule [data-layer="mcp"],
+:global([data-lit="memory"]) .rule [data-layer="memory"],
+:global([data-lit="rag"]) .rule [data-layer="rag"] {
+  stroke: var(--lime);
+  color: var(--lime);
+}
+
+:global([data-lit]) .ruleLine {
+  stroke: rgb(198 255 61 / 0.42);
+}
+
+/* a ficha da camada (cartão do hover) e a gaveta do terminal passam por cima da coluna da
+   régua: os números e a nota da folha recolhem em vez de sair cortados ("23.", um "0" solto);
+   o traço e o nível aceso ficam */
+@media (min-width: 1024px) {
+  .sheet[data-mode="wide"] .rule .label {
+    transition:
+      opacity 0.2s ease-out,
+      color 0.3s;
+  }
+
+  :global([data-panel]) .sheet[data-mode="wide"] .rule .label,
+  :global([data-term]) .sheet[data-mode="wide"] .rule .label {
+    opacity: 0;
+  }
+}
+
+/* Pulso: com uma camada acesa, um traço lima desce pela régua de níveis (o fluxo de dados
+   atravessando as camadas). Só transform; para com "pausar", fora da tela (data-off) e
+   não existe com movimento reduzido. */
+.pulse {
+  position: absolute;
+  display: none;
+  width: 1px;
+  overflow: hidden;
+  transform: translateX(-0.5px);
+}
+
+.pulse::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 22%;
+  background: linear-gradient(to bottom, transparent, var(--lime) 70%, transparent);
+  animation: bp-pulse 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
+
+:global([data-lit]) .pulse {
+  display: block;
+}
+
+:global([data-paused]) .pulse::before,
+:global([data-off]) .pulse::before {
+  animation-play-state: paused;
+}
+
+@keyframes bp-pulse {
+  from {
+    transform: translateY(-100%);
+  }
+  70%,
+  to {
+    transform: translateY(460%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level,
+  .label,
+  .sheet[data-mode="wide"] .rule .label {
+    transition: none;
+  }
+  .pulse {
+    display: none !important;
+  }
+}
+
+/* ------------------------------------------------ celular e tablet: o alto do hero */
+
+.top {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .top {
+    position: absolute;
+    z-index: 0;
+    display: block;
+    pointer-events: none;
+    aspect-ratio: 0.64;
+  }
+
+  .topSheet {
+    position: absolute;
+    top: 0;
+    left: var(--bp-l);
+    width: var(--bp-w);
+    aspect-ratio: var(--bp-ar);
+    transform: translateY(var(--bp-t));
+    /* a grade como máscara (ver .grid), em duas camadas somadas: as linhas ficam ≈ 2× mais
+       densas que atrás da pilha (aqui não há o vidro aceso para dar contraste), sem outro
+       arquivo */
+    background: rgb(127 233 255);
+    -webkit-mask:
+      url("/hero/plan-narrow.svg") 0 0 / 100% 100% no-repeat,
+      url("/hero/plan-narrow.svg") 0 0 / 100% 100% no-repeat;
+    mask:
+      url("/hero/plan-narrow.svg") 0 0 / 100% 100% no-repeat,
+      url("/hero/plan-narrow.svg") 0 0 / 100% 100% no-repeat;
+    opacity: 0.85;
+  }
+}
+
+/* tablet: à direita do nome e do parágrafo, apagando antes deles e muito antes dos números */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .top {
+    top: calc(var(--header-h) - 1rem);
+    right: -10vw;
+    width: 58vw;
+    -webkit-mask-image:
+      radial-gradient(ellipse 70% 55% at 78% 22%, #000 0%, rgb(0 0 0 / 0.55) 55%, transparent 100%),
+      linear-gradient(to right, transparent 28%, #000 62%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      radial-gradient(ellipse 70% 55% at 78% 22%, #000 0%, rgb(0 0 0 / 0.55) 55%, transparent 100%),
+      linear-gradient(to right, transparent 28%, #000 62%);
+    mask-composite: intersect;
+  }
+}
+
+/* celular: a caixa do eco da pilha (hero-stack.module.css, .teaser): a grade continua as
+   placas dele. Aqui ela é a única coisa atrás do texto na 1ª dobra (a pilha vem abaixo dos
+   CTAs), então usa o arquivo de traço forte (plan-top.svg, ≈ 2,5×) e desce atrás do nome
+   inteiro; some na altura do subtítulo (antes dele em 390 × 844) e nunca chega ao
+   parágrafo. Do lado esquerdo, apaga até o meio do "Marcelo". */
+@media (max-width: 639px) {
+  .top {
+    /* acima do véu (z 1), que escurece o alto do hero no celular; abaixo do texto (z 3) */
+    z-index: 2;
+    top: calc(var(--header-h) - 0.5rem);
+    right: -24vw;
+    width: 84vw;
+    -webkit-mask-image:
+      linear-gradient(to bottom, #000 0, #000 27%, transparent 38%),
+      linear-gradient(to right, transparent 0, transparent 10%, rgb(0 0 0 / 0.5) 24%, #000 52%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to bottom, #000 0, #000 27%, transparent 38%),
+      linear-gradient(to right, transparent 0, transparent 10%, rgb(0 0 0 / 0.5) 24%, #000 52%);
+    mask-composite: intersect;
+  }
+
+  .topSheet {
+    -webkit-mask: url("/hero/plan-top.svg") 0 0 / 100% 100% no-repeat;
+    mask: url("/hero/plan-top.svg") 0 0 / 100% 100% no-repeat;
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------ desktop: a folha do lado do texto */
+
+.paper {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  /* borda esquerda da coluna de texto (a mesma conta do .container-page); o % é a largura
+     do hero onde a variável é usada (largura do .paper ou da máscara dele) */
+  .paper {
+    --paper-x: calc(max(0px, (100% - var(--page-max)) / 2) + var(--gutter));
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    pointer-events: none;
+    /* duas zonas somadas: (1) o canto de cima à esquerda, cheio até o alto do nome, que some
+       em diagonal antes do subtítulo e a ~ 24rem da borda da coluna (o "Leal" fica limpo);
+       (2) a faixa da margem da página, descendo mais (lá não há texto) */
+    -webkit-mask-image:
+      radial-gradient(ellipse 100% 100% at 0 0, #000 0%, #000 42%, rgb(0 0 0 / 0.45) 70%, transparent 100%),
+      radial-gradient(ellipse 100% 100% at 0 30%, rgb(0 0 0 / 0.8) 0%, rgb(0 0 0 / 0.5) 55%, transparent 100%);
+    -webkit-mask-size:
+      calc(var(--paper-x) + 24rem) 34%,
+      var(--paper-x) 80%;
+    -webkit-mask-position:
+      0 0,
+      0 0;
+    -webkit-mask-repeat: no-repeat;
+    mask-image:
+      radial-gradient(ellipse 100% 100% at 0 0, #000 0%, #000 42%, rgb(0 0 0 / 0.45) 70%, transparent 100%),
+      radial-gradient(ellipse 100% 100% at 0 30%, rgb(0 0 0 / 0.8) 0%, rgb(0 0 0 / 0.5) 55%, transparent 100%);
+    mask-size:
+      calc(var(--paper-x) + 24rem) 34%,
+      var(--paper-x) 80%;
+    mask-position:
+      0 0,
+      0 0;
+    mask-repeat: no-repeat;
+    mask-composite: add;
+  }
+
+  /* o ladrilho começa 3 principais (960 px) à esquerda da coluna: um vértice principal cai
+     na borda dela, em qualquer largura */
+  .paperGrid {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--paper-x) - 960px);
+    right: 0;
+    background: rgb(127 233 255 / 0.16);
+    -webkit-mask: url("/hero/paper.svg") 0 0 / 320px 160px repeat;
+    mask: url("/hero/paper.svg") 0 0 / 320px 160px repeat;
+  }
+
+  /* gaveta do terminal aberta: o texto sai, a folha do lado dele também */
+  :global([data-focus="true"]) .paper {
+    opacity: 0;
+    transition: opacity 0.28s ease-out;
+  }
+}
+
+/* o carimbo da folha: só onde sobra a faixa entre o header e o eyebrow */
+.titleBlock {
+  display: none;
+}
+
+@media (min-width: 1024px) and (min-height: 1000px) {
+  /* o eyebrow (inline-flex, position relative em hero.module.css) é a âncora */
+  .titleBlock {
+    position: absolute;
+    bottom: calc(100% + 2rem);
+    left: 0;
+    display: flex;
+    border-block: 1px solid rgb(148 163 255 / 0.16);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    white-space: nowrap;
+  }
+
+  .titleBlock > span {
+    padding: 0.45rem 0.85rem;
+  }
+
+  .titleBlock > span:first-child {
+    padding-left: 0;
+    color: rgb(198 210 255 / 0.85);
+  }
+
+  .titleBlock > span + span {
+    border-left: 1px solid rgb(148 163 255 / 0.16);
+  }
+}

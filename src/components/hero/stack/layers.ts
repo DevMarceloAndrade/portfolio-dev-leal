@@ -99,9 +99,12 @@ type Frame = { aspect: number; padL: number; padR: number; padT: number; padB: n
  * bater com o aspect-ratio do CSS (hero-stack.module.css) e com o pôster.
  */
 export const FRAMES: Record<StageMode, Frame> = {
-  // padL/padT: o vértice esquerdo da placa 01 fica a ≥ 40 px do fim do subtítulo do hero
-  // (1280–1920), sem a pilha encostar no "Leal"
-  wide: { aspect: 0.9, padL: 0.105, padR: 0.33, padT: 0.09, padB: 0.012 },
+  // padL/padT: a altura é que limita a escala (até padL ≈ 0,195 a largura sobra), então o
+  // padL só empurra a pilha para a direita, sem encolher; o padT a desce (e encolhe ≈ 3 %):
+  // com o teto da coluna da pilha (hero.module.css, --stack-cap, e a pilha de 46rem só em
+  // telas ≥ 1600 × 1000), o colchete fica a ≥ 95 px do fim do subtítulo do hero e a aresta
+  // da placa 01 a ≥ 69 px do fim do "Leal" (medidos de 1280 a 1920, PT e EN)
+  wide: { aspect: 0.9, padL: 0.19, padR: 0.33, padT: 0.115, padB: 0.012 },
   narrow: { aspect: 0.64, padL: 0.03, padR: 0.03, padT: 0.05, padB: 0.012 },
 };
 
@@ -110,7 +113,7 @@ export const FRAMES: Record<StageMode, Frame> = {
  * esquerda dela; a ficha da camada inspecionada abre na coluna, logo abaixo da etiqueta, e
  * as etiquetas do outro lado deslizam para dar lugar (hero-stack.tsx).
  */
-export const TAG_X = 0.705;
+export const TAG_X = 0.725;
 
 export type Cam = { az: number; el: number };
 export const REST_CAM: Cam = { az: AZ, el: ELEV };

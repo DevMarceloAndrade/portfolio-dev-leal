@@ -39,6 +39,85 @@
   }
 }
 
+/* ------------------------------------------------ réguas de prancheta */
+
+/* Bordas e pé do hero: traço a cada 8 px, maior a cada 40, sem números (não medem nada da
+   página). A da direita e o pé do lado da pilha mais nítidos; a da esquerda só emoldura
+   (fica fora da coluna de texto, na margem da página). Nada aqui recebe ponteiro. */
+.rulers {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .rulers {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    pointer-events: none;
+    user-select: none;
+  }
+}
+
+.rulerY,
+.rulerX {
+  position: absolute;
+  pointer-events: none;
+}
+
+.rulerY {
+  top: 0;
+  bottom: 0.75rem;
+  width: 0.625rem;
+  -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--header-h) - 0.5rem), #000 calc(var(--header-h) + 3rem));
+  mask-image: linear-gradient(to bottom, transparent calc(var(--header-h) - 0.5rem), #000 calc(var(--header-h) + 3rem));
+}
+
+.rulerY[data-side="R"] {
+  right: 0;
+  border-left: 1px solid rgb(148 163 255 / 0.12);
+  background:
+    repeating-linear-gradient(to bottom, rgb(148 163 255 / 0.5) 0 1px, transparent 1px 40px) left top / 9px 100% no-repeat,
+    repeating-linear-gradient(to bottom, rgb(148 163 255 / 0.28) 0 1px, transparent 1px 8px) left top / 4px 100% no-repeat;
+}
+
+/* a da esquerda só onde a margem da página é larga (não encosta na coluna de texto) */
+.rulerY[data-side="L"] {
+  left: 0;
+  display: none;
+  border-right: 1px solid rgb(148 163 255 / 0.08);
+  background:
+    repeating-linear-gradient(to bottom, rgb(148 163 255 / 0.32) 0 1px, transparent 1px 40px) right top / 9px 100% no-repeat,
+    repeating-linear-gradient(to bottom, rgb(148 163 255 / 0.18) 0 1px, transparent 1px 8px) right top / 4px 100% no-repeat;
+}
+
+@media (min-width: 1280px) {
+  .rulerY[data-side="L"] {
+    display: block;
+  }
+}
+
+/* o pé: rente à borda de baixo (8 px), longe da legenda "em repouso / pausar" da pilha */
+.rulerX {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.5rem;
+  border-top: 1px solid rgb(148 163 255 / 0.12);
+  background:
+    repeating-linear-gradient(to right, rgb(148 163 255 / 0.5) 0 1px, transparent 1px 40px) left top / 100% 7px no-repeat,
+    repeating-linear-gradient(to right, rgb(148 163 255 / 0.28) 0 1px, transparent 1px 8px) left top / 100% 4px no-repeat;
+  -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.55) 40%, #000 70%);
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.55) 40%, #000 70%);
+}
+
+/* telas baixas: a legenda da pilha desce a 0,5rem do pé; o pé sai */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .rulerX {
+    display: none;
+  }
+}
+
 /* --------------------------------------------------------- texto */
 
 .content {
@@ -75,6 +154,7 @@
 /* Linha de contexto em mono, sem cápsula de vidro nem ponto pulsando: um prompt curto
    ("~/ full stack na SGA") com um quadrado lima estático, como o indicador de um terminal. */
 .eyebrow {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
@@ -476,10 +556,25 @@
   }
 }
 
-/* telas grandes: a pilha cresce (≈ 740 px) e avança um pouco na margem da página */
-@media (min-width: 1600px) and (min-height: 900px) {
+/* ≥ 1280 px a pilha avança um pouco na margem da página (30 % dela) e a largura dela tem
+   um teto que cresce com a tela: o subtítulo (mono de 20 px, ~610 px em PT) e o colchete
+   CONSULTA/CONTEXTO guardam ≥ 48 px entre si de 1280 a 1920 */
+@media (min-width: 1280px) {
   .hero {
-    --stack-w: min(47vw, 46rem);
+    --stack-cap: calc(38.75rem + (100vw - var(--page-max)) * 0.18);
+    --stack-w: min(47vw, 40rem, var(--stack-cap));
+    --stack-bleed: calc((100vw - var(--page-max)) / 2 * 0.3);
+  }
+}
+
+/* telas grandes E altas: a pilha cresce (até ≈ 740 px). Só com ≥ 1000 px de altura: aí a
+   .area desce o palco 5rem (hero-stack.module.css) e a placa 01 começa abaixo do pé do
+   "Leal". Em 1600–1919 × 900–999 ela ficaria do tamanho máximo sem descer, e a aresta da
+   placa 01 subia até a altura do nome (38 px do "l" em 1600 × 900): lá fica no teto de
+   40rem, com o avanço na margem de sempre. */
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .hero {
+    --stack-w: min(47vw, 46rem, var(--stack-cap));
     --stack-bleed: calc((100vw - var(--page-max)) / 2 * 0.3);
   }
 }

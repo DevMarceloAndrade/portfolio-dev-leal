@@ -12,6 +12,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from "react";
 import type { ArchStackStrings, StackLayer, StackLayerId } from "@/content/hero";
 import { clearHighlight, getLastHighlight, onHighlight, setHeroVisualVisible, type HighlightEvent } from "@/lib/graph-bus";
@@ -161,7 +162,16 @@ function litFromEvent(e: HighlightEvent | null): { id: StackLayerId | null; cmd:
   return { id: "rag", cmd: null, query: true };
 }
 
-export function HeroStack({ strings, lang }: { strings: ArchStackStrings; lang: "pt" | "en" }) {
+export function HeroStack({
+  strings,
+  lang,
+  backdrop,
+}: {
+  strings: ArchStackStrings;
+  lang: "pt" | "en";
+  /** Desenho estático atrás da pilha (a planta técnica, do servidor), na escala do palco. */
+  backdrop?: ReactNode;
+}) {
   const { runCommand, isOpen: terminalOpen } = useTerminal();
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -472,6 +482,8 @@ export function HeroStack({ strings, lang }: { strings: ArchStackStrings; lang: 
       ([en]) => {
         const v = !!en?.isIntersecting;
         visibleRef.current = v;
+        // a planta atrás da pilha (CSS) também para o pulso fora da tela
+        el.toggleAttribute("data-off", !v);
         apiRef.current?.setVisible(v);
         setHeroVisualVisible(v);
       },
@@ -990,10 +1002,14 @@ export function HeroStack({ strings, lang }: { strings: ArchStackStrings; lang: 
       data-fallback={fallback || undefined}
       data-lit={lit.i >= 0 ? layers[lit.i]!.id : undefined}
       data-term={terminalOpen || undefined}
+      data-paused={paused || undefined}
+      // ficha aberta: a planta recolhe os números da régua de níveis que ficariam sob ela
+      data-panel={L ? "" : undefined}
     >
       <div className={styles.area}>
         <div className={styles.stage}>
           <div className={styles.frame}>
+            {backdrop}
             <div
               ref={viewRef}
               className={styles.view}

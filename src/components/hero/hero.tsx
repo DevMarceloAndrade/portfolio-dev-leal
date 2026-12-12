@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import type { SiteContent } from "@/content";
 import { heroStrings } from "@/content/hero";
 import { sectionHref, type Locale } from "@/lib/i18n";
+import { HeroBlueprint, HeroPaper, HeroPlanTop, HeroTitleBlock } from "./hero-blueprint";
 import { HeroStack, HeroStackTeaser } from "./hero-stack";
 import { HeroTerminalButton } from "./hero-terminal-button";
 import { ScrambleName } from "./scramble-name";
@@ -39,12 +40,25 @@ export function Hero({ lang, dict }: HeroProps) {
 
   return (
     <section aria-labelledby="hero-titulo" data-lang={lang} className={styles.hero}>
+      {/* celular e tablet: um recorte da planta técnica no alto, atrás do nome (sob o eco) */}
+      <HeroPlanTop />
       {/* celular: eco estático da pilha atrás do título (a interativa vem abaixo dos CTAs) */}
       <HeroStackTeaser lang={lang} />
       <div className={styles.veil} aria-hidden="true" />
+      {/* desktop: a folha da planta continua, bem baixa, na margem e no alto do texto */}
+      <HeroPaper />
+      {/* réguas de prancheta (só traços: a cada 8 px, maior a cada 40) nas bordas e no pé,
+          emoldurando a planta técnica atrás da pilha */}
+      <div className={styles.rulers} aria-hidden="true">
+        <div className={styles.rulerY} data-side="L" />
+        <div className={styles.rulerY} data-side="R" />
+        <div className={styles.rulerX} />
+      </div>
 
       <div className={`container-page ${styles.content}`}>
         <p className={styles.eyebrow}>
+          {/* telas altas: o carimbo da folha na faixa acima do eyebrow (fora do fluxo: não desce o nome) */}
+          <HeroTitleBlock lang={lang} />
           <span className={styles.statusSquare} aria-hidden="true" />
           {/* Onde trabalho, numa linha mono de prompt (sem selo de vidro nem "sistema online"). */}
           <span>
@@ -192,7 +206,7 @@ export function Hero({ lang, dict }: HeroProps) {
       </div>
 
       {/* Depois do texto no DOM: na tabulação, os CTAs vêm antes da pilha interativa. */}
-      <HeroStack strings={s.archStack} lang={lang} />
+      <HeroStack strings={s.archStack} lang={lang} backdrop={<HeroBlueprint lang={lang} />} />
 
     </section>
   );
