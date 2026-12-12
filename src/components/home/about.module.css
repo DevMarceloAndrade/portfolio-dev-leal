@@ -1,0 +1,949 @@
+/* § 1 Quem sou (about.tsx, about-portrait.tsx). A folha 01 da prancha: o mesmo vocabulário da
+ * planta do hero (fios índigo de 1 px, ciano dos traços, lima no que está aceso, mono de
+ * 10 px nas cotas, nenhum raio além de 0/2/4 px). */
+
+.section {
+  position: relative;
+  isolation: isolate;
+  /* clip, não hidden: hidden faria da seção um contêiner de rolagem e a folha (sticky)
+     deixaria de grudar na tela */
+  overflow: clip;
+  padding-block: 4rem 3rem;
+  /* o <html> já desconta header + 1rem (scroll-padding-top): com −1rem, a âncora encosta o
+     topo da seção no header, sem sobra do hero acima */
+  scroll-margin-top: -1rem;
+}
+
+@media (min-width: 768px) {
+  .section {
+    padding-block: 5.5rem 4rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-block: 5rem 5rem;
+    /* pela âncora (menu, link direto) a seção para com 1,5 rem de respiro sob o header: em
+       1440×900 cabem título, frase, ficha e as três saídas sem rolar */
+    scroll-margin-top: -3.5rem;
+  }
+}
+
+/* A folha continua do hero: a mesma grade iso 2:1 (ladrilho de /hero/paper.svg), bem baixa,
+   atrás do retrato; some antes da coluna de texto. */
+.paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgb(127 233 255 / 0.13);
+  -webkit-mask:
+    url("/hero/paper.svg") 0 0 / 320px 160px repeat,
+    radial-gradient(ellipse 60% 55% at 22% 52%, #000 0%, rgb(0 0 0 / 0.45) 55%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask:
+    url("/hero/paper.svg") 0 0 / 320px 160px repeat,
+    radial-gradient(ellipse 60% 55% at 22% 52%, #000 0%, rgb(0 0 0 / 0.45) 55%, transparent 100%);
+  mask-composite: intersect;
+}
+
+@media (max-width: 1023.98px) {
+  .paper {
+    -webkit-mask:
+      url("/hero/paper.svg") 0 0 / 320px 160px repeat,
+      radial-gradient(ellipse 90% 30% at 40% 42%, #000 0%, rgb(0 0 0 / 0.4) 55%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask:
+      url("/hero/paper.svg") 0 0 / 320px 160px repeat,
+      radial-gradient(ellipse 90% 30% at 40% 42%, #000 0%, rgb(0 0 0 / 0.4) 55%, transparent 100%);
+    mask-composite: intersect;
+  }
+}
+
+/* ------------------------------------------------------------------ grade da seção */
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "head"
+    "lead"
+    "sheet"
+    "body";
+  row-gap: 2.25rem;
+}
+
+/* no celular, a frase (cargo, empregador, rotina) vem logo sob o título, antes da folha */
+.leadCell {
+  grid-area: lead;
+  min-width: 0;
+  margin-top: -1rem;
+}
+
+.head {
+  grid-area: head;
+}
+
+/* o título fica abaixo do h1 das outras seções: a coluna é estreita e a folha ao lado já é
+   o elemento grande */
+.head h2 {
+  font-size: clamp(2rem, 1.2rem + 1.9vw, 3rem);
+  line-height: 1.06;
+}
+
+.sheetCol {
+  grid-area: sheet;
+  min-width: 0;
+  max-width: 34rem;
+}
+
+.body {
+  grid-area: body;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "sheet head"
+      "sheet lead"
+      "sheet body";
+    column-gap: clamp(3rem, 5vw, 5.5rem);
+    row-gap: 0;
+  }
+
+  .sheetCol {
+    max-width: 38rem;
+    align-self: start;
+  }
+
+  .leadCell {
+    margin-top: 0;
+    padding-top: 1.25rem;
+  }
+}
+
+/* 640–1023: a folha ocupa a largura do texto, centrada (alinhada à esquerda e mais estreita,
+   sobrava uma faixa vazia à direita e o carimbo quebrava em duas linhas) */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .sheetCol {
+    width: 100%;
+    max-width: 42rem;
+    margin-inline: auto;
+  }
+}
+
+/* 1024–1279: a folha pede um pouco mais da largura, senão o retrato fica com ~300 px */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    column-gap: 2.75rem;
+  }
+}
+
+/* telas com altura para a folha inteira: ela fica parada enquanto a ficha rola ao lado */
+@media (min-width: 1024px) and (min-height: 820px) {
+  .sheetCol {
+    position: sticky;
+    top: calc(var(--header-h) + 1.75rem);
+  }
+}
+
+/* ------------------------------------------------------------------ texto */
+
+.lead {
+  max-width: 36rem;
+  font-size: var(--text-body-lg, 1.125rem);
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.facts {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  column-gap: 1.25rem;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.factLabel {
+  padding-top: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+
+.factLabel::before {
+  content: "› ";
+  color: var(--text-3);
+}
+
+.factText {
+  max-width: 34rem;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+/* o detalhe (números, nomes) fica do outro lado do link: a ficha não repete o hero */
+.factLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--cyan);
+  text-decoration: underline;
+  text-decoration-color: rgb(127 233 255 / 0.35);
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color 0.15s;
+}
+
+.factLink:hover {
+  text-decoration-color: currentColor;
+}
+
+/* alvo de toque: a linha inteira do link cresce para 44 px sem mexer no texto */
+@media (pointer: coarse) {
+  .factLink {
+    padding-block: 0.7rem;
+    margin-block: -0.7rem;
+  }
+}
+
+@media (max-width: 479.98px) {
+  .fact {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.25rem;
+  }
+}
+
+.stack {
+  margin-top: 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+
+.stackLabel {
+  color: var(--text-3);
+}
+
+.stackSep {
+  color: var(--text-3);
+}
+
+/* item e separador juntos, sem quebra: a linha nunca começa com "·" */
+.stackItem {
+  white-space: nowrap;
+}
+
+.actions {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+/* ------------------------------------------------------------------ a folha 01 */
+
+.sheet {
+  --rule: rgb(148 163 255 / 0.22);
+  --rule-strong: rgb(148 163 255 / 0.42);
+  --ink: rgb(127 233 255);
+  --rw: 1.75rem; /* régua da esquerda */
+  --lw: 5.75rem; /* régua de níveis */
+  --pad: 1.1rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--rw) minmax(0, 1fr) var(--lw);
+  grid-template-areas:
+    ".     cota   ."
+    "ruler fig    levels"
+    "stamp stamp  stamp"
+    "hint  hint   hint";
+  padding: var(--pad);
+  background: linear-gradient(180deg, rgb(10 12 20 / 0.72), rgb(10 12 20 / 0.5));
+  border: 1px solid var(--rule);
+}
+
+@media (max-width: 639.98px) {
+  .sheet {
+    --rw: 1.25rem;
+    --lw: 2.6rem;
+    --pad: 0.7rem;
+  }
+}
+
+/* marcas de registro: cruz com círculo, fora do retrato, nos quatro cantos */
+.reg {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  background:
+    linear-gradient(var(--rule-strong), var(--rule-strong)) 50% 0 / 1px 100% no-repeat,
+    linear-gradient(var(--rule-strong), var(--rule-strong)) 0 50% / 100% 1px no-repeat;
+  pointer-events: none;
+}
+
+.reg::after {
+  content: "";
+  position: absolute;
+  inset: 3.5px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-dot);
+}
+
+.reg[data-at="tl"] {
+  top: -8px;
+  left: -8px;
+}
+.reg[data-at="tr"] {
+  top: -8px;
+  right: -8px;
+}
+.reg[data-at="bl"] {
+  bottom: -8px;
+  left: -8px;
+}
+.reg[data-at="br"] {
+  right: -8px;
+  bottom: -8px;
+}
+
+/* cota da largura: fio com terminais oblíquos e o valor no meio */
+.cota {
+  grid-area: cota;
+  position: relative;
+  height: 1.35rem;
+  margin-inline: 0;
+  background: linear-gradient(var(--rule-strong), var(--rule-strong)) 0 55% / 100% 1px no-repeat;
+}
+
+.cota::before,
+.cota::after {
+  content: "";
+  position: absolute;
+  top: calc(55% - 4px);
+  width: 1px;
+  height: 9px;
+  background: rgb(198 210 255 / 0.85);
+  transform: rotate(45deg);
+}
+
+.cota::before {
+  left: 0;
+}
+.cota::after {
+  right: 0;
+}
+
+.cotaText {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  padding-inline: 0.45rem;
+  transform: translate(-50%, -55%);
+  background: var(--bg-2);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: rgb(198 210 255 / 0.85);
+}
+
+/* régua da esquerda: a cada 5% um traço curto, a cada 25% um longo; o trecho já varrido
+   (acima da linha) acende em ciano */
+.rulerCol {
+  grid-area: ruler;
+  position: relative;
+  /* contêiner de tamanho: a alça anda em cqh (transform), não em top (CLS zero) */
+  container-type: size;
+}
+
+.ruler {
+  position: absolute;
+  inset: 0 0.35rem 0 0;
+  background:
+    repeating-linear-gradient(to bottom, var(--rule-strong) 0 1px, transparent 1px 25%) 100% 0 / 12px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--rule) 0 1px, transparent 1px 5%) 100% 0 / 6px 100% no-repeat,
+    linear-gradient(var(--rule), var(--rule)) 100% 0 / 1px 100% no-repeat;
+}
+
+.ruler::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1px;
+  height: 100%;
+  background: rgb(127 233 255 / 0.5);
+  transform: scaleY(var(--hy));
+  transform-origin: top;
+}
+
+/* a alça da varredura: um triângulo lima que aponta a linha; área de toque de 44 px */
+.handle {
+  position: absolute;
+  top: 0;
+  right: -0.35rem;
+  left: -0.5rem;
+  height: 2.75rem;
+  transform: translateY(calc(var(--hy) * 100cqh - 50%));
+  cursor: ns-resize;
+  touch-action: none;
+  outline-offset: -2px;
+  z-index: 2;
+}
+
+.handleGrip {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  width: 0;
+  height: 0;
+  border-block: 6px solid transparent;
+  border-left: 9px solid var(--lime);
+  transform: translateY(-50%);
+  filter: drop-shadow(0 0 6px rgb(198 255 61 / 0.45));
+}
+
+.handle::before {
+  /* o fio que liga a alça ao retrato */
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 0.35rem;
+  height: 1px;
+  background: var(--lime);
+}
+
+.handle:hover .handleGrip,
+.handle:focus-visible .handleGrip {
+  border-left-color: #fff;
+}
+
+.handle:focus-visible {
+  outline: 2px solid var(--cyan);
+}
+
+.rulerCol {
+  --hy: var(--p);
+}
+
+/* ------------------------------------------------------------------ o retrato */
+
+.figure {
+  grid-area: fig;
+  min-width: 0;
+  margin: 0;
+}
+
+.box {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #090d16;
+  outline: 1px solid var(--rule-strong);
+  outline-offset: 0;
+  user-select: none;
+}
+
+.photo,
+.plan {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.photo img,
+.plan img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+
+/* A planta por cima, recortada: um degradê duro na altura da linha (abaixo dela, planta;
+   acima, transparente) e, com a lente, um quadrado sob o cursor. Em repouso a máscara é
+   vazia e a camada nem pinta. */
+.plan {
+  --lens-mask: linear-gradient(#000 0 0) 0 0 / 0 0 no-repeat;
+  -webkit-mask:
+    linear-gradient(to bottom, transparent calc(var(--p) * 100%), #000 calc(var(--p) * 100% + 1px)) 0 0 / 100% 100% no-repeat,
+    var(--lens-mask);
+  mask:
+    linear-gradient(to bottom, transparent calc(var(--p) * 100%), #000 calc(var(--p) * 100% + 1px)) 0 0 / 100% 100% no-repeat,
+    var(--lens-mask);
+}
+
+.sheet[data-lens] .plan {
+  --lens-mask: linear-gradient(#000 0 0) var(--lx) var(--ly) / var(--ls) var(--ls) no-repeat;
+}
+
+.sheet[data-state="photo"]:not([data-lens]) .plan {
+  visibility: hidden;
+}
+
+/* planta armada com a folha já à vista (link direto sem boot): sobe num esmaecer curto */
+.sheet[data-arming] .plan {
+  animation: planIn 0.32s ease-out both;
+}
+
+@keyframes planIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* a linha: fio lima de 1 px com brilho; atrás dela uma faixa ciano (a foto "revelando") e à
+   frente uma lima curta (a planta acendendo). */
+/* a camada da linha tem a altura do retrato e desce por transform: no topo dela fica a
+   linha (o retrato corta o que passa do pé) */
+.scan {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  transform: translateY(calc(var(--p) * 100%));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.sheet[data-scan] .scan {
+  opacity: 1;
+}
+
+.scan::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 4.5rem;
+  background: linear-gradient(to top, rgb(127 233 255 / 0.22), rgb(127 233 255 / 0.06) 45%, transparent);
+  mix-blend-mode: screen;
+}
+
+.scan::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1.75rem;
+  background: linear-gradient(to bottom, rgb(198 255 61 / 0.16), transparent);
+  mix-blend-mode: screen;
+}
+
+.scanLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.5px;
+  height: 1px;
+  background: var(--lime);
+  box-shadow:
+    0 0 6px rgb(198 255 61 / 0.9),
+    0 0 18px rgb(198 255 61 / 0.45);
+}
+
+/* lente: o quadrado da planta sob o cursor, com cantos em colchete e as coordenadas */
+/* tamanho fixo (LENS em about-portrait.tsx) e posição por transform: seguir o mouse não
+   mexe em layout */
+.lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 36%;
+  aspect-ratio: 1;
+  transform: translate(var(--lx, 0), var(--ly, 0));
+  opacity: 0;
+  pointer-events: none;
+  outline: 1px solid rgb(127 233 255 / 0.55);
+  background:
+    linear-gradient(var(--lime), var(--lime)) 0 0 / 10px 1px no-repeat,
+    linear-gradient(var(--lime), var(--lime)) 0 0 / 1px 10px no-repeat,
+    linear-gradient(var(--lime), var(--lime)) 100% 0 / 10px 1px no-repeat,
+    linear-gradient(var(--lime), var(--lime)) 100% 0 / 1px 10px no-repeat,
+    linear-gradient(var(--lime), var(--lime)) 0 100% / 10px 1px no-repeat,
+    linear-gradient(var(--lime), var(--lime)) 0 100% / 1px 10px no-repeat,
+    linear-gradient(var(--lime), var(--lime)) 100% 100% / 10px 1px no-repeat,
+    linear-gradient(var(--lime), var(--lime)) 100% 100% / 1px 10px no-repeat,
+    linear-gradient(rgb(127 233 255 / 0.35), rgb(127 233 255 / 0.35)) 50% 50% / 1px 14px no-repeat,
+    linear-gradient(rgb(127 233 255 / 0.35), rgb(127 233 255 / 0.35)) 50% 50% / 14px 1px no-repeat;
+}
+
+.sheet[data-lens] .lens {
+  opacity: 1;
+}
+
+/* a etiqueta fica dentro da lente, no canto de cima: cobre só a planta mostrada, nunca o rosto
+   da foto em volta */
+.lensTag {
+  position: absolute;
+  top: 5px;
+  left: 14px;
+  padding: 0.2rem 0.4rem;
+  background: rgb(5 6 11 / 0.82);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------ régua de níveis */
+
+.levelsCol {
+  grid-area: levels;
+  position: relative;
+  container-type: size;
+}
+
+.levels {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: linear-gradient(var(--rule), var(--rule)) 0.35rem 0 / 1px 100% no-repeat;
+}
+
+/* topo e pé da régua: 5.00 e 0.00 */
+.levels::before,
+.levels::after {
+  position: absolute;
+  left: 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  line-height: 1;
+  color: var(--text-3);
+}
+
+.levels::before {
+  content: "5.00";
+  top: 0;
+}
+
+.levels::after {
+  content: "0.00";
+  bottom: 0;
+}
+
+.level {
+  position: absolute;
+  top: calc(var(--y) * 100%);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding-left: 0.85rem;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--text-3);
+  white-space: nowrap;
+  transition: color 0.35s;
+}
+
+/* o traço do nível, que atravessa a régua e encosta no retrato */
+.level::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -0.4rem;
+  width: 1.1rem;
+  height: 1px;
+  background: var(--rule-strong);
+  transition: background-color 0.35s;
+}
+
+.levelNum {
+  color: inherit;
+}
+
+.levelName {
+  color: inherit;
+  opacity: 0.85;
+  text-transform: uppercase;
+}
+
+.level[data-lit] {
+  color: rgb(127 233 255 / 0.9);
+}
+
+.level[data-lit]::before {
+  background: var(--ink);
+}
+
+/* a marca que a linha acabou de cruzar pisca em lima */
+.sheet[data-scan] .level[data-lit] {
+  animation: lvl-flash 0.9s ease-out;
+}
+
+@keyframes lvl-flash {
+  0%,
+  35% {
+    color: var(--lime);
+  }
+}
+
+/* cota viva: some em repouso; durante a varredura desce com a linha pela régua */
+.cursor {
+  position: absolute;
+  top: 0;
+  left: -0.4rem;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  transform: translateY(calc(var(--p) * 100cqh - 50%));
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1;
+  color: var(--lime);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+
+.cursor::before {
+  content: "";
+  width: 1.1rem;
+  height: 1px;
+  background: var(--lime);
+  box-shadow: 0 0 6px rgb(198 255 61 / 0.8);
+}
+
+/* a etiqueta cobre a linha inteira da régua: passando sobre um nível, ela o encobre em vez
+   de embaralhar os dois textos */
+.cursor > span {
+  flex: 1;
+  padding: 0.15rem 0.3rem 0.15rem 0;
+  background: var(--bg-2);
+  letter-spacing: 0.05em;
+}
+
+.sheet[data-scan] .cursor {
+  opacity: 1;
+}
+
+@media (max-width: 639.98px) {
+  .cursor > span {
+    display: none;
+  }
+  .levelName {
+    display: none;
+  }
+  .levels::before,
+  .levels::after {
+    left: 0.7rem;
+  }
+  .level {
+    padding-left: 0.7rem;
+  }
+}
+
+/* ------------------------------------------------------------------ carimbo */
+
+.stamp {
+  grid-area: stamp;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  margin-top: 0.9rem;
+  border-block: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.stampCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  white-space: nowrap;
+}
+
+.stampCell:first-child {
+  padding-left: 0;
+  color: rgb(198 210 255 / 0.85);
+}
+
+.stampCell + .stampCell {
+  border-left: 1px solid var(--rule);
+}
+
+.stampStatus {
+  min-width: 9rem;
+  font-size: 0.75rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  background: var(--ink);
+  box-shadow: 0 0 8px rgb(127 233 255 / 0.6);
+}
+
+.sheet[data-anim] .statusDot {
+  background: var(--lime);
+  box-shadow: 0 0 8px rgb(198 255 61 / 0.7);
+}
+
+.modes {
+  display: flex;
+  margin-left: auto;
+  border-left: 1px solid var(--rule);
+}
+
+/* os únicos controles visíveis da folha: um passo acima das cotas (12 px, texto 2) */
+.mode {
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  font: inherit;
+  font-size: 0.75rem;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--text-2);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+.mode + .mode {
+  border-left: 1px solid var(--rule);
+}
+
+.mode:hover {
+  color: var(--text);
+  background: rgb(148 163 255 / 0.08);
+}
+
+.mode[aria-pressed="true"] {
+  color: var(--bg);
+  background: var(--ink);
+}
+
+.mode:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+
+/* pressionado já é ciano: o foco sai para fora, em lima, para não sumir no fundo */
+.mode[aria-pressed="true"]:focus-visible {
+  outline-color: var(--lime);
+  outline-offset: 2px;
+}
+
+/* telas estreitas: identificação e estado numa linha, botões na outra */
+@media (max-width: 639.98px) {
+  .stampStatus {
+    min-width: 0;
+    flex: 1;
+    padding-right: 0;
+    overflow: hidden;
+  }
+  .modes {
+    flex-basis: 100%;
+    margin-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .mode {
+    flex: 1;
+    min-height: 2.75rem;
+  }
+}
+
+/* abaixo de 480, e em 1024–1279 (folha estreita ao lado do texto), o nome da folha sai (o
+   eyebrow da seção já diz "Quem sou"): estado e botões cabem na mesma régua do carimbo */
+@media (max-width: 479.98px), (min-width: 1024px) and (max-width: 1279.98px) {
+  .stampName {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .mode {
+    min-height: 2.75rem;
+  }
+}
+
+/* dica sob o carimbo: aparece depois da varredura e some na primeira interação; o espaço fica
+   reservado (sem mexer no layout) */
+.hint {
+  grid-area: hint;
+  margin: 0.55rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+  transition: opacity 0.4s ease;
+}
+
+.hint [data-for="touch"] {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .hint [data-for="pointer"] {
+    display: none;
+  }
+  .hint [data-for="touch"] {
+    display: inline;
+  }
+}
+
+.sheet[data-touched] .hint,
+.sheet[data-scan] .hint,
+.sheet[data-state="armed"] .hint {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan,
+  .level,
+  .level::before,
+  .mode,
+  .hint {
+    transition: none;
+  }
+  .sheet[data-arming] .plan {
+    animation: none;
+  }
+  .sheet[data-scan] .level[data-lit] {
+    animation: none;
+  }
+}

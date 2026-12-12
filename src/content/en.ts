@@ -17,6 +17,7 @@ export const en: SiteContent = {
     privacy: "/en/privacy",
   },
   sectionAnchors: {
+    sobre: "about",
     trabalho: "work",
     consulta: "query",
     metodo: "method",
@@ -50,6 +51,7 @@ export const en: SiteContent = {
     homeAriaLabel: "Marcelo Leal, home",
     primaryAriaLabel: "Sections",
     items: [
+      { id: "sobre", label: "About" },
       { id: "trabalho", label: "Work" },
       { id: "consulta", label: "Query" },
       { id: "metodo", label: "Method" },
@@ -98,10 +100,44 @@ export const en: SiteContent = {
       },
     },
 
+    about: {
+      heading: {
+        id: "sobre",
+        label: "§ 1 · About",
+        title: "Full‑stack developer at SGA since 2026. I built the AI ecosystem my team uses.",
+        highlight: "I built the AI ecosystem my team uses.",
+      },
+      lead: "I work across several teams and projects, with Jira, Git and code review. Before that, from 2023 to 2025, I studied front end, back end with Node and NestJS, Java and Spring Boot.",
+      facts: [
+        {
+          id: "criei",
+          label: "built",
+          text: "Memory Bank and the RAG Pipeline, served over MCP: the technical memory and code maps the agents check before opening files.",
+          link: { label: "ecosystem case study", case: "community-memory" },
+        },
+        {
+          id: "metodo",
+          label: "method",
+          text: "One AI agent implements, another reviews; only code that passes lint, tests and build gets in.",
+          link: { label: "the method", section: "metodo" },
+        },
+        {
+          id: "entreguei",
+          label: "shipped",
+          text: "Six applications for Foco Contabilidade as the sole developer: API, web, Android and desktop. In staging.",
+          link: { label: "Foco case study", case: "foco-contabilidade" },
+        },
+      ],
+      photoAlt:
+        "Photo of Marcelo Leal smiling, in a black T-shirt, in a dark studio: behind him, a monitor with code and isometric technical drawings pinned to the wall.",
+      planNote:
+        "The portrait has two matched layers: the real photo and a technical drawing in cyan line work. The ruler handle and the Drawing and Photo buttons switch between them.",
+    },
+
     work: {
       heading: {
         id: "trabalho",
-        label: "§ 1 · Work",
+        label: "§ 2 · Work",
         title: "Three case studies",
         intro:
           "Each one covers the problem, the architecture, the decisions as ADRs, and the numbers with how I measured them.",
@@ -145,7 +181,7 @@ export const en: SiteContent = {
     query: {
       heading: {
         id: "consulta",
-        label: "§ 2 · Query",
+        label: "§ 3 · Query",
         title: "Query the map",
         intro:
           "The same ranking as query_map.py, running in your browser over a sanitized slice of the index from Foco's staff app. The first query is already answered.",
@@ -272,7 +308,7 @@ export const en: SiteContent = {
     method: {
       heading: {
         id: "metodo",
-        label: "§ 3 · Method",
+        label: "§ 4 · Method",
         title: "One AI agent implements, another reviews. No green gate, no merge.",
         highlight: "No green gate, no merge.",
       },
@@ -490,7 +526,7 @@ export const en: SiteContent = {
     },
 
     trajectory: {
-      heading: { id: "trajetoria", label: "§ 4 · Background", title: "Background" },
+      heading: { id: "trajetoria", label: "§ 5 · Background", title: "Background" },
       items: [
         {
           id: "estudo",
@@ -590,7 +626,7 @@ export const en: SiteContent = {
     },
 
     stack: {
-      heading: { id: "stack", label: "§ 5 · Stack", title: "Stack, by where I used it" },
+      heading: { id: "stack", label: "§ 6 · Stack", title: "Stack, by where I used it" },
       groups: [
         {
           id: "front",
@@ -627,7 +663,7 @@ export const en: SiteContent = {
     },
 
     archive: {
-      heading: { id: "arquivo", label: "§ 6 · Archive", title: "Earlier work" },
+      heading: { id: "arquivo", label: "§ 7 · Archive", title: "Earlier work" },
       items: [
         {
           id: "ecommerce",
@@ -664,7 +700,7 @@ export const en: SiteContent = {
     contact: {
       heading: {
         id: "contato",
-        label: "§ 7 · Contact",
+        label: "§ 8 · Contact",
         title: "Contact",
       },
       lead:

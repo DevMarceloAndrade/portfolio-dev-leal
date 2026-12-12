@@ -99,7 +99,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
-      ...["/projects/:path*", "/work/foco/:path*", "/hero/:path*", "/icons/:path*", "/screenshots/:path*", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/favicon.ico", "/icon.svg"].map(
+      ...["/about/:path*", "/projects/:path*", "/work/foco/:path*", "/hero/:path*", "/icons/:path*", "/screenshots/:path*", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/favicon.ico", "/icon.svg"].map(
         (source) => ({ source, headers: [publicAssetCache] }),
       ),
     ];

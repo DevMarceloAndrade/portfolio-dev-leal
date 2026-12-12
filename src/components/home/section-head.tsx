@@ -1,7 +1,7 @@
 import type { SectionHeading } from "@/content/types";
 import { Reveal, type RevealVariant } from "@/components/fx";
 
-/** "§ 1 · Trabalho" → { n: "01", name: "Trabalho" }. */
+/** "§ 2 · Trabalho" → { n: "02", name: "Trabalho" }. */
 export function splitLabel(label: string) {
   const m = label.match(/§\s*(\d+)\s*·\s*(.+)$/);
   if (!m) return { n: "", name: label };

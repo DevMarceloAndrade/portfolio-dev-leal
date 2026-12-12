@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n";
+import { AboutSection } from "./home/about";
 import { ArchiveSection } from "./home/archive";
 import { ContactSection } from "./home/contact";
 import { SectionDivider } from "./home/divider";
@@ -15,6 +16,10 @@ import { WorkSection } from "./home/work";
  */
 
 type Props = { lang: Locale };
+
+export function About({ lang }: Props) {
+  return <AboutSection lang={lang} />;
+}
 
 export function WorkIndex({ lang }: Props) {
   return <WorkSection lang={lang} />;
@@ -48,6 +53,7 @@ export function Contact({ lang }: Props) {
 export function HomeSections({ lang }: Props) {
   return (
     <>
+      <AboutSection lang={lang} />
       <WorkSection lang={lang} />
       <SectionDivider />
       <QuerySection lang={lang} />

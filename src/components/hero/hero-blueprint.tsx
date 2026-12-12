@@ -144,16 +144,18 @@ export function HeroPaper() {
 }
 
 const TITLE_BLOCK: Record<"pt" | "en", readonly string[]> = {
-  pt: ["fl. 00 / 05", "visão geral", "esc. 1:1", "grade iso 2:1"],
-  en: ["sh. 00 / 05", "overview", "scale 1:1", "iso grid 2:1"],
+  pt: ["fl. 00", "visão geral", "esc. 1:1", "grade iso 2:1"],
+  en: ["sh. 00", "overview", "scale 1:1", "iso grid 2:1"],
 };
 
 /**
  * Carimbo da folha (telas altas de desktop, onde sobra uma faixa entre o header e o
  * eyebrow): a linha de identificação de uma prancha técnica, em mono de 10 px, no tom das
- * cotas. A folha 00 abre as cinco seções numeradas do menu. Vai dentro do eyebrow, em
- * posição absoluta acima dele: não entra no fluxo, então o nome não desce para perto da
- * pilha. Decorativo (aria-hidden).
+ * cotas. A folha 00 é a capa, sem total: as folhas 01 a 08 são as oito seções numeradas da
+ * home (§ 1 a § 8, de "Quem sou" a "Contato"), e a 01 traz o total no próprio carimbo
+ * ("fl. 01 / 08"). Vai dentro do
+ * eyebrow, em posição absoluta acima dele: não entra no fluxo, então o nome não desce para
+ * perto da pilha. Decorativo (aria-hidden).
  */
 export function HeroTitleBlock({ lang }: { lang: "pt" | "en" }) {
   return (

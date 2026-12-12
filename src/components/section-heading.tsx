@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 type SectionHeadingProps = {
-  /** Rótulo em mono acima do título, ex.: "§ 1 · Trabalho" ou "[03]". */
+  /** Rótulo em mono acima do título, ex.: "§ 2 · Trabalho" ou "[03]". */
   label: string;
   title: string;
   titleId: string;

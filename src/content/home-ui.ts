@@ -57,6 +57,39 @@ export type HomeUiStrings = {
   stack: { marqueeLabel: string; context: string; pause: string; resume: string };
   trajectory: { now: string; milestone: [string, string]; marks: string; /** Contagem do ano com cargo em andamento: "{n}" = frentes dentro do cargo. */ nestedCount: string; /** Rótulos dos dois níveis da lista de frentes na empresa. */ featured: string; ruler: string; /** Rótulo de quando, para etapas cujo período é só o ano do grupo. */ when: Record<string, string>; /** Nome curto de cada etapa (chips de marcos). */ short: Record<string, string> };
   contact: { consoleTitle: string; directTitle: string };
+  about: {
+    /** Carimbo da prancha: folha e nome (a folha 00 é o hero). */
+    sheet: [string, string];
+    /** Estado da folha, no carimbo (decorativo): {n} = % já varrido. */
+    status: {
+      plan: string;
+      scanning: string;
+      photo: string;
+      /** Linha parada no meio, pelo visitante: {n} = % em planta. */
+      manual: string;
+      /** Planta armada, à espera da varredura (não é um modo escolhido). */
+      ready: string;
+    };
+    /** Nome do grupo de botões e os dois modos. */
+    modeGroup: string;
+    plan: string;
+    photo: string;
+    /** Alça da linha de varredura (slider vertical): o valor é a parte do retrato ainda em planta. */
+    scanLabel: string;
+    /** {n} = % do retrato em planta. */
+    scanValue: string;
+    /** Descrição curta da alça para o leitor de tela (teclas). */
+    scanHint: string;
+    /** Dica visível sob o carimbo, depois da varredura e até a primeira interação: com mouse
+     *  (lente e alça) e com toque (alça). */
+    hint: { pointer: string; touch: string };
+    lens: string;
+    /** Cotas: largura do retrato e as marcas da régua de níveis (y de 0 no topo a 1 no pé). */
+    width: string;
+    levels: { y: number; label: string }[];
+    stackLabel: string;
+    actions: { work: string; terminal: string; contact: string };
+  };
 };
 
 export const homeUi: Record<Locale, HomeUiStrings> = {
@@ -104,6 +137,27 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
     stack: { marqueeLabel: "Tecnologias citadas abaixo", context: "Onde usei", pause: "Pausar faixa", resume: "Retomar faixa" },
     trajectory: { now: "atual", milestone: ["etapa", "etapas"], marks: "frentes dentro do cargo", nestedCount: "1 cargo + {n} frentes", featured: "Destaque: o ecossistema de IA", ruler: "Duração de cada etapa, de 2023 a 2026 (2026 em escala ampliada) · lima: em andamento · branco: a etapa em leitura", when: {}, short: { sga: "SGA", memory: "Memory Bank", rag: "Pipeline RAG" } },
     contact: { consoleTitle: "~/contato · nova mensagem", directTitle: "Direto" },
+    about: {
+      sheet: ["fl. 01 / 08", "retrato"],
+      status: { plan: "planta", scanning: "varrendo {n}%", photo: "foto", manual: "planta {n}%", ready: "pronto" },
+      modeGroup: "Ver o retrato como",
+      plan: "Planta",
+      photo: "Foto",
+      scanLabel: "Linha de varredura: quanto do retrato fica em planta",
+      scanValue: "{n}% em planta",
+      scanHint: "Setas sobem e descem a linha; Home: planta inteira; End: foto inteira.",
+      hint: { pointer: "passe o mouse no retrato para ver a planta, ou arraste a alça ▸", touch: "arraste a alça ▸ da régua para ver a planta" },
+      lens: "planta",
+      width: "4.00",
+      levels: [
+        { y: 0.13, label: "plantas" },
+        { y: 0.4, label: "retrato" },
+        { y: 0.6, label: "código" },
+        { y: 0.9, label: "bancada" },
+      ],
+      stackLabel: "stack",
+      actions: { work: "Ver projetos", terminal: "rodar whoami", contact: "Contato" },
+    },
   },
   en: {
     howMeasured: "how measured",
@@ -149,5 +203,26 @@ export const homeUi: Record<Locale, HomeUiStrings> = {
     stack: { marqueeLabel: "Technologies mentioned below", context: "Where I used it", pause: "Pause ticker", resume: "Resume ticker" },
     trajectory: { now: "now", milestone: ["role", "roles"], marks: "workstreams within the job", nestedCount: "1 job + {n} workstreams", featured: "Highlight: the AI ecosystem", ruler: "How long each stage ran, 2023 to 2026 (2026 zoomed in) · lime: ongoing · white: the stage you are reading", when: {}, short: { sga: "SGA", memory: "Memory Bank", rag: "RAG Pipeline" } },
     contact: { consoleTitle: "~/contact · new message", directTitle: "Direct" },
+    about: {
+      sheet: ["sh. 01 / 08", "portrait"],
+      status: { plan: "drawing", scanning: "scanning {n}%", photo: "photo", manual: "drawing {n}%", ready: "ready" },
+      modeGroup: "Show the portrait as",
+      plan: "Drawing",
+      photo: "Photo",
+      scanLabel: "Scan line: how much of the portrait stays a drawing",
+      scanValue: "{n}% drawing",
+      scanHint: "Arrow keys move the line; Home: full drawing; End: full photo.",
+      hint: { pointer: "hover the portrait to see the drawing, or drag the ▸ handle", touch: "drag the ▸ handle on the ruler to see the drawing" },
+      lens: "drawing",
+      width: "4.00",
+      levels: [
+        { y: 0.13, label: "drawings" },
+        { y: 0.4, label: "portrait" },
+        { y: 0.6, label: "code" },
+        { y: 0.9, label: "desk" },
+      ],
+      stackLabel: "stack",
+      actions: { work: "See projects", terminal: "run whoami", contact: "Contact" },
+    },
   },
 };

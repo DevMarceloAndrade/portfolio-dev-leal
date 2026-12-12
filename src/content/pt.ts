@@ -16,6 +16,7 @@ export const pt: SiteContent = {
     privacy: "/privacidade",
   },
   sectionAnchors: {
+    sobre: "quem-sou",
     trabalho: "trabalho",
     consulta: "consulta",
     metodo: "metodo",
@@ -49,6 +50,7 @@ export const pt: SiteContent = {
     homeAriaLabel: "Marcelo Leal, página inicial",
     primaryAriaLabel: "Seções",
     items: [
+      { id: "sobre", label: "Quem sou" },
       { id: "trabalho", label: "Trabalho" },
       { id: "consulta", label: "Consulta" },
       { id: "metodo", label: "Método" },
@@ -98,10 +100,44 @@ export const pt: SiteContent = {
       },
     },
 
+    about: {
+      heading: {
+        id: "sobre",
+        label: "§ 1 · Quem sou",
+        title: "Full stack na SGA desde 2026. Criei o ecossistema de IA que o time usa.",
+        highlight: "Criei o ecossistema de IA que o time usa.",
+      },
+      lead: "Trabalho em vários times e projetos, com Jira, Git e code review. Antes, de 2023 a 2025, estudei front-end, back-end com Node e NestJS, Java e Spring Boot.",
+      facts: [
+        {
+          id: "criei",
+          label: "criei",
+          text: "Memory Bank e Pipeline RAG, servidos por MCP: a memória técnica e os mapas de código que os agentes consultam antes de abrir arquivos.",
+          link: { label: "estudo do ecossistema", case: "community-memory" },
+        },
+        {
+          id: "metodo",
+          label: "método",
+          text: "Um agente de IA implementa, outro revisa; só entra código que passa em lint, testes e build.",
+          link: { label: "o método", section: "metodo" },
+        },
+        {
+          id: "entreguei",
+          label: "entreguei",
+          text: "Seis aplicações para a Foco Contabilidade como único desenvolvedor: API, web, Android e desktop. Em homologação.",
+          link: { label: "estudo do Foco", case: "foco-contabilidade" },
+        },
+      ],
+      photoAlt:
+        "Foto de Marcelo Leal sorrindo, de camiseta preta, num estúdio escuro: atrás dele, um monitor com código e desenhos técnicos isométricos presos na parede.",
+      planNote:
+        "O retrato tem duas camadas casadas: a foto real e uma planta técnica em traço ciano. A alça da régua e os botões Planta e Foto alternam entre as duas.",
+    },
+
     work: {
       heading: {
         id: "trabalho",
-        label: "§ 1 · Trabalho",
+        label: "§ 2 · Trabalho",
         title: "Três estudos de caso",
         intro:
           "Cada estudo traz problema, arquitetura, decisões no formato ADR e números com o método de medição.",
@@ -145,7 +181,7 @@ export const pt: SiteContent = {
     query: {
       heading: {
         id: "consulta",
-        label: "§ 2 · Consulta",
+        label: "§ 3 · Consulta",
         title: "Consulta ao mapa",
         intro:
           "O mesmo ranking do query_map.py, rodando no seu navegador sobre um recorte saneado do índice do app da equipe do Foco. A primeira consulta já vem respondida.",
@@ -270,7 +306,7 @@ export const pt: SiteContent = {
     method: {
       heading: {
         id: "metodo",
-        label: "§ 3 · Método",
+        label: "§ 4 · Método",
         title: "Um agente de IA implementa, outro revisa. Sem gate verde, sem merge.",
         highlight: "Sem gate verde, sem merge.",
       },
@@ -488,7 +524,7 @@ export const pt: SiteContent = {
     },
 
     trajectory: {
-      heading: { id: "trajetoria", label: "§ 4 · Trajetória", title: "Trajetória" },
+      heading: { id: "trajetoria", label: "§ 5 · Trajetória", title: "Trajetória" },
       items: [
         {
           id: "estudo",
@@ -588,7 +624,7 @@ export const pt: SiteContent = {
     },
 
     stack: {
-      heading: { id: "stack", label: "§ 5 · Stack", title: "Stack, por contexto de uso" },
+      heading: { id: "stack", label: "§ 6 · Stack", title: "Stack, por contexto de uso" },
       groups: [
         {
           id: "front",
@@ -625,7 +661,7 @@ export const pt: SiteContent = {
     },
 
     archive: {
-      heading: { id: "arquivo", label: "§ 6 · Arquivo", title: "Anteriores" },
+      heading: { id: "arquivo", label: "§ 7 · Arquivo", title: "Anteriores" },
       items: [
         {
           id: "ecommerce",
@@ -662,7 +698,7 @@ export const pt: SiteContent = {
     contact: {
       heading: {
         id: "contato",
-        label: "§ 7 · Contato",
+        label: "§ 8 · Contato",
         title: "Contato",
       },
       lead:

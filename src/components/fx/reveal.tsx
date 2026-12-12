@@ -50,7 +50,7 @@ const SHOWN: Record<RevealVariant, string> = {
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
-type Tag = "div" | "section" | "li" | "ul" | "ol" | "p" | "span" | "header" | "article" | "figure";
+type Tag = "div" | "section" | "li" | "ul" | "ol" | "dl" | "p" | "span" | "header" | "article" | "figure";
 
 export interface RevealProps {
   children: ReactNode;

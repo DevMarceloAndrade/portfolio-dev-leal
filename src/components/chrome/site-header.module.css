@@ -192,6 +192,8 @@
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--text-2);
+  /* seis seções: o rótulo nunca quebra ("Quem sou" em duas linhas furava a cápsula) */
+  white-space: nowrap;
   transition:
     color 0.2s,
     height 0.45s var(--curve-out-expo);
@@ -486,13 +488,13 @@
 
 /*
  * O conteúdo da cápsula precisa caber nela em qualquer largura (assert no Playwright em
- * 1024/1280/1366/1440/1920): os índices dos links entram a partir de 1360 e o texto da
+ * 1024/1280/1366/1440/1920): os índices dos links entram com a cápsula de 1170 px e o texto da
  * busca só a partir de 1536; abaixo disso a busca fica com lupa + Ctrl K.
  */
 /* Medido na largura da CÁPSULA (container), não da janela: a cápsula para em
  * 80rem − 2·gutter, então em janelas largas (ou com zoom reduzido) a largura da
  * janela não diz se o conteúdo cabe. */
-@container hdrbar (min-width: 1150px) {
+@container hdrbar (min-width: 1170px) {
   .navIndex {
     display: inline;
   }
@@ -500,12 +502,12 @@
 .kbd .kbdPair {
   display: none;
 }
-/* Cápsula intermediária (1024 ≈ 954 px): cabe a palavra, não a palavra + atalho. Fica
-   "Buscar…" ao lado da lupa (o atalho segue no aria-keyshortcuts e no título), em vez de
-   um ^K solto que só quem usa terminal lê. */
+/* Cápsula intermediária (1024 ≈ 954 px): com as seis seções, nem a palavra cabe. Fica só
+   a lupa (o atalho segue no aria-keyshortcuts e no título), em vez de um ^K solto que só
+   quem usa terminal lê. */
 @container hdrbar (min-width: 900px) and (max-width: 1099.98px) {
-  .searchShort {
-    display: inline;
+  .search {
+    padding: 0 0.6rem;
   }
   .search .kbd {
     display: none;
@@ -567,7 +569,7 @@
     --btn-h: 2.25rem;
   }
   .navLink {
-    padding: 0 0.95rem;
+    padding: 0 0.55rem;
     font-size: 0.96875rem;
   }
   .navIndex {
@@ -588,10 +590,11 @@
   }
 }
 
-/* 1024–1439: links e ações um pouco mais juntos, para o "Contato" caber na cápsula. */
+/* 1024–1439: links e ações um pouco mais juntos, para o "Contato" caber na cápsula (seis
+   seções desde a "Quem sou"). */
 @media (min-width: 1024px) and (max-width: 1439.98px) {
   .navLink {
-    padding: 0 0.7rem;
+    padding: 0 0.55rem;
   }
   .lang {
     margin-inline: 0.125rem;

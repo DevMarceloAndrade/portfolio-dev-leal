@@ -78,6 +78,7 @@ export interface FooterContent {
 /* ------------------------------------------------------------------ */
 
 export type HomeSectionId =
+  | "sobre"
   | "trabalho"
   | "consulta"
   | "metodo"
@@ -89,7 +90,7 @@ export type HomeSectionId =
 /** Cabeçalho de seção: rótulo em mono (caixa-alta) + título. */
 export interface SectionHeading {
   id: HomeSectionId;
-  /** Ex.: "§ 1 · Trabalho". */
+  /** Ex.: "§ 2 · Trabalho". */
   label: string;
   title: string;
   /** Trecho do título em destaque; precisa aparecer literalmente em title. */
@@ -377,8 +378,23 @@ export interface ContactFormContent {
   privacyNote: { before: string; linkLabel: string; after: string };
 }
 
+/** "Quem sou": o retrato (planta → foto) e a ficha curta para quem recruta. */
+export interface AboutContent {
+  heading: SectionHeading;
+  /** Uma frase, logo abaixo do título. */
+  lead: string;
+  /** Linhas da ficha: rótulo curto em mono + uma frase. Só fatos já ditos no site; o detalhe
+   *  (números, nomes) fica no link, para não repetir o hero. */
+  facts: { id: string; label: string; text: string; link?: { label: string; case?: CaseId; section?: HomeSectionId } }[];
+  /** Texto alternativo da foto (o que se vê nela). */
+  photoAlt: string;
+  /** Lido depois do alt: a planta técnica sobre a mesma foto e como alternar. */
+  planNote: string;
+}
+
 export interface HomeContent {
   hero: HeroContent;
+  about: AboutContent;
   work: { heading: SectionHeading; entries: WorkIndexEntry[] };
   query: QuerySection;
   method: MethodSection;

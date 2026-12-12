@@ -129,11 +129,19 @@ export function SiteHeader(props: SiteHeaderProps) {
     const update = () => {
       raf = 0;
       if (!pads) pads = targets.map((t) => parseFloat(getComputedStyle(t).paddingTop) || 0);
-      const line = window.innerHeight * 0.5;
+      // 40% da janela, não a metade: com 50% a "Quem sou" (logo abaixo do hero) acendia com o
+      // hero ainda ocupando a metade de cima da tela.
+      const line = window.innerHeight * 0.4;
       let id: string | null = null;
       targets.forEach((t, i) => {
         if (t.getBoundingClientRect().top + (pads?.[i] ?? 0) <= line) id = t.id;
       });
+      // No pé da página a última seção pode não alcançar a linha: vale a última que aparece.
+      const doc = document.documentElement;
+      if (window.scrollY + window.innerHeight >= doc.scrollHeight - 2) {
+        const last = targets.findLast((t) => t.getBoundingClientRect().top < window.innerHeight);
+        if (last) id = last.id;
+      }
       setActive(id);
     };
     const onScroll = () => {

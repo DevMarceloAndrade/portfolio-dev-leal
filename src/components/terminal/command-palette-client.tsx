@@ -38,6 +38,7 @@ type Item = {
 const AGENTS_KW = "codex agy antigravity gemini opencode omp oh-my-pi claude claude-code openclaude hermes agentes agents ia ai";
 /** Termos que levam a cada seção além do nome e da âncora (PT e EN juntos). */
 const SECTION_KW: Record<string, string> = {
+  sobre: "sobre about quem sou who am i whoami perfil profile retrato portrait foto photo marcelo",
   trabalho: "estudos casos work cases projetos projects",
   metodo: `${AGENTS_KW} pipeline protocolo protocol worktree gate memoria memory hooks mcp`,
   trajetoria: "experiencia experience carreira career sga empresa company api firebase aws ec2 dynamodb cognito nfc-e nfce atualizador updater dashboards pedidos orders restaurante restaurant",
