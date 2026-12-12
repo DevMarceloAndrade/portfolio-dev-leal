@@ -104,21 +104,33 @@ export const pt: SiteContent = {
       heading: {
         id: "sobre",
         label: "§ 1 · Quem sou",
-        title: "Estudei da interface ao servidor. Desde 2026, desenvolvo em equipe.",
-        highlight: "Desde 2026, desenvolvo em equipe.",
+        title: "Desenvolvo da interface ao servidor, do banco de dados ao app no celular.",
+        highlight: "do banco de dados ao app no celular.",
       },
-      lead: "Front-end, back-end e, por último, Java e Spring Boot, em estudo de 2023 a 2025.",
+      lead: "Sou desenvolvedor full stack e trabalho com o problema inteiro: o dado no banco, a API, a tela de quem usa, o app no celular e o desktop.",
       facts: [
+        {
+          id: "caminho",
+          label: "de onde vim",
+          text: "Comecei em 2023 pelo front-end, com JavaScript, TypeScript, React e Next.js. Depois fui para o back-end: Node, Express, NestJS, Prisma, SQL, e Java com Spring Boot. Em 2026 entrei na SGA como desenvolvedor full stack.",
+          link: { label: "a trajetória", section: "trajetoria" },
+        },
+        {
+          id: "dia",
+          label: "no dia a dia",
+          text: "Na empresa, passo por times e projetos diferentes: apps web com login pelo Cognito, APIs com Firebase e DynamoDB, emissão de NFC-e com impressão. Fora dela, desenvolvo o Foco, um sistema completo para um escritório de contabilidade.",
+          link: { label: "o estudo do Foco", case: "foco-contabilidade" },
+        },
         {
           id: "trabalho",
           label: "como trabalho",
-          text: "Escrevo o critério de aceite antes de codar, e nada vai para o merge sem revisão.",
+          text: "Antes de codar, escrevo o critério de aceite: o que precisa ser verdade para a tarefa estar pronta. Nada vai para o merge sem revisão, e os agentes de IA com quem trabalho seguem as mesmas regras.",
           link: { label: "o método", section: "metodo" },
         },
         {
           id: "penso",
           label: "como penso",
-          text: "Medir antes de afirmar: cada número dos estudos de caso diz como foi medido.",
+          text: "Medir antes de afirmar. Quando digo que algo melhorou, mostro o número e como ele foi medido, e deixo claro o que ainda não foi medido.",
           link: { label: "os estudos", section: "trabalho" },
         },
       ],

@@ -104,21 +104,33 @@ export const en: SiteContent = {
       heading: {
         id: "sobre",
         label: "§ 1 · About",
-        title: "I studied from the interface to the server. Since 2026, I've been building software on a team.",
-        highlight: "Since 2026, I've been building software on a team.",
+        title: "I build from the interface to the server, from the database to the phone app.",
+        highlight: "from the database to the phone app.",
       },
-      lead: "Front end, back end and, finally, Java and Spring Boot, studied from 2023 to 2025.",
+      lead: "I'm a full stack developer, and I work on the whole problem: the data in the database, the API, the screen people use, the phone app and the desktop.",
       facts: [
+        {
+          id: "caminho",
+          label: "my path",
+          text: "I started in 2023 with the front end: JavaScript, TypeScript, React and Next.js. Then I moved to the back end: Node, Express, NestJS, Prisma, SQL, and Java with Spring Boot. In 2026 I joined SGA as a full stack developer.",
+          link: { label: "the background", section: "trajetoria" },
+        },
+        {
+          id: "dia",
+          label: "day to day",
+          text: "At the company, I work across different teams and projects: web apps with Cognito sign-in, APIs on Firebase and DynamoDB, NFC-e invoice issuing with printing. Outside it, I build Foco, a complete system for an accounting firm.",
+          link: { label: "the Foco case study", case: "foco-contabilidade" },
+        },
         {
           id: "trabalho",
           label: "how I work",
-          text: "I write the acceptance criteria before I code, and nothing reaches the merge without review.",
+          text: "Before I code, I write the acceptance criteria: what has to be true for the task to be done. Nothing reaches the merge without review, and the AI agents I work with follow the same rules.",
           link: { label: "the method", section: "metodo" },
         },
         {
           id: "penso",
           label: "how I think",
-          text: "Measure before claiming: every number in the case studies comes with its measurement method.",
+          text: "Measure before claiming. When I say something got better, I show the number and how it was measured, and I make clear what hasn't been measured yet.",
           link: { label: "the case studies", section: "trabalho" },
         },
       ],
