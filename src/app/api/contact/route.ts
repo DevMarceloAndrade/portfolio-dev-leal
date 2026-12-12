@@ -9,10 +9,15 @@ const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
+/** Teto da instância inteira na mesma janela: freia quem troca de IP a cada envio. */
+const MAX_GLOBAL_PER_WINDOW = 30;
 const hits = new Map<string, number[]>();
+let globalHits: number[] = [];
 
 function rateLimited(ip: string): boolean {
   const now = Date.now();
+  globalHits = globalHits.filter((t) => now - t < WINDOW_MS);
+  if (globalHits.length >= MAX_GLOBAL_PER_WINDOW) return true;
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
   if (recent.length >= MAX_PER_WINDOW) {
     hits.set(ip, recent);
@@ -20,19 +25,25 @@ function rateLimited(ip: string): boolean {
   }
   recent.push(now);
   hits.set(ip, recent);
+  globalHits.push(now);
   if (hits.size > 5000) hits.clear();
   return false;
 }
 
 /**
- * IP do cliente. Na Vercel, x-real-ip é escrito pela plataforma; o primeiro
- * valor de x-forwarded-for fica só como reserva (pode vir do próprio cliente).
+ * IP do cliente, conforme quem está na frente:
+ * - Vercel: x-real-ip, escrito pela plataforma;
+ * - servidor próprio (SITE_ENV, deploy/): cf-connecting-ip, que a Cloudflare sobrescreve
+ *   na borda. Dá para confiar porque o site só escuta em localhost, atrás do túnel.
+ * Fora disso, x-real-ip e x-forwarded-for podem vir do próprio cliente: não valem.
  */
 function clientIp(request: Request): string {
-  const real = request.headers.get("x-real-ip")?.trim();
-  if (real) return real;
-  const forwarded = request.headers.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || "desconhecido";
+  const header = process.env.VERCEL_ENV
+    ? "x-real-ip"
+    : process.env.SITE_ENV === "production"
+      ? "cf-connecting-ip"
+      : null;
+  return (header && request.headers.get(header)?.trim()) || "desconhecido";
 }
 
 /** Só aceita envio do próprio site: Origin, quando vem, precisa ser o mesmo host. */
