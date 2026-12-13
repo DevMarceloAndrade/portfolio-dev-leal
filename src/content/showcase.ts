@@ -199,8 +199,8 @@ export const focoShowcase: ShowcaseTab[] = [
       { x: 1105, y: 43, w: 36, h: 36, to: "theme:dark", label: { pt: "Tema escuro", en: "Dark theme" } },
     ],
     blurb: {
-      pt: "Onde o cliente cuida da empresa e das notas. Next.js 16 com Server Components e Server Actions, falando com a API por um BFF.",
-      en: "Where clients run their company and invoices. Next.js 16 with Server Components and Server Actions, talking to the API through a BFF.",
+      pt: "Onde o cliente cuida da empresa e das notas. Next.js 16 com Server Components e Server Actions.",
+      en: "Where clients run their company and invoices. Next.js 16 with Server Components and Server Actions.",
     },
     layout: "browser+phone",
     screens: [
@@ -346,8 +346,8 @@ export const focoShowcase: ShowcaseTab[] = [
             ty: 0.695,
             title: { pt: "Prévia aprovada pela Foco", en: "Preview approved by the firm" },
             text: {
-              pt: "A equipe aprova uma prévia com código e versão antes de qualquer emissão.",
-              en: "The team approves a preview, with a code and a version, before anything is issued.",
+              pt: "A equipe aprova uma prévia antes de qualquer emissão.",
+              en: "The team approves a preview before anything is issued.",
             },
           },
           {

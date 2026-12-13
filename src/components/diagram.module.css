@@ -21,8 +21,9 @@
   overflow: visible;
 }
 /* Caixa das duas camadas (fios + caixas): a de cima cobre exatamente a de baixo.
-   Nunca abaixo de 82%: o texto de 13px do viewBox fica com pelo menos ~11px na tela;
-   o quadro rola se faltar espaço. */
+   Nunca abaixo de 72%: o texto de 13px do viewBox fica com pelo menos ~9,4px na tela.
+   Com o desenho só a partir de 1024 px e o quadro por cima do sumário, isso basta para
+   nenhum diagrama rolar de lado; a rolagem fica só como rede de segurança. */
 .layers {
   position: relative;
   margin-inline: auto;

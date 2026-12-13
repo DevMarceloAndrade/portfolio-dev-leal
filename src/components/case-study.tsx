@@ -407,7 +407,9 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
     label: ui.sections[key],
     reveal: sectionReveal[key],
     // A primeira seção visível fica fora (perto da dobra); as demais com a altura medida.
-    cv: visible.indexOf(key) > 0 ? CV_H[id]?.[key] : undefined,
+    // A Arquitetura também fica fora: o content-visibility liga paint containment, que
+    // recortava o diagrama no ponto em que ele avança sobre a coluna do sumário.
+    cv: visible.indexOf(key) > 0 && key !== "architecture" ? CV_H[id]?.[key] : undefined,
   });
   const tocItems = visible.map((key) => ({ id: sectionId(key), label: ui.sections[key] }));
 
@@ -540,10 +542,11 @@ export function CaseStudy({ lang, id }: { lang: Locale; id: CaseId }) {
           <CaseSection {...section("architecture")}>
             <p className="max-w-measure text-body-lg text-text-2">{data.architecture.intro}</p>
             {/*
-              Telas ≥ 1280: o diagrama ocupa a largura toda do container (passa por cima
-              da coluna do sumário, com fundo opaco) e cabe inteiro, sem rolagem.
+              Telas ≥ 1024 (com a coluna do sumário): o diagrama ocupa a largura toda do
+              container (passa por cima do sumário, com fundo opaco) e cabe inteiro, sem
+              rolagem. O recuo é a coluna do sumário mais o vão: 12,5 + 4 rem (lg), 12,5 + 6 rem (xl).
             */}
-            <div className="relative z-[2] mt-10 bg-bg xl:-ml-[18.5rem] xl:w-[calc(100%+18.5rem)]">
+            <div className="relative z-[2] mt-10 bg-bg lg:-ml-[16.5rem] lg:w-[calc(100%+16.5rem)] xl:-ml-[18.5rem] xl:w-[calc(100%+18.5rem)]">
               <Diagram
                 architecture={data.architecture}
                 id={`${data.slug}-diagrama`}

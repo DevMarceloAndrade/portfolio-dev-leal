@@ -323,12 +323,12 @@ export const pt: SiteContent = {
           method: "git log por fix(rv-XX), item a item, em 126 rodadas",
         },
         example:
-          "Uma das falhas graves (P0): um gestor restrito conseguia tomar a conta de cliente de outra empresa. Quem pegou foi o teste da revisão que chama cada rota com o id de outra empresa.",
+          "A revisão não se resume a ler o diff: ela roda testes contra a API, inclusive de isolamento entre empresas, e o que falha volta para correção antes do merge.",
         support: [
           {
-            value: "6",
-            label: "itens da API com essa mesma classe de falha, achados depois numa varredura transversal",
-            method: "relatórios de rodada versionados",
+            value: "3.214",
+            label: "arquivos de teste nos 6 repositórios",
+            method: "git ls-tree por *.spec, *.test e *.e2e-spec",
           },
         ],
         link: { label: "Ler o estudo: Foco Contabilidade", href: "/trabalho/foco-contabilidade" },
@@ -636,27 +636,27 @@ export const pt: SiteContent = {
         {
           id: "back",
           title: "Back-end",
-          body: "A API do Foco é um monólito modular em `NestJS 11` com `Prisma 7` sobre `Node.js`: JWT, RBAC e SSE com ticket de uso único, testada com `Jest` e e2e com banco recriado. Emissão de `NFS-e` com XML assinado.",
+          body: "A API do Foco é um monólito modular em `NestJS 11` com `Prisma 7` sobre `Node.js`, com autenticação, controle de acesso por papel e tempo real por SSE, testada com `Jest` e e2e com banco recriado. Emissão de `NFS-e` com XML assinado.",
         },
         {
           id: "dados",
           title: "Dados",
-          body: "`PostgreSQL 16` com migrações SQL escritas à mão, fila com `FOR UPDATE SKIP LOCKED`, advisory locks e transações. Nas ferramentas de agentes, `SQLite FTS5` para a busca nas notas.",
+          body: "`PostgreSQL 16` com migrações SQL escritas à mão, fila de jobs e transações no próprio banco. Nas ferramentas de agentes, `SQLite FTS5` para a busca nas notas.",
         },
         {
           id: "mobile-desktop",
           title: "Mobile e desktop",
-          body: "Apps Android da equipe e do cliente em `Expo SDK 57` e `React Native 0.86`, com um módulo nativo em `Kotlin` e push por `Firebase Cloud Messaging`. A casca desktop é `Electron 44`, empacotada com `electron-builder` (NSIS, AppImage, deb, rpm), com atualização assinada em Ed25519.",
+          body: "Apps Android da equipe e do cliente em `Expo SDK 57` e `React Native 0.86`, com um módulo nativo em `Kotlin` e push por `Firebase Cloud Messaging`. A casca desktop é `Electron 44`, empacotada com `electron-builder` (NSIS, AppImage, deb, rpm), com atualização automática assinada.",
         },
         {
           id: "ia",
           title: "IA aplicada",
-          body: "Trabalho com sete agentes de código, na ordem do Método: `Codex`, `agy`, `opencode`, `omp`, `Claude Code`, `OpenClaude` e `Hermes` (este em validação). O protocolo é o mesmo para todos: papel fixo, agente trocável, saída validada por `JSON Schema`, e memória e mapas de código comuns servidos por `MCP` e hooks. No produto do Foco, um servidor MCP próprio com OAuth e risco por rota, agentes com tool calls (Groq, OpenAI) e `Whisper` para transcrever áudio.",
+          body: "Trabalho com sete agentes de código, na ordem do Método: `Codex`, `agy`, `opencode`, `omp`, `Claude Code`, `OpenClaude` e `Hermes` (este em validação). O protocolo é o mesmo para todos: papel fixo, agente trocável, saída validada por `JSON Schema`, e memória e mapas de código comuns servidos por `MCP` e hooks. No produto do Foco, um servidor MCP próprio, agentes com tool calls (Groq, OpenAI) e `Whisper` para transcrever áudio.",
         },
         {
           id: "infra",
           title: "Infra e ferramentas",
-          body: "No Foco, `Docker` e docker-compose, `Caddy`, `Vercel`, `GitHub Actions` enquanto o CI existiu, git worktrees para isolar etapas, `Bash` e `Python` nos scripts.",
+          body: "No Foco, `Docker` e docker-compose, `Vercel`, `GitHub Actions` enquanto o CI existiu, git worktrees para isolar etapas, `Bash` e `Python` nos scripts.",
         },
       ],
       note: "Agrupado pelo contexto em que usei cada coisa, não por nível de domínio.",
@@ -801,7 +801,7 @@ export const pt: SiteContent = {
       },
       problem: [
         "A Foco Contabilidade atende os clientes pelo WhatsApp e emite notas fiscais de serviço para eles. O escritório precisava de um painel para a equipe atender e operar a parte fiscal de cada empresa, de um portal onde o cliente cuida da própria empresa e das notas, de apps no celular que avisem na hora e de um app de desktop para Windows e Linux.",
-        "Três restrições moldaram o desenho. Um erro de emissão gera documento fiscal real, então nada pode sair em dobro ou por engano. Os dados de cada empresa ficam isolados. E a API roda numa máquina do próprio escritório, ligada à internet de casa.",
+        "Duas restrições moldaram o desenho. Um erro de emissão gera documento fiscal real, então nada pode sair em dobro ou por engano. E os dados de cada empresa ficam isolados.",
         "Do lado do método, o problema era outro: uma pessoa, seis repositórios que precisam ficar em paridade, e vários agentes de IA trabalhando em paralelo numa máquina de 15 GB de RAM, sem perder controle de qualidade.",
       ],
       approach: [
@@ -811,11 +811,11 @@ export const pt: SiteContent = {
         },
         {
           note: "a IA conversa, o código decide",
-          text: "No produto, valeu a mesma regra: a IA conversa, o código decide. O robô de atendimento tria leads e passa a conversa para um humano, mas quem decide se ele ainda pode falar é uma checagem no código, feita antes de cada envio. No agente de NFS-e, o modelo coleta os dados; a emissão só sai com um comando exato sobre uma prévia versionada.",
+          text: "No produto, valeu a mesma regra: a IA conversa, o código decide. O robô de atendimento tria leads e passa a conversa para um humano, mas o que ele pode fazer é decidido no código, não pelo modelo. No agente de NFS-e, o modelo só coleta os dados; a emissão depende de uma confirmação explícita do cliente sobre uma prévia revisada.",
         },
         {
           note: "NestJS · Next.js 16 · Expo · Electron",
-          text: "A API é um monólito modular em NestJS, organizado por área de negócio, com regra de dependência entre módulos checada no gate. Painel e portal são Next.js 16 com Server Components e Server Actions e falam com a API por um BFF. Os apps Android são Expo. O desktop é uma casca Electron que carrega o site publicado e não guarda segredo.",
+          text: "A API é um monólito modular em NestJS, organizado por área de negócio. Painel e portal são Next.js 16 com Server Components e Server Actions. Os apps Android são Expo, e o desktop é Electron.",
         },
         {
           note: "em homologação · flags desligadas",
@@ -828,29 +828,29 @@ export const pt: SiteContent = {
         caption: "Topologia do Foco: clientes à esquerda, a API no centro, dados e serviços à direita.",
         mobileCaption: "Topologia do Foco: clientes em cima, a API no meio, dados e serviços embaixo.",
         summary:
-          "Clientes do escritório escrevem pelo WhatsApp; um gateway de WhatsApp entrega as mensagens por webhook à API NestJS, que roda numa máquina do escritório com PostgreSQL 16. O painel da equipe e o site com portal do cliente rodam em Next.js 16 na Vercel e chamam a API por um BFF; o portal assina as rotas públicas de credencial com HMAC. O desktop Electron carrega o painel e o portal publicados. Os apps Android da equipe e do cliente chamam a API por REST e recebem tempo real por SSE. Clientes MCP, como Claude e ChatGPT, acessam a API por OAuth com níveis de risco por rota. A API chama os provedores fiscais, em homologação, com XML assinado, e os modelos de linguagem por tool calls.",
+          "Clientes do escritório escrevem pelo WhatsApp, e as mensagens chegam à API NestJS por um gateway. O painel da equipe e o site com o portal do cliente são Next.js 16 e falam com a API. O desktop Electron carrega o painel e o portal publicados. Os apps Android da equipe e do cliente usam a mesma API e recebem atualizações em tempo real. Clientes MCP, como Claude e ChatGPT, acessam a API com autorização. A API guarda os dados no PostgreSQL 16, chama os provedores fiscais, em homologação, e os modelos de linguagem.",
         nodes: [
           { id: "wa", label: "WhatsApp", sub: "clientes do escritório", col: 0, row: 0, variant: "external" },
           { id: "desk", label: "Desktop", sub: "Electron 44", col: 0, row: 1.5 },
           { id: "evo", label: "Gateway do WhatsApp", sub: "recebe e envia", col: 1, row: 0, variant: "external" },
-          { id: "adm", label: "Painel da equipe", sub: "Next.js 16 · Vercel", col: 1, row: 1 },
-          { id: "web", label: "Site e portal", sub: "Next.js 16 · Vercel", col: 1, row: 2 },
+          { id: "adm", label: "Painel da equipe", sub: "Next.js 16", col: 1, row: 1 },
+          { id: "web", label: "Site e portal", sub: "Next.js 16", col: 1, row: 2 },
           { id: "mob", label: "Apps Android", sub: "Expo · equipe e cliente", col: 1, row: 3 },
           { id: "mcp", label: "Clientes MCP", sub: "Claude, ChatGPT", col: 1, row: 4, variant: "external" },
-          { id: "api", label: "API", sub: "NestJS 11 · escritório", col: 2, row: 2, variant: "accent" },
+          { id: "api", label: "API", sub: "NestJS 11", col: 2, row: 2, variant: "accent" },
           { id: "llm", label: "LLM e Whisper", sub: "Groq · OpenAI", col: 3, row: 1, variant: "external" },
-          { id: "db", label: "PostgreSQL 16", sub: "dados · SKIP LOCKED", col: 3, row: 2 },
+          { id: "db", label: "PostgreSQL 16", sub: "dados e fila", col: 3, row: 2 },
           { id: "fisc", label: "Provedores fiscais", sub: "em homologação", col: 3, row: 3, variant: "planned" },
         ],
         edges: [
           { from: "wa", to: "evo", label: "mensagens" },
           { from: "desk", to: "adm", label: "carrega" },
           { from: "desk", to: "web", label: "carrega" },
-          { from: "evo", to: "api", label: "webhook" },
-          { from: "adm", to: "api", label: "BFF" },
-          { from: "web", to: "api", label: "BFF + HMAC" },
-          { from: "mob", to: "api", label: "REST + SSE" },
-          { from: "mcp", to: "api", label: "OAuth" },
+          { from: "evo", to: "api", label: "mensagens" },
+          { from: "adm", to: "api", label: "HTTP" },
+          { from: "web", to: "api", label: "HTTP" },
+          { from: "mob", to: "api", label: "REST + tempo real" },
+          { from: "mcp", to: "api", label: "autorizado" },
           { from: "api", to: "llm", label: "tool calls" },
           { from: "api", to: "db", label: "Prisma" },
           { from: "api", to: "fisc", label: "XML assinado", dashed: true },
@@ -862,10 +862,10 @@ export const pt: SiteContent = {
         ],
         mobileFlow: "col",
         notes: [
-          "O webhook do gateway é verificado por segredo, e cada rota que um cliente MCP chama tem um nível de risco.",
-          "Nenhum segredo vai para o navegador: no painel, nenhuma variável usa NEXT_PUBLIC_; no portal, a única é a URL pública do site.",
-          "Tempo real nos apps: o SSE só avisa que “a conversa X mudou”, e o app busca o dado de novo pelas rotas normais. Autorização e serialização ficam num lugar só.",
-          "O servidor MCP do produto classifica 878 rotas por risco: leitura, escrita com confirmação, escrita com TOTP confirmado no próprio Foco, e 75 rotas que só a tela pode executar.",
+          "Toda entrada externa é verificada antes de chegar às regras de negócio.",
+          "Nenhum segredo vai para o navegador nem para o app desktop.",
+          "Tempo real nos apps: o aviso só diz que algo mudou, e o app busca o dado de novo pelas rotas normais. A autorização fica num lugar só.",
+          "Pelo MCP, o que é só leitura passa direto; ações que mudam dados pedem confirmação, e algumas só podem ser feitas pela tela.",
         ],
       },
       decisions: [
@@ -875,43 +875,39 @@ export const pt: SiteContent = {
           context:
             "No agente fiscal, o cliente conversa pelo WhatsApp, inclusive por áudio. Um LLM que lê “ok” como aceite de documento fiscal é risco jurídico.",
           decision:
-            "A emissão só é confirmada com “CONFIRMAR CÓDIGO VERSÃO” sobre uma prévia revisada e dentro do prazo. “Sim”, reação e áudio nunca confirmam. Prévia de versão antiga é recusada. Quem decide é um parser determinístico com checagem de versão e TTL.",
+            "A emissão só é confirmada por uma resposta explícita do cliente sobre uma prévia revisada e ainda válida. Respostas vagas, reações e áudio nunca confirmam, e prévia desatualizada é recusada. Quem decide é código determinístico, não o modelo.",
           consequence:
             "Um passo a mais para o cliente. Em troca, nenhuma nota sai de uma interpretação do modelo, e a transcrição do áudio alimenta a conversa sem valer como aceite.",
-          evidence: "fiscal-agent.service.ts; assertPreviewConfirmable em nfse/lifecycle.ts",
         },
         {
           id: "result-unknown",
-          title: "RESULT_UNKNOWN: admitir que não sabe",
+          title: "Resultado desconhecido: admitir que não sabe",
           context:
             "Num timeout com a prefeitura ou com o Emissor Nacional, não dá para saber se a nota foi autorizada. Reenviar às cegas pode duplicar um documento fiscal real.",
           decision:
-            "O ciclo de vida da NFS-e é uma máquina de 12 estados com transições validadas. Depois de um timeout, a nota vai para RESULT_UNKNOWN, e o sistema enfileira uma consulta de reconciliação antes de qualquer nova tentativa.",
+            "O ciclo de vida da NFS-e é uma máquina de estados com transições validadas. Depois de um timeout, a nota vai para um estado de resultado desconhecido, e o sistema consulta o provedor antes de qualquer nova tentativa.",
           consequence:
             "A nota fica num estado incerto, visível para a equipe, até a consulta responder. É o preço de nunca emitir duas vezes.",
-          evidence: "nfse/lifecycle.ts; teste “recupera lease de emissão incerta enfileirando consulta”",
         },
         {
           id: "fila-no-postgres",
           title: "Fila de emissão no próprio Postgres",
           context:
-            "O volume é o de um escritório, e a API roda numa máquina local. Redis com BullMQ seria mais uma peça para operar e monitorar.",
+            "O volume é o de um escritório. Redis com BullMQ seria mais uma peça para operar e monitorar.",
           decision:
-            "Jobs no Postgres com FOR UPDATE SKIP LOCKED e lease. A transação fecha antes da chamada HTTP ao provedor fiscal. A chave de operação é tipo:nfseId:versão:hashDaPrévia, e o backoff é de 1, 5, 15 e 60 minutos.",
+            "Os jobs ficam no próprio Postgres, com travas que impedem dois workers de pegar o mesmo job e uma chave por operação. A transação fecha antes da chamada ao provedor fiscal, e as novas tentativas esperam cada vez mais.",
           consequence:
             "Vários workers disputam a fila sem pegar o mesmo job, nenhum lock fica preso durante a latência do governo, e confirmar duas vezes cai na mesma operação. O custo é carga extra no banco, que aceito enquanto o volume for de um escritório.",
-          evidence: "nfse-jobs/nfse-job.service.ts; nfse-jobs/queue-policy.ts",
         },
         {
           id: "sse-pelo-dominio",
-          title: "Tempo real pelo próprio domínio",
+          title: "Tempo real pelo próprio painel",
           context:
-            "O painel abria o EventSource direto contra a API. No terminal, o curl respondia. No Chrome, a conexão era barrada com LocalNetworkAccessPermissionDenied, porque o domínio da API resolve para loopback na rede do escritório. A API registrou 14 pedidos de ticket e 1 único acesso ao stream; os atendentes só viam mensagem nova apertando F5.",
+            "A conexão de tempo real ia direto do navegador para a API, e o navegador passou a bloqueá-la. Os atendentes só viam mensagem nova apertando F5.",
           decision:
-            "O stream SSE passou a atravessar uma route handler do próprio painel na Vercel, com maxDuration de 300 s e reconexão. A autenticação continua por ticket de uso único de 30 s, porque o EventSource não envia header Authorization.",
+            "O fluxo de tempo real passou a atravessar o próprio painel, com reconexão automática, sem expor credencial em URL.",
           consequence:
-            "Aceitei o custo de uma função aberta por conexão. Em troca, o JWT nunca aparece em URL nem em log, e o navegador só fala com o domínio do painel.",
-          evidence: "app/api/realtime/stream/route.ts (painel); realtime-ticket.guard.ts (API)",
+            "Aceitei o custo de uma conexão aberta a mais por atendente. Em troca, o navegador só fala com o domínio do painel, e a mensagem nova aparece na hora.",
         },
         {
           id: "outra-empresa",
@@ -919,10 +915,9 @@ export const pt: SiteContent = {
           context:
             "Num sistema multiempresa, o defeito mais grave é um cliente ver dado de outro. Ler diff não pega isso de forma confiável.",
           decision:
-            "Na revisão, toda rota da API é chamada via curl com o id de outra empresa e precisa responder 404 ou 403, nunca o dado. O teste faz parte do protocolo, ao lado de 401, 403 e 400.",
+            "Na revisão, toda rota da API é testada tentando acessar dados de outra empresa, e precisa recusar. Esse teste faz parte do protocolo, ao lado dos de autenticação e validação.",
           consequence:
-            "No primeiro lote, o teste achou P0 reais: um gestor restrito conseguia tomar a conta de cliente de outra empresa, e um convite vinculava a identidade de outra empresa. Uma varredura transversal achou a mesma classe de falha em 6 itens.",
-          evidence: "protocolo de revisão; relatórios de rodada em docs/revisao",
+            "Problemas desse tipo passam a ser pegos na revisão, antes do merge, e não por um cliente. Uma varredura em toda a API procura a mesma classe de problema.",
         },
       ],
       numbers: [
@@ -954,8 +949,8 @@ export const pt: SiteContent = {
         },
         {
           value: "12",
-          label: "estados no ciclo de vida da NFS-e, incluindo RESULT_UNKNOWN",
-          method: "enum NfseStatus no schema Prisma",
+          label: "estados no ciclo de vida da NFS-e, incluindo o de resultado desconhecido",
+          method: "modelo de dados da API",
         },
         {
           value: "229.580 · 209.045",
@@ -963,7 +958,7 @@ export const pt: SiteContent = {
             { value: "229.580", unit: "produção" },
             { value: "209.045", unit: "teste" },
           ],
-          label: "linhas nos 44 itens da API já dimensionados para revisão (763 rotas)",
+          label: "linhas nos 44 itens da API já dimensionados para revisão",
           method: "tabela do inventário de revisão; 11 itens novos ainda sem medida",
           minor: true,
         },
@@ -1026,7 +1021,7 @@ export const pt: SiteContent = {
         "Na revisão da API, a rodada 2 cobriu 44 de 55 itens e a rodada 3, 27 de 55.",
         "Das decisões de regra de negócio registradas, a implementação começou pela API; painel, portal e apps ainda estão na fila.",
         "Push com o app Android encerrado não foi validado em aparelho. iOS está só configurado, nunca publicado.",
-        "O instalador de Windows não tem assinatura de código; o SmartScreen avisa na primeira instalação. A integridade vem da assinatura Ed25519 própria do atualizador.",
+        "O instalador de Windows não tem assinatura de código; o SmartScreen avisa na primeira instalação.",
       ],
       next: { caseId: "mapa-de-projeto", label: "Estudo 03", title: "Mapa de Projeto (RAG lexical)" },
     },

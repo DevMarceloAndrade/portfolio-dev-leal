@@ -285,13 +285,13 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
 
   return (
     <figure aria-labelledby={titleId}>
-      {/* Desenho: tablet e desktop. */}
-      <div className={`${styles.frame} hidden md:block`} tabIndex={0} role="group" aria-labelledby={titleId}>
+      {/* Desenho: a partir de lg (1024), quando o quadro já ocupa a coluna do sumário e cabe sem rolar. */}
+      <div className={`${styles.frame} hidden lg:block`} tabIndex={0} role="group" aria-labelledby={titleId}>
         {/* Duas camadas com o mesmo viewBox: embaixo os fios e os pulsos (só polylines), em
             cima as caixas e os rótulos. O pulso anima stroke-dashoffset, e cada passo dele
             invalidava o layout do SVG inteiro, com todo o texto junto; separados, o passo só
             mexe na camada sem texto. */}
-        <div className={styles.layers} style={{ maxWidth: viewWidth, minWidth: Math.round(viewWidth * 0.82) }}>
+        <div className={styles.layers} style={{ maxWidth: viewWidth, minWidth: Math.round(viewWidth * 0.72) }}>
         <svg viewBox={`-8 -12 ${viewWidth} ${height + 24}`} aria-hidden="true" className={styles.svg}>
           <defs>
             <marker id={`${id}-seta`} viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -372,8 +372,8 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
         </div>
       </div>
 
-      {/* Celular: uma coluna na ordem do fluxo, com o rótulo de cada ligação na seta */}
-      <div className="rounded-lg border border-border bg-bg-2 p-4 md:hidden">
+      {/* Celular e tablet: uma coluna na ordem do fluxo, com o rótulo de cada ligação na seta */}
+      <div className="rounded-lg border border-border bg-bg-2 p-4 lg:hidden">
         <ol className={styles.flow}>
           {stack.map((row, ri) => (
             <Fragment key={ri}>
@@ -426,8 +426,8 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
           </span>
           {architecture.mobileCaption ? (
             <>
-              <span className="hidden md:inline">{architecture.caption}</span>
-              <span className="md:hidden">{architecture.mobileCaption}</span>
+              <span className="hidden lg:inline">{architecture.caption}</span>
+              <span className="lg:hidden">{architecture.mobileCaption}</span>
             </>
           ) : (
             architecture.caption
@@ -449,7 +449,7 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
           </ul>
         ) : null}
 
-        <div className="md:hidden">
+        <div className="lg:hidden">
           <p className="label-mono">{labels.connections}</p>
           <ul className="mt-2 space-y-1.5">
             {specs.map((s, i) => (
@@ -464,7 +464,7 @@ export function Diagram({ architecture, id, number, labels }: DiagramProps) {
           </ul>
         </div>
 
-        <details className="group hidden md:block">
+        <details className="group hidden lg:block">
           <summary className="label-mono cursor-pointer transition-colors hover:text-cyan">{labels.description}</summary>
           <p className="mt-2 max-w-measure text-text-2">{architecture.summary}</p>
         </details>

@@ -325,12 +325,12 @@ export const en: SiteContent = {
           method: "git log for fix(rv-XX), item by item, over 126 rounds",
         },
         example:
-          "One of the severe (P0) issues: a restricted manager could take over another company's client account. It was caught by the review test that calls every route with another company's id.",
+          "Review is more than reading the diff: it runs tests against the API, tenant isolation included, and whatever fails goes back for a fix before merge.",
         support: [
           {
-            value: "6",
-            label: "API items with the same class of issue, found afterwards in a cross-cutting sweep",
-            method: "the versioned round reports",
+            value: "3,214",
+            label: "test files across the 6 repositories",
+            method: "git ls-tree for *.spec, *.test and *.e2e-spec",
           },
         ],
         link: { label: "Case study: Foco Contabilidade", href: "/en/work/foco-contabilidade" },
@@ -638,27 +638,27 @@ export const en: SiteContent = {
         {
           id: "back",
           title: "Back end",
-          body: "Foco's API is a modular monolith in `NestJS 11` with `Prisma 7` on `Node.js`: JWT, RBAC and SSE with single-use tickets, tested with `Jest` and e2e runs on a fresh database. `NFS-e` invoice issuing with signed XML.",
+          body: "Foco's API is a modular monolith in `NestJS 11` with `Prisma 7` on `Node.js`, with authentication, role-based access and real-time updates over SSE, tested with `Jest` and e2e runs on a fresh database. `NFS-e` invoice issuing with signed XML.",
         },
         {
           id: "dados",
           title: "Data",
-          body: "`PostgreSQL 16` with hand-written SQL migrations, a job queue on `FOR UPDATE SKIP LOCKED`, advisory locks and transactions. In the agent tooling, `SQLite FTS5` for searching notes.",
+          body: "`PostgreSQL 16` with hand-written SQL migrations, a job queue and transactions in the database itself. In the agent tooling, `SQLite FTS5` for searching notes.",
         },
         {
           id: "mobile-desktop",
           title: "Mobile and desktop",
-          body: "Android apps for staff and clients in `Expo SDK 57` and `React Native 0.86`, with a native module in `Kotlin` and push through `Firebase Cloud Messaging`. The desktop shell is `Electron 44`, packaged with `electron-builder` (NSIS, AppImage, deb, rpm), with Ed25519-signed updates.",
+          body: "Android apps for staff and clients in `Expo SDK 57` and `React Native 0.86`, with a native module in `Kotlin` and push through `Firebase Cloud Messaging`. The desktop shell is `Electron 44`, packaged with `electron-builder` (NSIS, AppImage, deb, rpm), with signed automatic updates.",
         },
         {
           id: "ia",
           title: "Applied AI",
-          body: "I work with seven coding agents, in the Method's order: `Codex`, `agy`, `opencode`, `omp`, `Claude Code`, `OpenClaude` and `Hermes` (the last one in validation). The protocol is the same for all of them: fixed role, swappable agent, output validated by `JSON Schema`, and a shared memory and code maps served through `MCP` and hooks. Inside Foco's product, my own MCP server with OAuth and per-route risk levels, tool-calling agents (Groq, OpenAI) and `Whisper` for audio transcription.",
+          body: "I work with seven coding agents, in the Method's order: `Codex`, `agy`, `opencode`, `omp`, `Claude Code`, `OpenClaude` and `Hermes` (the last one in validation). The protocol is the same for all of them: fixed role, swappable agent, output validated by `JSON Schema`, and a shared memory and code maps served through `MCP` and hooks. Inside Foco's product, my own MCP server, tool-calling agents (Groq, OpenAI) and `Whisper` for audio transcription.",
         },
         {
           id: "infra",
           title: "Infra and tooling",
-          body: "On Foco, `Docker` and docker-compose, `Caddy`, `Vercel`, `GitHub Actions` while CI lasted, git worktrees to isolate stages, `Bash` and `Python` for scripts.",
+          body: "On Foco, `Docker` and docker-compose, `Vercel`, `GitHub Actions` while CI lasted, git worktrees to isolate stages, `Bash` and `Python` for scripts.",
         },
       ],
       note: "Grouped by where I used each tool, not by skill level.",
@@ -803,7 +803,7 @@ export const en: SiteContent = {
       },
       problem: [
         "Foco Contabilidade talks to its clients on WhatsApp and issues service invoices on their behalf. The firm needed a dashboard where staff handle conversations and each company's tax work, a portal where clients manage their own company and invoices, phone apps that notify people right away, and a desktop app for Windows and Linux.",
-        "Three constraints shaped the design. A bad submission produces a real tax document, so nothing can go out twice or by mistake. Each company's data stays isolated. And the API runs on a machine inside the office, on a home internet connection.",
+        "Two constraints shaped the design. A bad submission produces a real tax document, so nothing can go out twice or by mistake. And each company's data stays isolated.",
         "The process had its own problem: one person, six repositories that must stay in step, and several AI agents working in parallel on a 15 GB machine, without losing control of quality.",
       ],
       approach: [
@@ -813,11 +813,11 @@ export const en: SiteContent = {
         },
         {
           note: "the AI talks, the code decides",
-          text: "The product follows the same rule: the AI talks, the code decides. The support bot qualifies leads and hands the conversation to a person, but whether it may still speak is a check in code, run before every message. In the invoicing agent, the model collects the details; an invoice only goes out on an exact command against a versioned preview.",
+          text: "The product follows the same rule: the AI talks, the code decides. The support bot qualifies leads and hands the conversation to a person, but what it may do is decided in code, not by the model. In the invoicing agent, the model only collects the details; an invoice depends on the client's explicit confirmation of a reviewed preview.",
         },
         {
           note: "NestJS · Next.js 16 · Expo · Electron",
-          text: "The API is a NestJS modular monolith split by business area, with a module dependency rule enforced at the gate. The dashboard and portal are Next.js 16 with Server Components and Server Actions, and talk to the API through a BFF. The Android apps are Expo. The desktop app is an Electron shell that loads the deployed site and holds no secrets.",
+          text: "The API is a NestJS modular monolith split by business area. The dashboard and portal are Next.js 16 with Server Components and Server Actions. The Android apps are Expo, and the desktop app is Electron.",
         },
         {
           note: "in staging · flags off by default",
@@ -830,29 +830,29 @@ export const en: SiteContent = {
         caption: "Foco's topology: clients on the left, the API in the middle, data and services on the right.",
         mobileCaption: "Foco's topology: clients at the top, the API in the middle, data and services at the bottom.",
         summary:
-          "The firm's clients write on WhatsApp; a WhatsApp gateway delivers the messages by webhook to the NestJS API, which runs on an office machine with PostgreSQL 16. The staff dashboard and the site with the client portal run on Next.js 16 on Vercel and call the API through a BFF; the portal signs its public credential routes with HMAC. The Electron desktop app loads the deployed dashboard and portal. The staff and client Android apps call the API over REST and get real-time updates over SSE. MCP clients such as Claude and ChatGPT reach the API through OAuth, with a risk level per route. The API calls the tax providers, in staging, with signed XML, and calls language models through tool calls.",
+          "The firm's clients write on WhatsApp, and the messages reach the NestJS API through a gateway. The staff dashboard and the site with the client portal are Next.js 16 and talk to the API. The Electron desktop app loads the deployed dashboard and portal. The staff and client Android apps use the same API and get real-time updates. MCP clients such as Claude and ChatGPT reach the API with authorization. The API keeps its data in PostgreSQL 16 and calls the tax providers, in staging, and the language models.",
         nodes: [
           { id: "wa", label: "WhatsApp", sub: "the firm's clients", col: 0, row: 0, variant: "external" },
           { id: "desk", label: "Desktop", sub: "Electron 44", col: 0, row: 1.5 },
           { id: "evo", label: "WhatsApp gateway", sub: "receives and sends", col: 1, row: 0, variant: "external" },
-          { id: "adm", label: "Staff dashboard", sub: "Next.js 16 · Vercel", col: 1, row: 1 },
-          { id: "web", label: "Site and portal", sub: "Next.js 16 · Vercel", col: 1, row: 2 },
+          { id: "adm", label: "Staff dashboard", sub: "Next.js 16", col: 1, row: 1 },
+          { id: "web", label: "Site and portal", sub: "Next.js 16", col: 1, row: 2 },
           { id: "mob", label: "Android apps", sub: "Expo · staff and client", col: 1, row: 3 },
           { id: "mcp", label: "MCP clients", sub: "Claude, ChatGPT", col: 1, row: 4, variant: "external" },
-          { id: "api", label: "API", sub: "NestJS 11 · in the office", col: 2, row: 2, variant: "accent" },
+          { id: "api", label: "API", sub: "NestJS 11", col: 2, row: 2, variant: "accent" },
           { id: "llm", label: "LLMs and Whisper", sub: "Groq · OpenAI", col: 3, row: 1, variant: "external" },
-          { id: "db", label: "PostgreSQL 16", sub: "data · SKIP LOCKED", col: 3, row: 2 },
+          { id: "db", label: "PostgreSQL 16", sub: "data and queue", col: 3, row: 2 },
           { id: "fisc", label: "Tax providers", sub: "in staging", col: 3, row: 3, variant: "planned" },
         ],
         edges: [
           { from: "wa", to: "evo", label: "messages" },
           { from: "desk", to: "adm", label: "loads" },
           { from: "desk", to: "web", label: "loads" },
-          { from: "evo", to: "api", label: "webhook" },
-          { from: "adm", to: "api", label: "BFF" },
-          { from: "web", to: "api", label: "BFF + HMAC" },
-          { from: "mob", to: "api", label: "REST + SSE" },
-          { from: "mcp", to: "api", label: "OAuth" },
+          { from: "evo", to: "api", label: "messages" },
+          { from: "adm", to: "api", label: "HTTP" },
+          { from: "web", to: "api", label: "HTTP" },
+          { from: "mob", to: "api", label: "REST + real time" },
+          { from: "mcp", to: "api", label: "authorized" },
           { from: "api", to: "llm", label: "tool calls" },
           { from: "api", to: "db", label: "Prisma" },
           { from: "api", to: "fisc", label: "signed XML", dashed: true },
@@ -864,10 +864,10 @@ export const en: SiteContent = {
         ],
         mobileFlow: "col",
         notes: [
-          "The gateway's webhook is checked against a secret, and every route an MCP client calls has a risk level.",
-          "No secret reaches the browser: the dashboard has no NEXT_PUBLIC_ variables at all; the portal has one, the site's public URL.",
-          "Real time in the apps: SSE only says “conversation X changed”, and the app refetches through the normal routes. Authorization and serialization live in one place.",
-          "The product's own MCP server rates 878 routes by risk: read, write with confirmation, write with a TOTP confirmed inside Foco, and 75 routes that only the UI can run.",
+          "Every external input is verified before it reaches the business rules.",
+          "No secret reaches the browser or the desktop app.",
+          "Real time in the apps: the notice only says something changed, and the app refetches through the normal routes. Authorization lives in one place.",
+          "Over MCP, read-only actions go straight through; actions that change data ask for confirmation, and some can only be done in the UI.",
         ],
       },
       decisions: [
@@ -877,43 +877,39 @@ export const en: SiteContent = {
           context:
             "In the invoicing agent, the client chats on WhatsApp, voice notes included. An LLM that reads “ok” as consent to a tax document is a legal risk.",
           decision:
-            "An invoice is confirmed only by “CONFIRMAR CÓDIGO VERSÃO” (confirm, code, version) against a reviewed preview that hasn't expired. “Yes”, a reaction or a voice note never confirms. A preview from an older version is rejected. A deterministic parser makes the call, checking version and TTL.",
+            "An invoice is confirmed only by the client's explicit reply to a reviewed preview that is still valid. Vague replies, reactions and voice notes never confirm, and an outdated preview is rejected. Deterministic code makes the call, not the model.",
           consequence:
             "One extra step for the client. In exchange, no invoice comes out of the model's interpretation, and a transcribed voice note feeds the conversation without counting as consent.",
-          evidence: "fiscal-agent.service.ts; assertPreviewConfirmable in nfse/lifecycle.ts",
         },
         {
           id: "result-unknown",
-          title: "RESULT_UNKNOWN: admitting it doesn't know",
+          title: "Unknown result: admitting it doesn't know",
           context:
             "When the city or the national issuer times out, there's no way to know whether the invoice was authorized. Retrying blind can duplicate a real tax document.",
           decision:
-            "The NFS-e lifecycle is a 12-state machine with validated transitions. After a timeout the invoice moves to RESULT_UNKNOWN, and the system queues a reconciliation query before any new attempt.",
+            "The NFS-e lifecycle is a state machine with validated transitions. After a timeout the invoice moves to an unknown-result state, and the system checks with the provider before any new attempt.",
           consequence:
             "The invoice stays in an uncertain state, visible to staff, until the query comes back. That's the price of never issuing twice.",
-          evidence: "nfse/lifecycle.ts; test “recovers an uncertain issuing lease by queueing a query”",
         },
         {
           id: "fila-no-postgres",
           title: "The invoice queue lives in Postgres",
           context:
-            "The volume is a single firm's, and the API runs on a local machine. Redis with BullMQ would be one more piece to run and watch.",
+            "The volume is a single firm's. Redis with BullMQ would be one more piece to run and watch.",
           decision:
-            "Jobs in Postgres with FOR UPDATE SKIP LOCKED and a lease. The transaction commits before the HTTP call to the tax provider. The operation key is type:nfseId:version:previewHash, and backoff steps through 1, 5, 15 and 60 minutes.",
+            "Jobs live in Postgres itself, with locks that keep two workers off the same job and a key per operation. The transaction commits before the call to the tax provider, and retries wait longer each time.",
           consequence:
             "Several workers can share the queue without grabbing the same job, no lock is held through the government's latency, and confirming twice maps to the same operation. The cost is extra load on the database, which I accept while the volume is one firm's.",
-          evidence: "nfse-jobs/nfse-job.service.ts; nfse-jobs/queue-policy.ts",
         },
         {
           id: "sse-pelo-dominio",
-          title: "Real time through the dashboard's own domain",
+          title: "Real time through the dashboard itself",
           context:
-            "The dashboard opened its EventSource straight against the API. From a terminal, curl worked. In Chrome, the connection was blocked with LocalNetworkAccessPermissionDenied, because the API's domain resolves to loopback on the office network. The API logged 14 ticket requests and a single stream connection; staff only saw new messages after hitting F5.",
+            "The real-time connection went straight from the browser to the API, and the browser started blocking it. Staff only saw new messages after hitting F5.",
           decision:
-            "The SSE stream now goes through a route handler in the dashboard itself, on Vercel, with a 300 s maxDuration and reconnection. Auth is still a single-use 30 s ticket, because EventSource can't send an Authorization header.",
+            "The real-time stream now goes through the dashboard itself, with automatic reconnection, without putting credentials in a URL.",
           consequence:
-            "I accepted the cost of one open function per connection. In return, the JWT never shows up in a URL or a log, and the browser only ever talks to the dashboard's domain.",
-          evidence: "app/api/realtime/stream/route.ts (dashboard); realtime-ticket.guard.ts (API)",
+            "I accepted the cost of one more open connection per staff member. In return, the browser only talks to the dashboard's domain, and new messages show up right away.",
         },
         {
           id: "outra-empresa",
@@ -921,10 +917,9 @@ export const en: SiteContent = {
           context:
             "In a multi-company system, the worst defect is one client seeing another's data. Reading diffs doesn't catch that reliably.",
           decision:
-            "During review, every API route is called with curl using another company's id and must answer 404 or 403, never the data. That test is part of the protocol, next to 401, 403 and 400.",
+            "During review, every API route is tested by trying to reach another company's data, and it must refuse. That test is part of the protocol, next to the authentication and validation tests.",
           consequence:
-            "In the first batch it found real P0s: a restricted manager could take over a client account belonging to another company, and an invitation could link another company's identity. A cross-cutting sweep found the same class of bug in 6 items.",
-          evidence: "review protocol; round reports under docs/revisao",
+            "Problems of this kind now get caught in review, before merge, not by a client. A sweep across the whole API looks for the same class of problem.",
         },
       ],
       numbers: [
@@ -956,8 +951,8 @@ export const en: SiteContent = {
         },
         {
           value: "12",
-          label: "states in the NFS-e lifecycle, including RESULT_UNKNOWN",
-          method: "NfseStatus enum in the Prisma schema",
+          label: "states in the NFS-e lifecycle, including the unknown-result one",
+          method: "the API's data model",
         },
         {
           value: "229,580 · 209,045",
@@ -965,7 +960,7 @@ export const en: SiteContent = {
             { value: "229,580", unit: "production" },
             { value: "209,045", unit: "test" },
           ],
-          label: "lines in the 44 API review items sized so far (763 routes)",
+          label: "lines in the 44 API review items sized so far",
           method: "review inventory table; 11 newer items not yet sized",
           minor: true,
         },
@@ -1028,7 +1023,7 @@ export const en: SiteContent = {
         "In the API review, round 2 has covered 44 of 55 items and round 3, 27 of 55.",
         "Of the business-rule decisions on record, implementation started on the API; the dashboard, portal and apps are still queued.",
         "Push with the Android app fully closed hasn't been verified on a device. iOS is configured but has never shipped.",
-        "The Windows installer isn't code-signed, so SmartScreen warns on first install. Integrity comes from the updater's own Ed25519 signature.",
+        "The Windows installer isn't code-signed, so SmartScreen warns on first install.",
       ],
       next: { caseId: "mapa-de-projeto", label: "Case study 03", title: "Project Map (lexical RAG)" },
     },
