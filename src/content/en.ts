@@ -107,17 +107,17 @@ export const en: SiteContent = {
         title: "Beyond the code, there's curiosity.",
         highlight: "there's curiosity.",
       },
-      lead: "I'm driven by curiosity. I like to understand how things work, explore new possibilities and turn ideas into something real. I'm a full stack developer with a degree in Systems Analysis and Development.",
+      lead: "A full stack developer with a degree in Systems Analysis and Development, I'm driven by curiosity: I like to understand how things work, explore new possibilities and turn ideas into something real.",
       facts: [
         {
           id: "cheguei",
-          label: "how I got here",
+          label: "how I started",
           text: "That curiosity is what drew me to technology and, above all, to software development. Since then, I've found satisfaction not only in writing code but in the whole process of building something: thinking through solutions, facing problems, trying different paths and learning from every attempt.",
           link: { label: "the background", section: "trajetoria" },
         },
         {
           id: "interesse",
-          label: "what interests me",
+          label: "interests",
           text: "Web development, infrastructure, automation, servers and artificial intelligence. A project often starts with a simple idea and turns into a chance to learn something completely new.",
         },
         {

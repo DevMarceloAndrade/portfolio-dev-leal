@@ -107,17 +107,17 @@ export const pt: SiteContent = {
         title: "Além do código, existe curiosidade.",
         highlight: "existe curiosidade.",
       },
-      lead: "Sou uma pessoa movida pela curiosidade. Gosto de entender como as coisas funcionam, explorar novas possibilidades e transformar ideias em algo real. Sou desenvolvedor full stack, formado em Análise e Desenvolvimento de Sistemas.",
+      lead: "Desenvolvedor full stack formado em Análise e Desenvolvimento de Sistemas, sou movido pela curiosidade: gosto de entender como as coisas funcionam, explorar novas possibilidades e transformar ideias em algo real.",
       facts: [
         {
           id: "cheguei",
-          label: "como cheguei aqui",
+          label: "como comecei",
           text: "Foi essa curiosidade que me aproximou da tecnologia e, principalmente, do desenvolvimento de software. Desde então, encontro satisfação não só em escrever código, mas em todo o processo de construir algo: pensar em soluções, enfrentar problemas, testar caminhos diferentes e aprender com cada tentativa.",
           link: { label: "a trajetória", section: "trajetoria" },
         },
         {
           id: "interesse",
-          label: "o que me interessa",
+          label: "interesses",
           text: "Desenvolvimento web, infraestrutura, automação, servidores e inteligência artificial. Muitas vezes um projeto começa com uma ideia simples e vira a oportunidade de aprender algo completamente novo.",
         },
         {
