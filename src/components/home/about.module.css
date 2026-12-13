@@ -278,7 +278,8 @@
 
 .factLabel {
   padding-top: 0.2rem;
-  white-space: nowrap;
+  /* Rótulos de duas ou três palavras quebram dentro da coluna em vez de invadir o texto. */
+  text-wrap: balance;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.4;
